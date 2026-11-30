@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Menu, X, ArrowUpRight, Globe, ChevronDown } from "lucide-react";
+import { ArrowUpRight, Globe, ChevronDown } from "lucide-react";
 import { useLanguage } from "./LanguageContext";
 
 export default function Navbar() {
@@ -38,12 +38,12 @@ export default function Navbar() {
   }, [open]);
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${forceDark ? "border-b border-white/[0.06] bg-[#070a12]/75 backdrop-blur-xl shadow-lg shadow-black/5" : "border-b border-transparent"}`}>
+    <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${forceDark ? "border-b border-white/[0.06] bg-[#070a12] shadow-lg shadow-black/5" : "border-b border-transparent"}`}>
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:h-20 sm:px-8 lg:px-10">
         
         <Link href="/" className="group flex items-center" aria-label="On Board — Inicio">
           <div className="relative h-7 w-28 sm:h-8 sm:w-32">
-            <Image src="/img/logo-navbar.svg" alt="On Board Logo" fill className="object-contain object-left" priority />
+            <Image src="/img/logo-navfoot.svg" alt="On Board Logo" fill className="object-contain object-left" priority />
           </div>
         </Link>
 
@@ -65,11 +65,9 @@ export default function Navbar() {
         {/* Controles de la derecha */}
         <div className="hidden items-center gap-6 lg:flex">
           
-          {/* SELECTOR DE IDIOMA */}
           <div className="relative">
             <button 
               onClick={() => setLangMenu(!langMenu)}
-              /* SOLO CAMBIADO text-white AQUÍ 👇 */
               className="flex items-center gap-2 text-sm font-medium text-gray-400 hover:text-brand-cream transition-colors border border-white/10 bg-white/[0.03] px-3 py-1.5 rounded-full"
             >
               <Globe className="h-4 w-4" />
@@ -77,21 +75,10 @@ export default function Navbar() {
               <ChevronDown className={`h-3 w-3 transition-transform ${langMenu ? 'rotate-180' : ''}`} />
             </button>
             
-            {/* Dropdown */}
             {langMenu && (
               <div className="absolute right-0 top-full mt-3 w-32 overflow-hidden rounded-xl border border-white/10 bg-[#070a12] shadow-xl backdrop-blur-xl z-[100]">
-                <button 
-                  onClick={() => { setLanguage("es"); setLangMenu(false); }} 
-                  className={`w-full px-4 py-3 text-left text-sm hover:bg-white/5 transition-colors ${language === 'es' ? 'text-blue-500 font-medium' : 'text-gray-400'}`}
-                >
-                  Español
-                </button>
-                <button 
-                  onClick={() => { setLanguage("en"); setLangMenu(false); }} 
-                  className={`w-full px-4 py-3 text-left text-sm hover:bg-white/5 transition-colors ${language === 'en' ? 'text-blue-500 font-medium' : 'text-gray-400'}`}
-                >
-                  English
-                </button>
+                <button onClick={() => { setLanguage("es"); setLangMenu(false); }} className={`w-full px-4 py-3 text-left text-sm hover:bg-white/5 transition-colors ${language === 'es' ? 'text-blue-500 font-medium' : 'text-gray-400'}`}>Español</button>
+                <button onClick={() => { setLanguage("en"); setLangMenu(false); }} className={`w-full px-4 py-3 text-left text-sm hover:bg-white/5 transition-colors ${language === 'en' ? 'text-blue-500 font-medium' : 'text-gray-400'}`}>English</button>
               </div>
             )}
           </div>
@@ -102,15 +89,28 @@ export default function Navbar() {
           </Link>
         </div>
 
-        {/* Toggle móvil */}
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Cerrar menú" : "Abrir menú"} aria-expanded={open} className="relative z-[60] inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-ink transition-colors hover:border-white/20 lg:hidden">
-          {open ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
+        {/* Toggle móvil (Sin círculo) */}
+        <button 
+          type="button" 
+          onClick={() => setOpen((v) => !v)} 
+          aria-label={open ? "Cerrar menú" : "Abrir menú"} 
+          aria-expanded={open} 
+          className="relative z-[60] inline-flex h-10 w-10 items-center justify-center text-ink lg:hidden"
+        >
+          <div className="relative flex h-4 w-5 flex-col justify-between">
+            <span className={`h-[2px] w-full bg-ink transition-all duration-300 ${open ? "translate-y-[7px] rotate-45" : ""}`} />
+            <span className={`h-[2px] w-full bg-ink transition-all duration-300 ${open ? "opacity-0" : "opacity-100"}`} />
+            <span className={`h-[2px] w-full bg-ink transition-all duration-300 ${open ? "-translate-y-[7px] -rotate-45" : ""}`} />
+          </div>
         </button>
       </nav>
 
       {/* Panel móvil full-screen */}
       <div className={`fixed inset-0 z-40 lg:hidden ${open ? "pointer-events-auto" : "pointer-events-none"}`} aria-hidden={!open}>
-        <div onClick={() => setOpen(false)} className={`absolute inset-0 bg-background/85 backdrop-blur-2xl transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`} />
+        <div 
+          onClick={() => setOpen(false)} 
+          className={`absolute inset-0 bg-[#19212f] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} 
+        />
 
         <div className="relative flex h-full flex-col justify-between px-6 pb-10 pt-24 sm:px-8">
           <ul className="space-y-1">
@@ -126,24 +126,12 @@ export default function Navbar() {
 
           <div style={{ transitionDelay: open ? "340ms" : "0ms" }} className={`space-y-5 transition-all duration-500 ${open ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}>
             
-            {/* Selector idioma móvil */}
             <div className="flex items-center justify-center gap-6 pb-4">
-              <button 
-                onClick={() => setLanguage("es")} 
-                className={`text-sm transition-colors ${language === 'es' ? 'text-blue-500 font-bold' : 'text-gray-500 hover:text-gray-300'}`}
-              >
-                Español
-              </button>
+              <button onClick={() => setLanguage("es")} className={`text-sm transition-colors ${language === 'es' ? 'text-blue-500 font-bold' : 'text-gray-500 hover:text-gray-300'}`}>Español</button>
               <span className="text-gray-700">|</span>
-              <button 
-                onClick={() => setLanguage("en")} 
-                className={`text-sm transition-colors ${language === 'en' ? 'text-blue-500 font-bold' : 'text-gray-500 hover:text-gray-300'}`}
-              >
-                English
-              </button>
+              <button onClick={() => setLanguage("en")} className={`text-sm transition-colors ${language === 'en' ? 'text-blue-500 font-bold' : 'text-gray-500 hover:text-gray-300'}`}>English</button>
             </div>
 
-            {/* SOLO CAMBIADO text-white AQUÍ 👇 y accent por blue-600 */}
             <Link href="/#contacto" onClick={() => setOpen(false)} className="flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-6 py-3.5 text-sm font-semibold text-brand-cream shadow-[0_0_40px_-10px_rgba(59,130,246,0.8)]">
               {t.hero.cta}
               <ArrowUpRight className="h-4 w-4" />

@@ -64,7 +64,7 @@ export default function Preloader() {
       {/* PASO 1: EL LOGO */}
       <div ref={logoRef} className="absolute flex flex-col items-center opacity-0 translate-y-6">
         <div className="relative w-56 h-28 sm:w-72 sm:h-36 flex items-center justify-center">
-          <Image src="/img/logo-onboard.svg" alt="On Board Logo" fill className="object-contain" priority />
+          <Image src="/img/logo-preloader.svg" alt="On Board Logo" fill className="object-contain" priority />
         </div>
       </div>
 

@@ -33,7 +33,7 @@ export default function Hero() {
 
       <div ref={textRef} className="relative z-10 flex h-full flex-col items-center justify-center text-center px-5 opacity-0">
         
-        <p className="max-w-[250px] md:max-w-md text-sm md:text-base text-gray-300 mb-6 mt-10">
+        <p className="max-w-[250px] md:max-w-md text-xs md:text-base text-gray-300 mb-6 mt-10">
           {t.hero.subtitle}
         </p>
 
@@ -43,8 +43,8 @@ export default function Hero() {
         </h1>
 
         {/* LOGO: Se cambió sm:w-96 sm:h-44 para que sea más grande en PC */}
-        <div className="relative w-72 h-32 sm:w-96 sm:h-44 mt-8 mb-16 flex items-center justify-center">
-          <Image src="/img/logo-hero.svg" alt="On Board Logo" fill className="object-contain" priority />
+        <div className="relative w-48 h-20 sm:w-80 sm:h-28 mt-4 mb-16 flex items-center justify-center">
+          <Image src="/img/logo-navfoot.svg" alt="On Board Logo" fill className="object-contain" priority />
         </div>
         
         <a 

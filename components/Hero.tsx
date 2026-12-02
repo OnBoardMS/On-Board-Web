@@ -8,14 +8,20 @@ import { useLanguage } from "./LanguageContext";
 
 export default function Hero() {
   const textRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoPcRef = useRef<HTMLVideoElement>(null);
+  const videoMovilRef = useRef<HTMLVideoElement>(null);
   const { t } = useLanguage();
 
   useEffect(() => {
     gsap.fromTo(textRef.current, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 1.5, ease: "power4.out", delay: 2.5 });
+    
     const handleScroll = () => {
-      if (videoRef.current) {
-        videoRef.current.style.transform = `translateY(${window.scrollY * 0.3}px)`;
+      const scrollY = window.scrollY;
+      if (videoPcRef.current) {
+        videoPcRef.current.style.transform = `translateY(${scrollY * 0.3}px)`;
+      }
+      if (videoMovilRef.current) {
+        videoMovilRef.current.style.transform = `translateY(${scrollY * 0.3}px)`;
       }
     };
     window.addEventListener("scroll", handleScroll);
@@ -24,13 +30,38 @@ export default function Hero() {
 
   return (
     <section className="relative h-screen w-full overflow-hidden bg-[#0a0f18]">
-      <video ref={videoRef} autoPlay loop muted playsInline className="absolute inset-0 h-full w-full object-cover opacity-60" src="/videos/video-hero.mp4">
+      
+      {/* VIDEO PARA PC / LAPTOP (Horizontal) - Se muestra en pantallas medianas en adelante */}
+      <video 
+        ref={videoPcRef} 
+        autoPlay 
+        loop 
+        muted 
+        playsInline 
+        className="absolute inset-0 hidden md:block h-full w-full object-cover opacity-60" 
+      >
+        <source src="/videos/hero-pc.mp4" type="video/mp4" />
+        Tu navegador no soporta videos HTML5.
+      </video>
+
+      {/* VIDEO PARA MÓVIL (Vertical) - Se muestra solo en móviles */}
+      <video 
+        ref={videoMovilRef} 
+        autoPlay 
+        loop 
+        muted 
+        playsInline 
+        className="absolute inset-0 block md:hidden h-full w-full object-cover opacity-60" 
+      >
+        <source src="/videos/hero-movil.mp4" type="video/mp4" />
         Tu navegador no soporta videos HTML5.
       </video>
       
+      {/* Gradientes para fundir el video con el fondo */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#0a0f18]/80 via-transparent to-transparent pointer-events-none" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f18] via-[#0a0f18]/50 to-transparent pointer-events-none" />
 
+      {/* Contenido */}
       <div ref={textRef} className="relative z-10 flex h-full flex-col items-center justify-center text-center px-5 opacity-0">
         
         <p className="max-w-[250px] md:max-w-md text-xs md:text-base text-gray-300 mb-6 mt-10">
@@ -42,9 +73,8 @@ export default function Hero() {
           <span className="text-blue-500">{t.hero.title2}</span>
         </h1>
 
-        {/* LOGO: Se cambió sm:w-96 sm:h-44 para que sea más grande en PC */}
         <div className="relative w-48 h-20 sm:w-80 sm:h-28 mt-4 mb-16 flex items-center justify-center">
-          <Image src="/img/logo-navfoot.svg" alt="On Board Logo" fill className="object-contain" priority />
+          <Image src="/img/logo-principal.svg" alt="On Board Logo" fill className="object-contain" priority />
         </div>
         
         <a 

@@ -42,8 +42,8 @@ export default function Navbar() {
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:h-20 sm:px-8 lg:px-10">
         
         <Link href="/" className="group flex items-center" aria-label="On Board — Inicio">
-          <div className="relative h-7 w-28 sm:h-8 sm:w-32">
-            <Image src="/img/logo-hero.svg" alt="On Board Logo" fill className="object-contain object-left" priority />
+          <div className="relative h-8 w-32 sm:h-10 sm:w-40">
+            <Image src="/img/logo-circular.svg" alt="On Board Logo" fill className="object-contain object-left" priority />
           </div>
         </Link>
 

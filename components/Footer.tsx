@@ -23,7 +23,7 @@ export default function Footer() {
           <Link href="#" className="flex items-center justify-center w-full sm:w-auto">
             <div className="relative h-7 w-28 sm:h-8 sm:w-32">
               <Image 
-                src="/img/logo-navfoot.svg" 
+                src="/img/logo-principal.svg" 
                 alt="On Board Logo" 
                 fill 
                 className="object-contain object-center sm:object-left" 

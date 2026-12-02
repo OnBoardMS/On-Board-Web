@@ -31,7 +31,7 @@ export default function Hero() {
   return (
     <section className="relative h-screen w-full overflow-hidden bg-[#0a0f18]">
       
-      {/* VIDEO PARA PC / LAPTOP (Horizontal) - Se muestra en pantallas medianas en adelante */}
+      {/* VIDEO PARA PC */}
       <video 
         ref={videoPcRef} 
         autoPlay 
@@ -41,10 +41,9 @@ export default function Hero() {
         className="absolute inset-0 hidden md:block h-full w-full object-cover opacity-60" 
       >
         <source src="/videos/hero-pc.mp4" type="video/mp4" />
-        Tu navegador no soporta videos HTML5.
       </video>
 
-      {/* VIDEO PARA MÓVIL (Vertical) - Se muestra solo en móviles */}
+      {/* VIDEO PARA MÓVIL */}
       <video 
         ref={videoMovilRef} 
         autoPlay 
@@ -54,14 +53,16 @@ export default function Hero() {
         className="absolute inset-0 block md:hidden h-full w-full object-cover opacity-60" 
       >
         <source src="/videos/hero-movil.mp4" type="video/mp4" />
-        Tu navegador no soporta videos HTML5.
       </video>
       
-      {/* Gradientes para fundir el video con el fondo */}
+      {/* GRADIENTES ORIGINALES */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#0a0f18]/80 via-transparent to-transparent pointer-events-none" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f18] via-[#0a0f18]/50 to-transparent pointer-events-none" />
 
-      {/* Contenido */}
+      {/* CAPA AZUL EXTRA (Aquí aumentas o disminuyes el azul) */}
+      {/* Si quieres más azul, sube el /40 a /50 o /60 */}
+      <div className="absolute inset-0 bg-blue-900/60 mix-blend-multiply pointer-events-none" />
+
       <div ref={textRef} className="relative z-10 flex h-full flex-col items-center justify-center text-center px-5 opacity-0">
         
         <p className="max-w-[250px] md:max-w-md text-xs md:text-base text-gray-300 mb-6 mt-10">
@@ -79,7 +80,7 @@ export default function Hero() {
         
         <a 
           href="#contacto" 
-          className="group mt-20 inline-flex w-auto items-center justify-center gap-2 rounded-full bg-blue-600 px-6 sm:px-10 py-4 text-base font-semibold text-white transition-all duration-300 hover:bg-blue-500 hover:shadow-[0_0_30px_rgba(59,130,246,0.8)] shadow-[0_0_20px_rgba(59,130,246,0.5)]"
+          className="group mt-20 inline-flex w-auto items-center justify-center gap-2 rounded-full bg-blue-600 px-6 sm:px-10 py-4 text-base font-semibold text-white transition-all duration-300 hover:bg-blue-500"
         >
           {t.hero.cta}
           <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />

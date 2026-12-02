@@ -148,7 +148,7 @@ export default function Contact() {
                     </div>
 
                     {/* SOLO CAMBIADO text-white AQUÍ 👇 */}
-                    <button type="submit" className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-7 py-3.5 text-sm font-semibold text-brand-cream shadow-[0_0_45px_-14px_rgba(59,130,246,0.9)] transition-all duration-300 hover:bg-blue-500 sm:w-auto">
+                    <button type="submit" className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-7 py-3.5 text-sm font-semibold text-brand-cream transition-all duration-300 hover:bg-blue-500 sm:w-auto">
                       {t.contact.form.send}
                       <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
                     </button>

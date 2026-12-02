@@ -76,7 +76,7 @@ export default function Preloader() {
           {/* SOLO CAMBIADO text-white POR text-brand-cream 👇 */}
           <button 
             onClick={() => handleLanguageSelect("es")} 
-            className="px-10 py-4 rounded-full border border-blue-500/50 text-brand-cream font-medium transition-all duration-300 hover:bg-blue-600 hover:border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.3)] hover:shadow-[0_0_30px_rgba(59,130,246,0.8)]"
+            className="px-10 py-4 rounded-full border border-blue-500/50 text-brand-cream font-medium transition-all duration-300 hover:bg-blue-600 hover:border-blue-500"
           >
             Español
           </button>
@@ -84,7 +84,7 @@ export default function Preloader() {
           {/* SOLO CAMBIADO text-white POR text-brand-cream 👇 */}
           <button 
             onClick={() => handleLanguageSelect("en")} 
-            className="px-10 py-4 rounded-full border border-blue-500/50 text-brand-cream font-medium transition-all duration-300 hover:bg-blue-600 hover:border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.3)] hover:shadow-[0_0_30px_rgba(59,130,246,0.8)]"
+            className="px-10 py-4 rounded-full border border-blue-500/50 text-brand-cream font-medium transition-all duration-300 hover:bg-blue-600 hover:border-blue-500"
           >
             English
           </button>

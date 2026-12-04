@@ -4,56 +4,61 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import Image from "next/image";
 import { useLanguage } from "./LanguageContext";
+import { usePathname } from "next/navigation"; // <-- IMPORTANTE: Añadir esta importación
 
 export default function Preloader() {
   const containerRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLDivElement>(null);
   const optionsRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname(); // <-- Obtener la ruta actual
   
   const [step, setStep] = useState<"logo" | "options" | "exit">("logo");
   const { setLanguage } = useLanguage();
 
-  // Animación inicial del logo
+  // ... (tus animaciones con gsap se mantienen igual)
   useEffect(() => {
+    // Si NO estamos en la página de inicio, no hacemos nada con el scroll
+    if (pathname !== "/") return;
+
     document.body.style.overflow = "hidden";
     
     const tl = gsap.timeline({
       onComplete: () => setStep("options")
     });
 
-    // El logo aparece y luego se desvanece para dejar paso a las opciones
     tl.to(logoRef.current, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out", delay: 0.5 })
       .to(logoRef.current, { y: -30, opacity: 0, duration: 0.6, delay: 0.8, ease: "power2.in" });
       
-  }, []);
+  }, [pathname]);
 
-  // Animación cuando aparecen las opciones
   useEffect(() => {
+    if (pathname !== "/") return;
     if (step === "options") {
       gsap.fromTo(optionsRef.current, 
         { opacity: 0, y: 20 }, 
         { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }
       );
     }
-  }, [step]);
+  }, [step, pathname]);
 
   const handleLanguageSelect = (lang: "es" | "en") => {
     setLanguage(lang);
     setStep("exit");
 
-    // Animación de salida (difuminar toda la pantalla)
     gsap.to(containerRef.current, {
       opacity: 0,
       duration: 0.8,
       ease: "power2.inOut",
       onComplete: () => {
         document.body.style.overflow = "";
-        // Aquí ya desaparece el preloader por completo
       }
     });
   };
 
-  if (step === "exit" && !containerRef.current) return null; // Failsafe
+  // 👇 AQUÍ ESTÁ LA MAGIA 👇
+  // Si no estamos en la página de inicio, no renderizamos el Preloader
+  if (pathname !== "/") return null; 
+  if (step === "exit" && !containerRef.current) return null;
 
   return (
     <div 
@@ -68,12 +73,11 @@ export default function Preloader() {
         </div>
       </div>
 
-      {/* PASO 2: LOS BOTONES DE IDIOMA (NEÓN) */}
+      {/* PASO 2: LOS BOTONES DE IDIOMA */}
       <div ref={optionsRef} className="absolute flex flex-col items-center gap-6 opacity-0">
         <p className="text-gray-400 text-xs uppercase tracking-[0.2em] mb-2 font-medium">Select Language</p>
         
         <div className="flex gap-4">
-          {/* SOLO CAMBIADO text-white POR text-brand-cream 👇 */}
           <button 
             onClick={() => handleLanguageSelect("es")} 
             className="px-10 py-4 rounded-full border border-blue-500/50 text-brand-cream font-medium transition-all duration-300 hover:bg-blue-600 hover:border-blue-500"
@@ -81,7 +85,6 @@ export default function Preloader() {
             Español
           </button>
           
-          {/* SOLO CAMBIADO text-white POR text-brand-cream 👇 */}
           <button 
             onClick={() => handleLanguageSelect("en")} 
             className="px-10 py-4 rounded-full border border-blue-500/50 text-brand-cream font-medium transition-all duration-300 hover:bg-blue-600 hover:border-blue-500"

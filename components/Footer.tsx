@@ -11,6 +11,7 @@ export default function Footer() {
     { label: t.footer.links[0], href: "#servicios" },
     { label: t.footer.links[1], href: "#metodo" },
     { label: t.footer.links[2], href: "#contacto" },
+    { label: t.footer.links[3], href: "/privacidad" },
   ];
 
   return (

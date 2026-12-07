@@ -3,9 +3,9 @@ export const translations = {
     nav: { home: "Inicio", services: "Servicios", portfolio: "Portafolio", about: "Quiénes Somos", contact: "Contacto", cta: "Hablemos" },
     hero: { title1: "De la idea al", title2: "impacto visual.", subtitle: "Analizamos el entorno, definimos la estrategia y ejecutamos el plan.", cta: "Iniciar un proyecto" },
     stats: [
-      { value: "120+", label: "Proyectos entregados" },
-      { value: "8", label: "Años de trayectoria" },
-      { value: "40+", label: "Marcas acompañadas" },
+      { value: "7000+", label: "Proyectos entregados" },
+      { value: "9", label: "Años de trayectoria" },
+      { value: "120+", label: "Marcas acompañadas" },
       { value: "98%", label: "Clientes satisfechos" },
     ],
     services: {
@@ -29,7 +29,7 @@ export const translations = {
     portfolioHome: { label: "Casos de Éxito", title: "Trabajos recientes.", viewAll: "Ver portafolio completo" },
     portfolioPage: { label: "Nuestro Trabajo", title1: "Casos de Éxito y", title2: "Producción Audiovisual.", subtitle: "Explora nuestro portafolio.", section1: "Identidad & Trabajos Visuales", section2: "Producción Audiovisual", back: "Volver al inicio" },
     contact: {
-      label: "Contacto", title1: "Construyamos algo", title2: "que se recuerde.", subtitle: "Cuéntanos dónde está tu marca hoy y hacia dónde quiere ir.", phone: "+1 (615) 609-4031", email: "info@onboardteam.com", schedule: "Lunes a Viernes", hours: "9 AM a 9 PM", follow: "Síguenos",
+      label: "Contacto", title1: "Construyamos algo", title2: "que se recuerde.", subtitle: "Cuéntanos dónde está tu marca hoy y hacia dónde quiere ir.", phone: "+1 (615) 609-4031", email: "info@onboardmarketingsolutions.com", schedule: "Lunes a Viernes", hours: "9 AM a 7 PM", follow: "Síguenos",
       form: { name: "Nombre", namePlace: "Tu nombre", email: "Email", emailPlace: "tu@empresa.com", phone: "Teléfono", phonePlace: "+1 (555) 000-0000", company: "Empresa", companyOptional: "(opcional)", companyPlace: "Nombre de tu marca", service: "Servicio de interés", message: "Mensaje", messagePlace: "Cuéntanos sobre tu proyecto...", send: "Enviar mensaje", sending: "Redirigiendo a WhatsApp", sendingDesc: "Si no se abrió automáticamente, revisa tu bloqueador de ventanas emergentes." }
     },
     footer: { links: ["Servicios", "Método", "Contacto", "Privacidad"], copyright: "On Board Marketing Solutions. Todos los derechos reservados.", tagline: "De la idea al impacto visual" },
@@ -38,10 +38,10 @@ export const translations = {
       title: "Política de Privacidad",
       lastUpdate: "Última actualización: Diciembre 2026",
       sections: [
-        { title: "1. Identidad del Responsable", text: "On Board Marketing Solutions (en adelante, 'On Board'), con domicilio en Estados Unidos y correo electrónico de contacto info@onboardteam.com, es el responsable del tratamiento de los datos personales que se recaben a través de este sitio web." },
+        { title: "1. Identidad del Responsable", text: "On Board Marketing Solutions (en adelante, 'On Board'), con domicilio en Estados Unidos y correo electrónico de contacto info@onboardmarketingsolutions.com, es el responsable del tratamiento de los datos personales que se recaben a través de este sitio web." },
         { title: "2. Datos que Recopilamos y Finalidades", text: "En este sitio web no recopilamos datos personales sensibles ni creamos perfiles de usuarios. Los datos que tratamos son: (a) Datos de contacto (Formulario): utilizados únicamente para responder a tu solicitud; (b) Datos de navegación (Vercel Analytics): herramienta que no utiliza cookies ni rastrea usuarios individualmente, recopilando información anónima y agregada que se elimina en 24 horas." },
         { title: "3. Enlaces a Redes Sociales", text: "Nuestro sitio web contiene enlaces a plataformas externas como Facebook, Instagram y YouTube. Al hacer clic, serás redirigido a sus sitios web, los cuales tienen sus propias políticas. On Board no tiene control sobre el tratamiento de datos que estas plataformas realicen." },
-        { title: "4. Tus Derechos (ARCO)", text: "Tienes derecho a Acceder, Rectificar, Cancelar u Oponerte al tratamiento de tus datos. Para ejercerlos, envía un correo a info@onboardteam.com indicando tu nombre completo y el derecho que deseas ejercer. Responderemos en un plazo máximo de 20 días hábiles." },
+        { title: "4. Tus Derechos (ARCO)", text: "Tienes derecho a Acceder, Rectificar, Cancelar u Oponerte al tratamiento de tus datos. Para ejercerlos, envía un correo a info@onboardmarketingsolutions.com indicando tu nombre completo y el derecho que deseas ejercer. Responderemos en un plazo máximo de 20 días hábiles." },
         { title: "5. Transferencias de Datos", text: "Utilizamos los servicios de Vercel Inc. (con sede en Estados Unidos) para el alojamiento y analítica. Esto implica una transferencia internacional de datos técnicos bajo las Cláusulas Contractuales Tipo aprobadas por la Comisión Europea." },
         { title: "6. Cambios en la Política", text: "Nos reservamos el derecho de modificar esta política. Cualquier cambio será publicado en esta misma página." }
       ]
@@ -51,9 +51,9 @@ export const translations = {
     nav: { home: "Home", services: "Services", portfolio: "Portfolio", about: "About Us", contact: "Contact", cta: "Let's talk" },
     hero: { title1: "From idea to", title2: "visual impact.", subtitle: "We analyze the environment, define the strategy, and execute the plan.", cta: "Start a project" },
     stats: [
-      { value: "120+", label: "Projects delivered" },
-      { value: "8", label: "Years of experience" },
-      { value: "40+", label: "Brands partnered" },
+      { value: "7000+", label: "Projects delivered" },
+      { value: "9", label: "Years of experience" },
+      { value: "120+", label: "Brands partnered" },
       { value: "98%", label: "Satisfied clients" },
     ],
     services: {
@@ -77,7 +77,7 @@ export const translations = {
     portfolioHome: { label: "Success Stories", title: "Recent work.", viewAll: "View full portfolio" },
     portfolioPage: { label: "Our Work", title1: "Success Stories &", title2: "Audiovisual Production.", subtitle: "Explore our portfolio.", section1: "Identity & Visual Work", section2: "Audiovisual Production", back: "Back to home" },
     contact: {
-      label: "Contact", title1: "Let's build something", title2: "to be remembered.", subtitle: "Tell us where your brand is today and where it wants to go.", phone: "+1 (615) 609-4031", email: "info@onboardteam.com", schedule: "Monday to Friday", hours: "9 AM to 9 PM", follow: "Follow us",
+      label: "Contact", title1: "Let's build something", title2: "to be remembered.", subtitle: "Tell us where your brand is today and where it wants to go.", phone: "+1 (615) 609-4031", email: "info@onboardmarketingsolutions.com", schedule: "Monday to Friday", hours: "9 AM to 7 PM", follow: "Follow us",
       form: { name: "Name", namePlace: "Your name", email: "Email", emailPlace: "you@company.com", phone: "Phone", phonePlace: "+1 (555) 000-0000", company: "Company", companyOptional: "(optional)", companyPlace: "Your brand name", service: "Service of interest", message: "Message", messagePlace: "Tell us about your project...", send: "Send message", sending: "Redirecting to WhatsApp", sendingDesc: "If it didn't open automatically, check your pop-up blocker." }
     },
     footer: { links: ["Services", "Method", "Contact", "Privacy"], copyright: "On Board Marketing Solutions. All rights reserved.", tagline: "From idea to visual impact" },
@@ -86,10 +86,10 @@ export const translations = {
       title: "Privacy Policy",
       lastUpdate: "Last updated: December 2026",
       sections: [
-        { title: "1. Data Controller Identity", text: "On Board Marketing Solutions (hereinafter, 'On Board'), with address in the United States and contact email info@onboardteam.com, is the controller of the personal data collected through this website." },
+        { title: "1. Data Controller Identity", text: "On Board Marketing Solutions (hereinafter, 'On Board'), with address in the United States and contact email info@onboardmarketingsolutions.com, is the controller of the personal data collected through this website." },
         { title: "2. Data We Collect and Purposes", text: "On this website we do not collect sensitive personal data or create user profiles. The data we process is: (a) Contact Data (Form): used solely to respond to your request; (b) Browsing Data (Vercel Analytics): a tool that does not use cookies or track users individually, collecting anonymous and aggregated information that is deleted within 24 hours." },
         { title: "3. Social Media Links", text: "Our website contains links to external platforms such as Facebook, Instagram, and YouTube. By clicking, you will be redirected to their websites, which have their own policies. On Board has no control over the data processing these platforms perform." },
-        { title: "4. Your Rights (ARCO)", text: "You have the right to Access, Rectify, Cancel, or Object to the processing of your data. To exercise them, send an email to info@onboardteam.com stating your full name and the right you wish to exercise. We will respond within a maximum of 20 business days." },
+        { title: "4. Your Rights (ARCO)", text: "You have the right to Access, Rectify, Cancel, or Object to the processing of your data. To exercise them, send an email to info@onboardmarketingsolutions.com stating your full name and the right you wish to exercise. We will respond within a maximum of 20 business days." },
         { title: "5. Data Transfers", text: "We use the services of Vercel Inc. (based in the United States) for hosting and analytics. This implies an international transfer of technical data under the Standard Contractual Clauses approved by the European Commission." },
         { title: "6. Changes to the Policy", text: "We reserve the right to modify this policy. Any changes will be published on this same page." }
       ]

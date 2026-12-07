@@ -73,7 +73,7 @@ export default function Contact() {
                       </a>
                     </li>
                     <li>
-                      <a href="mailto:info@onboardteam.com" className="group flex items-center gap-3 text-sm text-gray-400 transition-colors hover:text-brand-cream">
+                      <a href="mailto:info@onboardmarketingsolutions.com" className="group flex items-center gap-3 text-sm text-gray-400 transition-colors hover:text-brand-cream">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-blue-500 transition-colors group-hover:border-blue-500/40">
                           <Mail className="h-4 w-4" strokeWidth={1.75} />
                         </span>
@@ -93,7 +93,7 @@ export default function Contact() {
                     <div className="flex items-center gap-3">
                       <a href="https://www.facebook.com/onboardteam" target="_blank" rel="noopener noreferrer" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.02] text-gray-400 transition-all hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-blue-500"><Facebook className="h-4 w-4" strokeWidth={1.75} /></a>
                       <a href="https://www.instagram.com/onboardteam/" target="_blank" rel="noopener noreferrer" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.02] text-gray-400 transition-all hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-blue-500"><Instagram className="h-4 w-4" strokeWidth={1.75} /></a>
-                      <a href="https://www.youtube.com/channel/UC4Ee_yXXRGcdppqDW29g4Pw/videos" target="_blank" rel="noopener noreferrer" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.02] text-gray-400 transition-all hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-blue-500"><Youtube className="h-4 w-4" strokeWidth={1.75} /></a>
+                      {/*<a href="https://www.youtube.com/channel/UC4Ee_yXXRGcdppqDW29g4Pw/videos" target="_blank" rel="noopener noreferrer" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.02] text-gray-400 transition-all hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-blue-500"><Youtube className="h-4 w-4" strokeWidth={1.75} /></a> */}
                     </div>
                   </div>
                 </div>

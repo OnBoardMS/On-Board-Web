@@ -1,7 +1,7 @@
+// app/panel/library/page.tsx
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import Sidebar from "@/components/Sidebar";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
@@ -17,7 +17,7 @@ export default function LibraryPage() {
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0); // Nuevo estado para la barra
+  const [uploadProgress, setUploadProgress] = useState(0);
   
   const supabase = createClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -99,7 +99,7 @@ export default function LibraryPage() {
     e.preventDefault();
     if (filesToUpload.length === 0) return;
     setUploading(true);
-    setUploadProgress(10); // Iniciar barra
+    setUploadProgress(10);
 
     const { data: { user } } = await supabase.auth.getUser();
     let successCount = 0;
@@ -124,23 +124,21 @@ export default function LibraryPage() {
           size: file.size,
           uploaded_by: user?.id,
           folder_id: currentFolder ? currentFolder.id : null,
-          updated_at: new Date().toISOString() // Fecha de modificación
+          updated_at: new Date().toISOString()
         });
 
         if (dbError) throw dbError;
         
         successCount++;
-        // Actualizar la barra de progreso (ej: si son 4 archivos, sube 25% por cada uno)
         setUploadProgress(Math.round((successCount / totalFiles) * 100));
       }
 
-      // Esperar un momento para que el usuario vea la barra al 100%
       setTimeout(() => {
         setToast({ message: `${successCount} archivo(s) subido(s)`, type: "success" });
         setIsFileModalOpen(false);
         setFilesToUpload([]);
         setUploadProgress(0);
-        fetchData(); // Recién aquí se refresca la tabla
+        fetchData();
       }, 500);
 
     } catch (error: any) {
@@ -164,7 +162,6 @@ export default function LibraryPage() {
     }
   };
 
-  // Formateador de fecha tipo Windows
   const formatDate = (dateString: string) => {
     if (!dateString) return "";
     const date = new Date(dateString);
@@ -173,146 +170,143 @@ export default function LibraryPage() {
   };
 
   return (
-    <div className="flex h-screen bg-[#070a12] overflow-hidden">
-      <div className="hidden md:block"><Sidebar /></div>
+    // 👇 INICIO DEL CAMBIO: quitamos el <div h-screen> y el <main>, usamos <>
+    <>
+      <PanelNavbar title="Biblioteca de Recursos" />
 
-      <main className="flex-1 flex flex-col h-full overflow-y-auto">
-        <PanelNavbar title="Biblioteca de Recursos" />
-
-        <div className="p-8 max-w-7xl mx-auto w-full">
-          
-          {/* BARRA DE HERRAMIENTAS */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-            <div className="flex items-center gap-4 flex-1">
-              {currentFolder && (
-                <button onClick={() => setCurrentFolder(null)} className="p-2 bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
-                  <ArrowLeft className="h-5 w-5 text-gray-400" />
-                </button>
-              )}
-              <div className="relative w-full max-w-md">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-                <input 
-                  type="text" 
-                  placeholder="Buscar archivos o carpetas..." 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-[#19212f] border border-white/5 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:outline-none focus:border-blue-500"
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-3">
-              <button onClick={() => setIsFolderModalOpen(true)} className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-brand-cream px-4 py-2.5 rounded-xl text-sm font-medium transition-colors">
-                <FolderPlus className="h-4 w-4" /> Nueva Carpeta
-              </button>
-              <button onClick={() => setIsFileModalOpen(true)} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20">
-                <Plus className="h-4 w-4" /> Subir Archivos
-              </button>
-            </div>
-          </div>
-
-          {/* BREADCRUMBS */}
-          <div className="mb-6 flex items-center gap-2 text-sm text-gray-400">
-            <span className="cursor-pointer hover:text-white transition-colors" onClick={() => setCurrentFolder(null)}>Biblioteca</span>
+      <div className="p-8 max-w-7xl mx-auto w-full">
+        
+        {/* BARRA DE HERRAMIENTAS */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+          <div className="flex items-center gap-4 flex-1">
             {currentFolder && (
-              <>
-                <span>/</span>
-                <span className="text-brand-cream font-medium">{currentFolder.name}</span>
-              </>
+              <button onClick={() => setCurrentFolder(null)} className="p-2 bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
+                <ArrowLeft className="h-5 w-5 text-gray-400" />
+              </button>
             )}
+            <div className="relative w-full max-w-md">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+              <input 
+                type="text" 
+                placeholder="Buscar archivos o carpetas..." 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-[#19212f] border border-white/5 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:outline-none focus:border-blue-500"
+              />
+            </div>
           </div>
 
-          {/* VISTA DE CONTENIDO */}
-          {loading ? (
-            <p className="text-gray-400">Cargando...</p>
-          ) : (
-            <div className="space-y-8">
-              
-              {/* CARPETAS */}
-              {!currentFolder && folders.length > 0 && (
-                <div>
-                  <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4">Carpetas</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {folders.map(folder => (
-                      <div 
-                        key={folder.id} 
-                        onClick={() => setCurrentFolder(folder)}
-                        className="bg-[#19212f] rounded-2xl p-5 border border-white/5 hover:border-blue-500/30 cursor-pointer flex items-center gap-4 transition-all group"
-                      >
-                        <Folder className="h-10 w-10 text-blue-400 fill-blue-400/20 shrink-0" />
-                        <div className="overflow-hidden">
-                          <h3 className="text-brand-cream font-medium line-clamp-1">{folder.name}</h3>
-                          <p className="text-xs text-gray-500 mt-1 flex items-center gap-1"><Clock className="h-3 w-3"/> {formatDate(folder.updated_at || folder.created_at)}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+          <div className="flex gap-3">
+            <button onClick={() => setIsFolderModalOpen(true)} className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-brand-cream px-4 py-2.5 rounded-xl text-sm font-medium transition-colors">
+              <FolderPlus className="h-4 w-4" /> Nueva Carpeta
+            </button>
+            <button onClick={() => setIsFileModalOpen(true)} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20">
+              <Plus className="h-4 w-4" /> Subir Archivos
+            </button>
+          </div>
+        </div>
 
-              {/* ARCHIVOS */}
-              <div>
-                <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4">
-                  Archivos {searchQuery && `(Resultados para "${searchQuery}")`}
-                </h2>
-                
-                {files.length === 0 ? (
-                  <div className="text-center py-20 bg-[#19212f]/30 rounded-3xl border border-white/5">
-                    <p className="text-gray-400">No hay archivos aquí.</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {files.map((file) => {
-                      const isImage = file.file_type?.includes('image');
-                      return (
-                        <div key={file.id} className="bg-[#19212f] rounded-2xl border border-white/5 shadow-lg overflow-hidden flex flex-col group hover:border-blue-500/30 transition-all">
-                          
-                          <div className="relative aspect-video bg-[#0f1520] flex items-center justify-center overflow-hidden">
-                            {isImage ? (
-                              <img src={file.file_url} alt={file.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                            ) : (
-                              <FileText className="h-12 w-12 text-gray-600" />
-                            )}
-                            
-                            <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <button onClick={() => handleDelete(file.id, file.file_url)} className="p-2 bg-red-500/80 hover:bg-red-500 text-white rounded-lg backdrop-blur-sm">
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="p-4 flex flex-col flex-grow">
-                            <div className="flex items-start justify-between gap-2 mb-1">
-                              <h3 className="text-brand-cream font-medium text-sm line-clamp-1">{file.name}</h3>
-                              <a href={file.file_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 p-1">
-                                <Download className="h-4 w-4" />
-                              </a>
-                            </div>
-                            
-                            <p className="text-[0.65rem] text-gray-500 mb-3 flex items-center gap-1">
-                              <Clock className="h-3 w-3"/> {formatDate(file.updated_at || file.created_at)}
-                            </p>
-                            
-                            <div className="flex items-center gap-1.5 text-[0.7rem] text-blue-400/80 mb-3 bg-blue-500/5 w-fit px-2 py-1 rounded-md">
-                              <User className="h-3 w-3" />
-                              {file.uploader ? `${file.uploader.first_name} ${file.uploader.last_name}` : "Sistema"}
-                            </div>
-
-                            <div className="mt-auto flex items-center justify-between text-xs text-gray-500">
-                              <span className="capitalize">{isImage ? <ImageIcon className="h-3 w-3 inline mr-1"/> : <FileText className="h-3 w-3 inline mr-1"/>} {file.file_type?.split('/')[1] || 'Archivo'}</span>
-                              <span>{(file.size / 1024 / 1024).toFixed(1)} MB</span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
+        {/* BREADCRUMBS */}
+        <div className="mb-6 flex items-center gap-2 text-sm text-gray-400">
+          <span className="cursor-pointer hover:text-white transition-colors" onClick={() => setCurrentFolder(null)}>Biblioteca</span>
+          {currentFolder && (
+            <>
+              <span>/</span>
+              <span className="text-brand-cream font-medium">{currentFolder.name}</span>
+            </>
           )}
         </div>
-      </main>
+
+        {/* VISTA DE CONTENIDO */}
+        {loading ? (
+          <p className="text-gray-400">Cargando...</p>
+        ) : (
+          <div className="space-y-8">
+            
+            {/* CARPETAS */}
+            {!currentFolder && folders.length > 0 && (
+              <div>
+                <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4">Carpetas</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {folders.map(folder => (
+                    <div 
+                      key={folder.id} 
+                      onClick={() => setCurrentFolder(folder)}
+                      className="bg-[#19212f] rounded-2xl p-5 border border-white/5 hover:border-blue-500/30 cursor-pointer flex items-center gap-4 transition-all group"
+                    >
+                      <Folder className="h-10 w-10 text-blue-400 fill-blue-400/20 shrink-0" />
+                      <div className="overflow-hidden">
+                        <h3 className="text-brand-cream font-medium line-clamp-1">{folder.name}</h3>
+                        <p className="text-xs text-gray-500 mt-1 flex items-center gap-1"><Clock className="h-3 w-3"/> {formatDate(folder.updated_at || folder.created_at)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ARCHIVOS */}
+            <div>
+              <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4">
+                Archivos {searchQuery && `(Resultados para "${searchQuery}")`}
+              </h2>
+              
+              {files.length === 0 ? (
+                <div className="text-center py-20 bg-[#19212f]/30 rounded-3xl border border-white/5">
+                  <p className="text-gray-400">No hay archivos aquí.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {files.map((file) => {
+                    const isImage = file.file_type?.includes('image');
+                    return (
+                      <div key={file.id} className="bg-[#19212f] rounded-2xl border border-white/5 shadow-lg overflow-hidden flex flex-col group hover:border-blue-500/30 transition-all">
+                        
+                        <div className="relative aspect-video bg-[#0f1520] flex items-center justify-center overflow-hidden">
+                          {isImage ? (
+                            <img src={file.file_url} alt={file.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                          ) : (
+                            <FileText className="h-12 w-12 text-gray-600" />
+                          )}
+                          
+                          <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onClick={() => handleDelete(file.id, file.file_url)} className="p-2 bg-red-500/80 hover:bg-red-500 text-white rounded-lg backdrop-blur-sm">
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="p-4 flex flex-col flex-grow">
+                          <div className="flex items-start justify-between gap-2 mb-1">
+                            <h3 className="text-brand-cream font-medium text-sm line-clamp-1">{file.name}</h3>
+                            <a href={file.file_url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 p-1">
+                              <Download className="h-4 w-4" />
+                            </a>
+                          </div>
+                          
+                          <p className="text-[0.65rem] text-gray-500 mb-3 flex items-center gap-1">
+                            <Clock className="h-3 w-3"/> {formatDate(file.updated_at || file.created_at)}
+                          </p>
+                          
+                          <div className="flex items-center gap-1.5 text-[0.7rem] text-blue-400/80 mb-3 bg-blue-500/5 w-fit px-2 py-1 rounded-md">
+                            <User className="h-3 w-3" />
+                            {file.uploader ? `${file.uploader.first_name} ${file.uploader.last_name}` : "Sistema"}
+                          </div>
+
+                          <div className="mt-auto flex items-center justify-between text-xs text-gray-500">
+                            <span className="capitalize">{isImage ? <ImageIcon className="h-3 w-3 inline mr-1"/> : <FileText className="h-3 w-3 inline mr-1"/>} {file.file_type?.split('/')[1] || 'Archivo'}</span>
+                            <span>{(file.size / 1024 / 1024).toFixed(1)} MB</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* MODAL CREAR CARPETA */}
       {isFolderModalOpen && (
@@ -355,7 +349,6 @@ export default function LibraryPage() {
               </div>
               <input type="file" multiple ref={fileInputRef} onChange={handleFileSelect} className="hidden" disabled={uploading} />
 
-              {/* LISTA DE ARCHIVOS EN COLA */}
               {filesToUpload.length > 0 && !uploading && (
                 <div className="space-y-3 mt-6">
                   <p className="text-sm text-gray-400 font-medium">Archivos en cola ({filesToUpload.length})</p>
@@ -382,7 +375,6 @@ export default function LibraryPage() {
                 </div>
               )}
 
-              {/* BARRA DE PROGRESO */}
               {uploading && (
                 <div className="mt-6 space-y-2">
                   <div className="flex justify-between text-xs text-gray-400">
@@ -407,6 +399,7 @@ export default function LibraryPage() {
       )}
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-    </div>
+    </>
+    // 👆 FIN DEL CAMBIO
   );
 }

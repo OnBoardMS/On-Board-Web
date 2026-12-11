@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import Sidebar from "@/components/Sidebar";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
@@ -114,68 +113,63 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="flex h-screen bg-[#070a12] overflow-hidden">
-      <div className="hidden md:block"><Sidebar /></div>
+    <>
+      <PanelNavbar title="Gestión de Usuarios" />
 
-      <main className="flex-1 flex flex-col h-full overflow-y-auto">
-        
-        <PanelNavbar title="Gestión de Usuarios" />
+      <div className="p-8 max-w-6xl mx-auto w-full">
+        <div className="flex justify-end mb-6">
+          <button onClick={openCreateModal} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors">
+            <Plus className="h-4 w-4" /> Nuevo Usuario
+          </button>
+        </div>
 
-        <div className="p-8 max-w-6xl mx-auto w-full">
-          <div className="flex justify-end mb-6">
-            <button onClick={openCreateModal} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors">
-              <Plus className="h-4 w-4" /> Nuevo Usuario
-            </button>
-          </div>
-
-          <div className="bg-[#19212f] rounded-3xl border border-white/5 shadow-lg overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-white/5 bg-[#0f1520]">
-                    <th className="px-6 py-4 text-sm font-medium text-gray-400">Usuario</th>
-                    <th className="px-6 py-4 text-sm font-medium text-gray-400">Contacto</th>
-                    <th className="px-6 py-4 text-sm font-medium text-gray-400">Rol</th>
-                    <th className="px-6 py-4 text-sm font-medium text-gray-400 text-right">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((user) => (
-                    <tr key={user.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          {user.avatar_url ? (
-                            <img src={user.avatar_url} alt="Avatar" className="h-10 w-10 rounded-full object-cover border border-white/10" />
-                          ) : (
-                            <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold text-lg border border-white/10">
-                              {user.first_name?.[0] || <User className="h-5 w-5" />}
-                            </div>
-                          )}
-                          <div>
-                            <p className="text-brand-cream font-medium">{user.first_name} {user.last_name}</p>
-                            <p className="text-sm text-gray-500 flex items-center gap-1"><AtSign className="h-3 w-3"/> {user.username || "sin_usuario"}</p>
+        <div className="bg-[#19212f] rounded-3xl border border-white/5 shadow-lg overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-white/5 bg-[#0f1520]">
+                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Usuario</th>
+                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Contacto</th>
+                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Rol</th>
+                  <th className="px-6 py-4 text-sm font-medium text-gray-400 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((user) => (
+                  <tr key={user.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        {user.avatar_url ? (
+                          <img src={user.avatar_url} alt="Avatar" className="h-10 w-10 rounded-full object-cover border border-white/10" />
+                        ) : (
+                          <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold text-lg border border-white/10">
+                            {user.first_name?.[0] || <User className="h-5 w-5" />}
                           </div>
+                        )}
+                        <div>
+                          <p className="text-brand-cream font-medium">{user.first_name} {user.last_name}</p>
+                          <p className="text-sm text-gray-500 flex items-center gap-1"><AtSign className="h-3 w-3"/> {user.username || "sin_usuario"}</p>
                         </div>
-                      </td>
-                      <td className="px-6 py-4 text-gray-300 text-sm">{user.email}</td>
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-gray-300 border border-white/10 capitalize">
-                          <Shield className="h-3 w-3" /> {user.role}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <button onClick={() => openEditModal(user)} className="text-gray-400 hover:text-blue-400 p-2 transition-colors">
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-gray-300 text-sm">{user.email}</td>
+                    <td className="px-6 py-4">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-gray-300 border border-white/10 capitalize">
+                        <Shield className="h-3 w-3" /> {user.role}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <button onClick={() => openEditModal(user)} className="text-gray-400 hover:text-blue-400 p-2 transition-colors">
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
-      </main>
+      </div>
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -259,6 +253,6 @@ export default function UsersPage() {
       )}
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-    </div>
+    </>
   );
 }

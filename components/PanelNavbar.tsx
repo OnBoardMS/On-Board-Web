@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { User, LogOut, Settings, ChevronDown } from "lucide-react";
+import { User, LogOut, Settings, ChevronDown, Menu } from "lucide-react";
 
 export default function PanelNavbar({ title }: { title: string }) {
   const [user, setUser] = useState<any>(null);
@@ -25,19 +25,17 @@ export default function PanelNavbar({ title }: { title: string }) {
         const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
         if (data) setProfile(data);
         
-        await supabase.from("profiles").update({ last_seen: new Date().toISOString() }).eq("id", user.id);
+        await supabase.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", user.id);
       }
     };
     fetchUser();
 
-    // Latido cada 10 segundos (para mantener "En línea")
     const interval = setInterval(async () => {
       if (currentUserId) {
-        await supabase.from("profiles").update({ last_seen: new Date().toISOString() }).eq("id", currentUserId);
+        await supabase.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", currentUserId);
       }
     }, 10000);
 
-    // Al cerrar la pestaña, forzamos "Desconectado" inmediatamente
     const handleBeforeUnload = () => {
       if (currentUserId) {
         fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/profiles?id=eq.${currentUserId}`, {
@@ -48,7 +46,7 @@ export default function PanelNavbar({ title }: { title: string }) {
             'Content-Type': 'application/json',
             'Prefer': 'return=minimal'
           },
-          body: JSON.stringify({ last_seen: new Date(Date.now() - 100000).toISOString() }),
+          body: JSON.stringify({ last_seen_at: new Date(Date.now() - 100000).toISOString() }),
           keepalive: true 
         });
       }
@@ -73,16 +71,27 @@ export default function PanelNavbar({ title }: { title: string }) {
   const handleLogout = async () => {
     if (user) {
        const pastDate = new Date(Date.now() - 10 * 60000).toISOString();
-       await supabase.from("profiles").update({ last_seen: pastDate }).eq("id", user.id);
+       await supabase.from("profiles").update({ last_seen_at: pastDate }).eq("id", user.id);
     }
     await supabase.auth.signOut();
     router.push("/panel/login");
   };
 
   return (
-    <header className="h-20 flex items-center justify-between px-8 border-b border-white/5 bg-[#070a12]/80 backdrop-blur-md sticky top-0 z-50">
-      <h1 className="text-xl font-display font-semibold text-brand-cream">{title}</h1>
+    <header className="h-20 flex items-center justify-between px-4 md:px-8 border-b border-white/5 bg-[#070a12]/80 backdrop-blur-md sticky top-0 z-50">
+      
+      {/* 👇 LADO IZQUIERDO: Rayitas en móvil + Título */}
+      <div className="flex items-center gap-4">
+        <button 
+          onClick={() => window.dispatchEvent(new Event('toggle-mobile-sidebar'))} 
+          className="md:hidden p-2 -ml-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-xl transition-colors"
+        >
+          <Menu className="h-6 w-6" />
+        </button>
+        <h1 className="text-xl font-display font-semibold text-brand-cream hidden sm:block">{title}</h1>
+      </div>
 
+      {/* 👇 LADO DERECHO: Menú de Perfil */}
       <div className="relative" ref={menuRef}>
         <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="flex items-center gap-3 hover:bg-white/5 py-1.5 px-2 rounded-full transition-colors">
           {profile?.avatar_url ? (
@@ -111,6 +120,7 @@ export default function PanelNavbar({ title }: { title: string }) {
           </div>
         )}
       </div>
+
     </header>
   );
 }

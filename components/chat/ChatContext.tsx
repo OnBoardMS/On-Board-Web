@@ -1,0 +1,151 @@
+// components/chat/ChatContext.tsx
+'use client';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { createClient } from '@/utils/supabase/client';
+import { playNotificationSound, unlockAudio } from '@/utils/sound';
+import { showBrowserNotification, ensureNotificationPermission } from '@/utils/notifications';
+import { usePresence } from './hooks/usePresence';
+
+export type InboxItem = {
+  conversation_id: string;
+  other_user_id: string;
+  other_user_name: string | null;
+  other_user_avatar: string | null;
+  other_last_seen_at: string | null;
+  last_message: string | null;
+  last_message_at: string | null;
+  last_message_sender: string | null;
+  unread_count: number;
+  is_blocked: boolean;
+  other_is_blocked: boolean;
+  is_cleared: boolean;
+};
+
+type ChatContextType = {
+  inbox: InboxItem[];
+  totalUnread: number;
+  onlineUsers: Record<string, boolean>;
+  activeId: string | null;           // 👈 De vuelta
+  setActiveId: (id: string | null) => void; // 👈 De vuelta
+  refresh: () => Promise<void>;
+  clearUnread: (convId: string) => void;
+};
+
+const ChatContext = createContext<ChatContextType | null>(null);
+
+export function ChatProvider({ 
+  children, 
+  currentUserId 
+}: { 
+  children: React.ReactNode; 
+  currentUserId: string | null;
+}) {
+  const [inbox, setInbox] = useState<InboxItem[]>([]);
+  const [totalUnread, setTotalUnread] = useState(0);
+  const [activeId, setActiveId] = useState<string | null>(null); // 👈 Estado global
+  
+  const supabase = useMemo(() => createClient(), []);
+  const channelRef = useRef<any>(null);
+  const onlineUsers = usePresence(currentUserId);
+
+  const refresh = useCallback(async () => {
+    if (!currentUserId) return;
+    
+    const [inboxRes, unreadRes] = await Promise.all([
+      supabase.rpc('get_inbox', { uid: currentUserId }),
+      supabase.rpc('get_total_unread', { uid: currentUserId }),
+    ]);
+
+    if (inboxRes.error) {
+      console.error("❌ Error al cargar el inbox:", inboxRes.error);
+      return;
+    }
+
+    setInbox((inboxRes.data as InboxItem[]) || []);
+    setTotalUnread((unreadRes.data as number) || 0);
+  }, [currentUserId, supabase]);
+
+  const clearUnread = useCallback((convId: string) => {
+    setInbox(prev => prev.map(c => 
+      c.conversation_id === convId ? { ...c, unread_count: 0 } : c
+    ));
+    setTotalUnread(prev => Math.max(0, prev - 1));
+  }, []);
+
+  useEffect(() => {
+    const handleFirstClick = () => {
+      unlockAudio();
+      ensureNotificationPermission();
+      window.removeEventListener('click', handleFirstClick);
+    };
+    window.addEventListener('click', handleFirstClick);
+    return () => window.removeEventListener('click', handleFirstClick);
+  }, []);
+
+  useEffect(() => {
+    if (!currentUserId) return;
+    
+    refresh();
+
+    if (channelRef.current) {
+      supabase.removeChannel(channelRef.current);
+    }
+
+    const channelName = `chat-global-${currentUserId}-${Date.now()}`;
+    const channel = supabase.channel(channelName);
+
+    channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload) => {
+        const msg = payload.new as { sender_id: string; content: string; conversation_id: string };
+        
+        if (msg.sender_id === currentUserId) return;
+
+        const isSameWindow = document.hasFocus() && window.location.pathname === '/panel/chat';
+        if (isSameWindow) return;
+
+        await refresh();
+
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('first_name, last_name, full_name, avatar_url')
+          .eq('id', msg.sender_id)
+          .single();
+
+        const senderName = profile?.first_name 
+          ? `${profile.first_name} ${profile.last_name || ''}`.trim() 
+          : profile?.full_name || 'Alguien';
+          
+        const senderAvatar = profile?.avatar_url || `https://ui-avatars.com/api/?name=${senderName}&background=random`;
+
+        playNotificationSound();
+        showBrowserNotification({
+          title: senderName,
+          body: msg.content.slice(0, 100),
+          icon: senderAvatar,
+        });
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_participants' }, () => refresh())
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversations' }, () => refresh());
+
+    channel.subscribe();
+    channelRef.current = channel;
+
+    return () => {
+      if (channelRef.current) {
+        supabase.removeChannel(channelRef.current);
+        channelRef.current = null;
+      }
+    };
+  }, [currentUserId, refresh, supabase]);
+
+  return (
+    <ChatContext.Provider value={{ inbox, totalUnread, onlineUsers, activeId, setActiveId, refresh, clearUnread }}>
+      {children}
+    </ChatContext.Provider>
+  );
+}
+
+export const useChat = () => {
+  const context = useContext(ChatContext);
+  if (!context) throw new Error('useChat debe usarse dentro de un <ChatProvider>');
+  return context;
+};

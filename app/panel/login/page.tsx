@@ -43,13 +43,13 @@ export default function LoginPage() {
       <div className="w-full max-w-md p-8 relative z-10">
         
         <div className="flex flex-col items-center mb-10">
+          {/* Aquí mantenemos el Link interno porque es navegación dentro de la app */}
           <Link href="/">
-            {/* LOGO PRINCIPAL ACTUALIZADO AQUÍ */}
             <div className="relative w-56 h-20 sm:w-64 sm:h-24 mb-4">
               <Image src="/img/logo-principal.svg" alt="On Board Logo" fill className="object-contain" priority />
             </div>
           </Link>
-          <p className="text-gray-400 text-sm mt-2">Acceso al Panel Administrativo</p>
+          <p className="text-gray-400 text-sm mt-2">Acceso al Panel Interno</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-5 bg-[#19212f]/50 p-8 rounded-3xl border border-white/5 backdrop-blur-xl shadow-2xl">
@@ -105,9 +105,13 @@ export default function LoginPage() {
         </form>
         
         <div className="text-center mt-8">
-          <Link href="/" className="text-xs text-gray-500 hover:text-brand-cream transition-colors">
+          {/* 👇 CAMBIO AQUÍ: Botón con recarga completa para mostrar el Preloader 👇 */}
+          <button 
+            onClick={() => window.location.href = "/"} 
+            className="text-xs text-gray-500 hover:text-brand-cream transition-colors"
+          >
             ← Volver a la página principal
-          </Link>
+          </button>
         </div>
 
       </div>

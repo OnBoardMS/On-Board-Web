@@ -4,11 +4,8 @@
 
 @layer base {
   :root {
-    /* Fondo principal: Un azul noche muy oscuro */
-    --bg: 9 15 29;        /* #090f1d */
-    /* Superficie de tarjetas: Azul marino profundo */
-    --surface: 13 27 51;  /* #0d1b33 */
-    /* Textos */
+    --bg: 9 15 29;
+    --surface: 13 27 51;
     --ink: 244 244 245;
     --muted: 161 161 170;
   }
@@ -30,19 +27,41 @@
   }
 
   ::selection {
-    background: rgb(52 101 149 / 0.4); /* Azul acero de tu logo */
+    background: rgb(52 101 149 / 0.4);
     color: #fff;
   }
 
-  /* Scrollbar discreta */
-  ::-webkit-scrollbar { width: 10px; }
-  ::-webkit-scrollbar-track { background: rgb(var(--bg)); }
-  ::-webkit-scrollbar-thumb {
-    background: rgb(255 255 255 / 0.08);
-    border-radius: 999px;
-    border: 2px solid rgb(var(--bg));
+  /* =========================================
+     SCROLLBAR FIJA Y ELEGANTE
+     ========================================= */
+  
+  /* Ancho de la barra */
+  ::-webkit-scrollbar { 
+    width: 8px; 
   }
-  ::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / 0.16); }
+
+  /* Fondo de la barra (se mimetiza con tu fondo oscuro) */
+  ::-webkit-scrollbar-track { 
+    background: #070a12; 
+  }
+
+  /* El "tubo" que se desliza */
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    border: 2px solid #070a12; /* Crea un pequeño margen */
+  }
+
+  ::-webkit-scrollbar-thumb:hover { 
+    background: rgba(255, 255, 255, 0.25); 
+  }
+
+  /* 👇 ESTO ELIMINA LAS FLECHITAS DE ARRIBA Y ABAJO DEFINITIVAMENTE */
+  ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -62,4 +81,15 @@
     -webkit-mask-image: radial-gradient(ellipse at center, black 15%, transparent 72%);
     mask-image: radial-gradient(ellipse at center, black 15%, transparent 72%);
   }
+}
+
+/* Animación de la biblioteca */
+@keyframes fillUp {
+  0% { height: 0%; opacity: 0; }
+  20% { opacity: 1; }
+  100% { height: 100%; opacity: 1; }
+}
+
+.animate-fill-up {
+  animation: fillUp 0.4s ease-out forwards;
 }

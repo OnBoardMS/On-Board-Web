@@ -14,14 +14,25 @@ export default function Footer() {
     { label: t.footer.links[3], href: "/privacidad" },
   ];
 
+  // 👇 FUNCIÓN PARA FORZAR LA RECARGA Y MOSTRAR EL PRELOADER
+  const handleLogoClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    // Esto fuerza al navegador a recargar la página por completo, 
+    // disparando el Preloader y manteniendo el idioma del localStorage.
+    window.location.href = "/panel/login";
+  };
+
   return (
     <footer className="border-t border-white/[0.06]">
       <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-12 lg:px-10">
         
-        {/* Contenedor principal: Centrado en móvil, a los lados en PC */}
         <div className="flex flex-col items-center gap-8 sm:flex-row sm:justify-between">
           
-          <Link href="#" className="flex items-center justify-center w-full sm:w-auto">
+          {/* 👇 Reemplazamos el <Link> por un <div> con onClick */}
+          <div 
+            onClick={handleLogoClick}
+            className="flex items-center justify-center w-full sm:w-auto cursor-pointer hover:opacity-80 transition-opacity"
+          >
             <div className="relative h-7 w-28 sm:h-8 sm:w-32">
               <Image 
                 src="/img/logo-principal.svg" 
@@ -30,13 +41,12 @@ export default function Footer() {
                 className="object-contain object-center sm:object-left" 
               />
             </div>
-          </Link>
+          </div>
 
           <nav>
             <ul className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
               {LINKS.map((l) => (
                 <li key={l.href}>
-                  {/* SOLO CAMBIADO hover:text-white AQUÍ 👇 */}
                   <a href={l.href} className="text-[0.78rem] text-gray-500 transition-colors duration-300 hover:text-brand-cream">
                     {l.label}
                   </a>

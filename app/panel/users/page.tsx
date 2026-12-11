@@ -1,3 +1,4 @@
+// app/panel/users/page.tsx
 "use client";
 
 import { useEffect, useState, useRef } from "react";
@@ -128,43 +129,69 @@ export default function UsersPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-white/5 bg-[#0f1520]">
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Usuario</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Contacto</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Rol</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400 text-right">Acciones</th>
+                  <th className="px-6 py-4 text-sm font-medium text-gray-400 select-none">Usuario</th>
+                  <th className="px-6 py-4 text-sm font-medium text-gray-400 select-none">Contacto</th>
+                  <th className="px-6 py-4 text-sm font-medium text-gray-400 select-none">Rol</th>
+                  <th className="px-6 py-4 text-sm font-medium text-gray-400 text-right select-none">Acciones</th>
                 </tr>
               </thead>
               <tbody>
-                {users.map((user) => (
-                  <tr key={user.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        {user.avatar_url ? (
-                          <img src={user.avatar_url} alt="Avatar" className="h-10 w-10 rounded-full object-cover border border-white/10" />
-                        ) : (
-                          <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold text-lg border border-white/10">
-                            {user.first_name?.[0] || <User className="h-5 w-5" />}
+                {/* 👇 SKELETON LOADER PARA USUARIOS */}
+                {loading && users.length === 0 ? (
+                  [1, 2, 3, 4, 5].map((i) => (
+                    <tr key={i} className="border-b border-white/5 animate-pulse">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-full bg-white/5"></div>
+                          <div>
+                            <div className="w-32 h-4 bg-white/5 rounded-md mb-2"></div>
+                            <div className="w-20 h-3 bg-white/5 rounded-md"></div>
                           </div>
-                        )}
-                        <div>
-                          <p className="text-brand-cream font-medium">{user.first_name} {user.last_name}</p>
-                          <p className="text-sm text-gray-500 flex items-center gap-1"><AtSign className="h-3 w-3"/> {user.username || "sin_usuario"}</p>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-gray-300 text-sm">{user.email}</td>
-                    <td className="px-6 py-4">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-gray-300 border border-white/10 capitalize">
-                        <Shield className="h-3 w-3" /> {user.role}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button onClick={() => openEditModal(user)} className="text-gray-400 hover:text-blue-400 p-2 transition-colors">
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="w-40 h-4 bg-white/5 rounded-md"></div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="w-24 h-6 bg-white/5 rounded-full"></div>
+                      </td>
+                      <td className="px-6 py-4 flex justify-end">
+                        <div className="w-8 h-8 bg-white/5 rounded-lg"></div>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  users.map((user) => (
+                    <tr key={user.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          {user.avatar_url ? (
+                            <img src={user.avatar_url} alt="Avatar" className="h-10 w-10 rounded-full object-cover border border-white/10" />
+                          ) : (
+                            <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold text-lg border border-white/10">
+                              {user.first_name?.[0] || <User className="h-5 w-5" />}
+                            </div>
+                          )}
+                          <div>
+                            <p className="text-brand-cream font-medium">{user.first_name} {user.last_name}</p>
+                            <p className="text-sm text-gray-500 flex items-center gap-1 select-none"><AtSign className="h-3 w-3"/> {user.username || "sin_usuario"}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-gray-300 text-sm select-none">{user.email}</td>
+                      <td className="px-6 py-4">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-gray-300 border border-white/10 capitalize select-none">
+                          <Shield className="h-3 w-3" /> {user.role}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button onClick={() => openEditModal(user)} className="text-gray-400 hover:text-blue-400 p-2 transition-colors">
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -194,22 +221,22 @@ export default function UsersPage() {
                   {uploading && <div className="absolute inset-0 bg-black/60 flex items-center justify-center"><span className="text-xs text-white">Subiendo...</span></div>}
                 </div>
                 <input type="file" accept="image/*" ref={fileInputRef} onChange={handleUploadAvatar} className="hidden" />
-                <p className="text-xs text-gray-500 mt-2">Haz clic para subir una foto</p>
+                <p className="text-xs text-gray-500 mt-2 select-none">Haz clic para subir una foto</p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Nombre</label>
+                  <label className="block text-sm text-gray-400 mb-1 select-none">Nombre</label>
                   <input required type="text" value={firstName} onChange={e => setFirstName(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Apellido</label>
+                  <label className="block text-sm text-gray-400 mb-1 select-none">Apellido</label>
                   <input required type="text" value={lastName} onChange={e => setLastName(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Nombre de Usuario</label>
+                <label className="block text-sm text-gray-400 mb-1 select-none">Nombre de Usuario</label>
                 <div className="relative">
                   <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                   <input required type="text" value={username} onChange={e => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))} className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
@@ -217,7 +244,7 @@ export default function UsersPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Correo Electrónico</label>
+                <label className="block text-sm text-gray-400 mb-1 select-none">Correo Electrónico</label>
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                   <input required type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
@@ -226,7 +253,7 @@ export default function UsersPage() {
 
               {!editingUser && (
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Contraseña Temporal</label>
+                  <label className="block text-sm text-gray-400 mb-1 select-none">Contraseña Temporal</label>
                   <div className="relative">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                     <input required type="text" value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
@@ -235,7 +262,7 @@ export default function UsersPage() {
               )}
 
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Rol</label>
+                <label className="block text-sm text-gray-400 mb-1 select-none">Rol</label>
                 <select value={role} onChange={e => setRole(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
                   <option value="admin">Administrador</option>
                   <option value="supervisor">Supervisor</option>

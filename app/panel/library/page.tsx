@@ -1,11 +1,10 @@
-// app/panel/library/page.tsx
 "use client";
 
 import { useEffect, useState, useRef } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
-import { Plus, X, FileText, Image as ImageIcon, Trash2, Download, Folder, FolderPlus, Search, ArrowLeft, User, Clock } from "lucide-react";
+import { Plus, X, FileText, Image as ImageIcon, Trash2, Download, Folder, FolderPlus, Search, ArrowLeft, User, Clock, Loader2 } from "lucide-react";
 
 export default function LibraryPage() {
   const [files, setFiles] = useState<any[]>([]);
@@ -19,6 +18,10 @@ export default function LibraryPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   
+  const [hoverFolder, setHoverFolder] = useState<string | null>(null);
+  const [isMoving, setIsMoving] = useState(false);
+  const [movingToFolder, setMovingToFolder] = useState<string | null>(null);
+
   const supabase = createClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -27,12 +30,36 @@ export default function LibraryPage() {
 
   const [toast, setToast] = useState<{ message: string, type: "success" | "error" } | null>(null);
 
+  const handleNavigate = (folder: any | null) => {
+    if (currentFolder?.id === folder?.id) return;
+    setLoading(true);
+    setFiles([]);
+    setCurrentFolder(folder);
+  };
+
   useEffect(() => {
     fetchData();
   }, [currentFolder, searchQuery]);
 
-  const fetchData = async () => {
-    setLoading(true);
+  useEffect(() => {
+    const channel = supabase
+      .channel('library-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'library_files' }, () => {
+        if (!isMoving) fetchData(false);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'folders' }, () => {
+        if (!isMoving) fetchData(false);
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [currentFolder, searchQuery, isMoving]);
+
+  const fetchData = async (showLoading = true) => {
+    if (showLoading) setLoading(true);
+    
     if (!currentFolder) {
       let folderQuery = supabase.from("folders").select("*").order("name");
       if (searchQuery) folderQuery = folderQuery.ilike("name", `%${searchQuery}%`);
@@ -58,6 +85,59 @@ export default function LibraryPage() {
     const { data: filesData } = await fileQuery;
     if (filesData) setFiles(filesData);
     setLoading(false);
+  };
+
+  const handleDragStart = (e: React.DragEvent, type: 'file', id: string) => {
+    e.dataTransfer.setData("type", type);
+    e.dataTransfer.setData("id", id);
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetFolderId: string | null) => {
+    e.preventDefault();
+    e.stopPropagation(); 
+    
+    const type = e.dataTransfer.getData("type");
+    const id = e.dataTransfer.getData("id");
+    setHoverFolder(null);
+
+    if (type === "file" && id) {
+      if (currentFolder?.id === targetFolderId) return;
+      if (!currentFolder && !targetFolderId) return;
+
+      setIsMoving(true);
+      setMovingToFolder(targetFolderId || 'root');
+
+      setFiles(prev => prev.filter(f => f.id !== id));
+
+      await new Promise(resolve => setTimeout(resolve, 600));
+
+      const { error } = await supabase
+        .from("library_files")
+        .update({ folder_id: targetFolderId })
+        .eq("id", id);
+
+      if (error) {
+        setToast({ message: "Error al mover el archivo: " + error.message, type: "error" });
+        fetchData(false); 
+      } else {
+        setToast({ message: "Archivo movido correctamente", type: "success" });
+        setTimeout(() => fetchData(false), 200); 
+      }
+      
+      setIsMoving(false);
+      setMovingToFolder(null);
+    }
+  };
+
+  const handleDragEnter = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    setHoverFolder(id);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+    setHoverFolder(null);
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -170,17 +250,36 @@ export default function LibraryPage() {
   };
 
   return (
-    // 👇 INICIO DEL CAMBIO: quitamos el <div h-screen> y el <main>, usamos <>
     <>
+      <style>{`
+        @keyframes fillUp {
+          0% { height: 0%; opacity: 0; }
+          20% { opacity: 1; }
+          100% { height: 100%; opacity: 1; }
+        }
+        .animate-fill-up {
+          animation: fillUp 0.4s ease-out forwards;
+        }
+      `}</style>
+
       <PanelNavbar title="Biblioteca de Recursos" />
 
-      <div className="p-8 max-w-7xl mx-auto w-full">
+      <div className="p-8 max-w-7xl mx-auto w-full relative">
         
-        {/* BARRA DE HERRAMIENTAS */}
+        {isMoving && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#070a12]/60 backdrop-blur-md">
+            <div className="bg-[#19212f] p-8 rounded-3xl border border-white/10 flex flex-col items-center gap-4 shadow-2xl">
+              <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
+              <p className="text-brand-cream font-medium text-lg">Moviendo archivo...</p>
+              <p className="text-gray-400 text-sm">Por favor, espera un momento.</p>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div className="flex items-center gap-4 flex-1">
             {currentFolder && (
-              <button onClick={() => setCurrentFolder(null)} className="p-2 bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
+              <button onClick={() => handleNavigate(null)} className="p-2 bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
                 <ArrowLeft className="h-5 w-5 text-gray-400" />
               </button>
             )}
@@ -206,38 +305,69 @@ export default function LibraryPage() {
           </div>
         </div>
 
-        {/* BREADCRUMBS */}
-        <div className="mb-6 flex items-center gap-2 text-sm text-gray-400">
-          <span className="cursor-pointer hover:text-white transition-colors" onClick={() => setCurrentFolder(null)}>Biblioteca</span>
+        <div 
+          className={`mb-6 flex items-center gap-2 text-sm text-gray-400 h-8 p-1 rounded-lg transition-all relative overflow-hidden ${hoverFolder === 'root' ? 'bg-blue-500/10 ring-1 ring-blue-500' : ''}`}
+          onDragEnter={(e) => handleDragEnter(e, 'root')}
+          onDragLeave={handleDragLeave}
+          onDragOver={(e) => { e.preventDefault(); }}
+          onDrop={(e) => handleDrop(e, null)}
+        >
+          {hoverFolder === 'root' && !isMoving && (
+            <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-lg">
+              <div className="absolute inset-x-0 bottom-0 w-full bg-gradient-to-t from-blue-400/50 via-blue-400/20 to-transparent animate-fill-up" />
+            </div>
+          )}
+          <span 
+            className={`relative z-10 cursor-pointer hover:text-white transition-colors px-2 py-1 rounded ${!currentFolder ? 'text-brand-cream font-medium bg-white/5' : ''}`} 
+            onClick={() => handleNavigate(null)}
+          >
+            Biblioteca
+          </span>
           {currentFolder && (
             <>
-              <span>/</span>
-              <span className="text-brand-cream font-medium">{currentFolder.name}</span>
+              <span className="relative z-10">/</span>
+              <span className="relative z-10 text-brand-cream font-medium px-2 py-1">{currentFolder.name}</span>
             </>
           )}
         </div>
 
-        {/* VISTA DE CONTENIDO */}
         {loading ? (
-          <p className="text-gray-400">Cargando...</p>
+          <div className="flex justify-center items-center py-20">
+            <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+          </div>
         ) : (
           <div className="space-y-8">
             
-            {/* CARPETAS */}
             {!currentFolder && folders.length > 0 && (
               <div>
-                <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4">Carpetas</h2>
+                <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4 select-none">Carpetas</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   {folders.map(folder => (
                     <div 
                       key={folder.id} 
-                      onClick={() => setCurrentFolder(folder)}
-                      className="bg-[#19212f] rounded-2xl p-5 border border-white/5 hover:border-blue-500/30 cursor-pointer flex items-center gap-4 transition-all group"
+                      onClick={() => handleNavigate(folder)}
+                      onDragEnter={(e) => handleDragEnter(e, folder.id)}
+                      onDragLeave={handleDragLeave}
+                      onDragOver={(e) => { e.preventDefault(); }}
+                      onDrop={(e) => handleDrop(e, folder.id)} 
+                      className={`relative overflow-hidden bg-[#19212f] rounded-2xl p-5 border cursor-pointer flex items-center gap-4 transition-all group
+                        ${hoverFolder === folder.id ? 'border-blue-500 scale-[1.02] shadow-lg shadow-blue-500/20' : 'border-white/5 hover:border-blue-500/50'}
+                      `}
                     >
-                      <Folder className="h-10 w-10 text-blue-400 fill-blue-400/20 shrink-0" />
-                      <div className="overflow-hidden">
-                        <h3 className="text-brand-cream font-medium line-clamp-1">{folder.name}</h3>
-                        <p className="text-xs text-gray-500 mt-1 flex items-center gap-1"><Clock className="h-3 w-3"/> {formatDate(folder.updated_at || folder.created_at)}</p>
+                      {hoverFolder === folder.id && !isMoving && (
+                        <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl">
+                          <div className="absolute inset-x-0 bottom-0 w-full bg-gradient-to-t from-blue-500/50 via-blue-500/20 to-transparent animate-fill-up" />
+                        </div>
+                      )}
+
+                      <div className="relative z-10 flex items-center gap-4 w-full">
+                        <Folder className={`h-10 w-10 shrink-0 transition-colors ${hoverFolder === folder.id ? 'text-blue-400 fill-blue-400/40' : 'text-blue-400 fill-blue-400/20'}`} />
+                        <div className="overflow-hidden">
+                          <h3 className="text-brand-cream font-medium line-clamp-1">{folder.name}</h3>
+                          <p className="text-xs text-gray-500 mt-1 flex items-center gap-1 select-none">
+                            <Clock className="h-3 w-3"/> {formatDate(folder.updated_at || folder.created_at)}
+                          </p>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -245,28 +375,32 @@ export default function LibraryPage() {
               </div>
             )}
 
-            {/* ARCHIVOS */}
             <div>
-              <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4">
+              <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4 select-none">
                 Archivos {searchQuery && `(Resultados para "${searchQuery}")`}
               </h2>
               
               {files.length === 0 ? (
                 <div className="text-center py-20 bg-[#19212f]/30 rounded-3xl border border-white/5">
-                  <p className="text-gray-400">No hay archivos aquí.</p>
+                  <p className="text-gray-400 select-none">No hay archivos aquí.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   {files.map((file) => {
                     const isImage = file.file_type?.includes('image');
                     return (
-                      <div key={file.id} className="bg-[#19212f] rounded-2xl border border-white/5 shadow-lg overflow-hidden flex flex-col group hover:border-blue-500/30 transition-all">
+                      <div 
+                        key={file.id} 
+                        draggable={!isMoving}
+                        onDragStart={(e) => handleDragStart(e, 'file', file.id)}
+                        className="bg-[#19212f] rounded-2xl border border-white/5 shadow-lg overflow-hidden flex flex-col group hover:border-blue-500/50 transition-all cursor-grab active:cursor-grabbing"
+                      >
                         
                         <div className="relative aspect-video bg-[#0f1520] flex items-center justify-center overflow-hidden">
                           {isImage ? (
-                            <img src={file.file_url} alt={file.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                            <img src={file.file_url} alt={file.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none" />
                           ) : (
-                            <FileText className="h-12 w-12 text-gray-600" />
+                            <FileText className="h-12 w-12 text-gray-600 pointer-events-none" />
                           )}
                           
                           <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -284,17 +418,19 @@ export default function LibraryPage() {
                             </a>
                           </div>
                           
-                          <p className="text-[0.65rem] text-gray-500 mb-3 flex items-center gap-1">
+                          <p className="text-[0.65rem] text-gray-500 mb-3 flex items-center gap-1 select-none">
                             <Clock className="h-3 w-3"/> {formatDate(file.updated_at || file.created_at)}
                           </p>
                           
-                          <div className="flex items-center gap-1.5 text-[0.7rem] text-blue-400/80 mb-3 bg-blue-500/5 w-fit px-2 py-1 rounded-md">
+                          <div className="flex items-center gap-1.5 text-[0.7rem] text-blue-400/80 mb-3 bg-blue-500/5 w-fit px-2 py-1 rounded-md select-none">
                             <User className="h-3 w-3" />
                             {file.uploader ? `${file.uploader.first_name} ${file.uploader.last_name}` : "Sistema"}
                           </div>
 
-                          <div className="mt-auto flex items-center justify-between text-xs text-gray-500">
-                            <span className="capitalize">{isImage ? <ImageIcon className="h-3 w-3 inline mr-1"/> : <FileText className="h-3 w-3 inline mr-1"/>} {file.file_type?.split('/')[1] || 'Archivo'}</span>
+                          <div className="mt-auto flex items-center justify-between text-xs text-gray-500 select-none">
+                            <span className="capitalize flex items-center">
+                              {isImage ? <ImageIcon className="h-3 w-3 mr-1"/> : <FileText className="h-3 w-3 mr-1"/>} {file.file_type?.split('/')[1] || 'Archivo'}
+                            </span>
                             <span>{(file.size / 1024 / 1024).toFixed(1)} MB</span>
                           </div>
                         </div>
@@ -308,7 +444,6 @@ export default function LibraryPage() {
         )}
       </div>
 
-      {/* MODAL CREAR CARPETA */}
       {isFolderModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-[#19212f] w-full max-w-sm rounded-3xl border border-white/10 shadow-2xl p-8 relative">
@@ -316,7 +451,7 @@ export default function LibraryPage() {
             <h2 className="text-2xl font-display font-semibold text-brand-cream mb-6">Nueva Carpeta</h2>
             <form onSubmit={handleCreateFolder} className="space-y-4">
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Nombre de la carpeta</label>
+                <label className="block text-sm text-gray-400 mb-1 select-none">Nombre de la carpeta</label>
                 <input required type="text" value={folderName} onChange={e => setFolderName(e.target.value)} placeholder="Ej: Manuales de Marca" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
               </div>
               <button disabled={uploading} type="submit" className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-colors disabled:opacity-50">
@@ -327,7 +462,6 @@ export default function LibraryPage() {
         </div>
       )}
 
-      {/* MODAL SUBIR ARCHIVOS CON BARRA DE PROGRESO */}
       {isFileModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-[#19212f] w-full max-w-lg rounded-3xl border border-white/10 shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto">
@@ -342,7 +476,7 @@ export default function LibraryPage() {
                 onClick={() => !uploading && fileInputRef.current?.click()}
                 className={`border-2 border-dashed border-white/20 rounded-2xl p-8 text-center transition-colors bg-[#070a12] ${uploading ? 'opacity-50 cursor-not-allowed' : 'hover:border-blue-500 cursor-pointer'}`}
               >
-                <div className="text-gray-400">
+                <div className="text-gray-400 select-none">
                   <Plus className="h-8 w-8 mx-auto mb-2" />
                   <p className="text-sm">Haz clic para seleccionar uno o varios archivos</p>
                 </div>
@@ -351,7 +485,7 @@ export default function LibraryPage() {
 
               {filesToUpload.length > 0 && !uploading && (
                 <div className="space-y-3 mt-6">
-                  <p className="text-sm text-gray-400 font-medium">Archivos en cola ({filesToUpload.length})</p>
+                  <p className="text-sm text-gray-400 font-medium select-none">Archivos en cola ({filesToUpload.length})</p>
                   <div className="max-h-[200px] overflow-y-auto pr-2 space-y-2">
                     {filesToUpload.map((item, index) => (
                       <div key={index} className="flex items-center gap-3 bg-[#070a12] p-3 rounded-xl border border-white/5">
@@ -377,7 +511,7 @@ export default function LibraryPage() {
 
               {uploading && (
                 <div className="mt-6 space-y-2">
-                  <div className="flex justify-between text-xs text-gray-400">
+                  <div className="flex justify-between text-xs text-gray-400 select-none">
                     <span>Subiendo archivos...</span>
                     <span>{uploadProgress}%</span>
                   </div>
@@ -400,6 +534,5 @@ export default function LibraryPage() {
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </>
-    // 👆 FIN DEL CAMBIO
   );
 }

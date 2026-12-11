@@ -119,7 +119,6 @@ export default function ProfilePage() {
 
   return (
     <div className="flex h-screen bg-[#070a12] overflow-hidden">
-      <div className="hidden md:block"><Sidebar /></div>
 
       <main className="flex-1 flex flex-col h-full overflow-y-auto">
         <PanelNavbar title="Mi Perfil" />

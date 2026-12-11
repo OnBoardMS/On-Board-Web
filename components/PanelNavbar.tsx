@@ -1,3 +1,4 @@
+// components/PanelNavbar.tsx
 "use client";
 
 import { useEffect, useState, useRef } from "react";
@@ -5,51 +6,38 @@ import { createClient } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { User, LogOut, Settings, ChevronDown, Menu } from "lucide-react";
+import { useSession } from "./SessionProvider"; // 👈 Importamos el contexto
 
 export default function PanelNavbar({ title }: { title: string }) {
-  const [user, setUser] = useState<any>(null);
-  const [profile, setProfile] = useState<any>(null);
+  // 👇 Leemos los datos del contexto (es instantáneo)
+  const { user, profile } = useSession(); 
+  
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const supabase = createClient();
 
   useEffect(() => {
-    let currentUserId: string | null = null;
+    // Si aún no hay usuario, no hacemos nada
+    if (!user?.id) return;
 
-    const fetchUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        setUser(user);
-        currentUserId = user.id;
-        const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-        if (data) setProfile(data);
-        
-        await supabase.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", user.id);
-      }
-    };
-    fetchUser();
-
+    // Mantenemos el latido de "última conexión"
     const interval = setInterval(async () => {
-      if (currentUserId) {
-        await supabase.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", currentUserId);
-      }
+      await supabase.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", user.id);
     }, 10000);
 
     const handleBeforeUnload = () => {
-      if (currentUserId) {
-        fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/profiles?id=eq.${currentUserId}`, {
-          method: 'PATCH',
-          headers: {
-            'apikey': process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-            'Authorization': `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'return=minimal'
-          },
-          body: JSON.stringify({ last_seen_at: new Date(Date.now() - 100000).toISOString() }),
-          keepalive: true 
-        });
-      }
+      fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/profiles?id=eq.${user.id}`, {
+        method: 'PATCH',
+        headers: {
+          'apikey': process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          'Authorization': `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({ last_seen_at: new Date(Date.now() - 100000).toISOString() }),
+        keepalive: true 
+      });
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);
@@ -66,7 +54,7 @@ export default function PanelNavbar({ title }: { title: string }) {
       window.removeEventListener("beforeunload", handleBeforeUnload);
       clearInterval(interval);
     };
-  }, [supabase]);
+  }, [user, supabase]);
 
   const handleLogout = async () => {
     if (user) {
@@ -80,7 +68,6 @@ export default function PanelNavbar({ title }: { title: string }) {
   return (
     <header className="h-20 flex items-center justify-between px-4 md:px-8 border-b border-white/5 bg-[#070a12]/80 backdrop-blur-md sticky top-0 z-50">
       
-      {/* 👇 LADO IZQUIERDO: Rayitas en móvil + Título */}
       <div className="flex items-center gap-4">
         <button 
           onClick={() => window.dispatchEvent(new Event('toggle-mobile-sidebar'))} 
@@ -91,7 +78,6 @@ export default function PanelNavbar({ title }: { title: string }) {
         <h1 className="text-xl font-display font-semibold text-brand-cream hidden sm:block">{title}</h1>
       </div>
 
-      {/* 👇 LADO DERECHO: Menú de Perfil */}
       <div className="relative" ref={menuRef}>
         <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="flex items-center gap-3 hover:bg-white/5 py-1.5 px-2 rounded-full transition-colors">
           {profile?.avatar_url ? (

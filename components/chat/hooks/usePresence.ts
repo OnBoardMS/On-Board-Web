@@ -12,18 +12,17 @@ export function usePresence(currentUserId: string | null) {
 
     let isMounted = true;
 
-    // 👇 Canal GLOBAL para que todos los usuarios se conecten al mismo lugar
-    const channel = supabase.channel('global-presence', {
+    if (channelRef.current) return;
+
+    const channelName = `global-presence-${currentUserId}-${Math.random().toString(36).substring(7)}`;
+    
+    const channel = supabase.channel(channelName, {
       config: { presence: { key: currentUserId } },
     });
 
     channel.on('presence', { event: 'sync' }, () => {
       if (!isMounted) return;
       const state = channel.presenceState();
-      
-      // 👇 RADAR: Ver en consola quién está online
-      console.log("🟢 Usuarios en línea:", Object.keys(state));
-
       const map: Record<string, boolean> = {};
       Object.keys(state).forEach((uid) => {
         map[uid] = true;
@@ -47,12 +46,18 @@ export function usePresence(currentUserId: string | null) {
     };
 
     updateLastSeen();
-    const interval = setInterval(updateLastSeen, 30_000); // Cada 30s
+    const interval = setInterval(updateLastSeen, 30_000);
 
     return () => {
       isMounted = false;
       clearInterval(interval);
-      supabase.removeChannel(channel);
+      if (channelRef.current) {
+        const canalAEliminar = channelRef.current;
+        channelRef.current = null;
+        setTimeout(() => {
+          supabase.removeChannel(canalAEliminar);
+        }, 100);
+      }
     };
   }, [currentUserId, supabase]);
 

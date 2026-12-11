@@ -1,3 +1,4 @@
+// app/panel/projects/page.tsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -92,8 +93,25 @@ export default function ProjectsPage() {
           </button>
         </div>
 
+        {/* 👇 SKELETON LOADER PARA PROYECTOS */}
         {loading && projects.length === 0 ? (
-          <p className="text-gray-400">Cargando proyectos...</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="bg-[#19212f] rounded-2xl p-6 border border-white/5 h-56 flex flex-col justify-between">
+                <div>
+                  <div className="w-24 h-6 bg-white/5 rounded-full mb-4"></div>
+                  <div className="w-3/4 h-6 bg-white/5 rounded-md mb-3"></div>
+                  <div className="w-full h-4 bg-white/5 rounded-md mb-2"></div>
+                  <div className="w-5/6 h-4 bg-white/5 rounded-md"></div>
+                </div>
+                <div className="flex flex-col gap-3 mt-4">
+                  <div className="w-1/2 h-6 bg-white/5 rounded-full"></div>
+                  <div className="w-full h-px bg-white/5"></div>
+                  <div className="w-1/3 h-4 bg-white/5 rounded-md"></div>
+                </div>
+              </div>
+            ))}
+          </div>
         ) : projects.length === 0 ? (
           <div className="text-center py-20 bg-[#19212f]/30 rounded-3xl border border-white/5">
             <p className="text-gray-400 mb-4">No hay proyectos creados aún.</p>
@@ -144,17 +162,17 @@ export default function ProjectsPage() {
 
             <form onSubmit={handleCreateProject} className="space-y-4">
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Nombre del Proyecto</label>
+                <label className="block text-sm text-gray-400 mb-1 select-none">Nombre del Proyecto</label>
                 <input required type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Descripción</label>
+                <label className="block text-sm text-gray-400 mb-1 select-none">Descripción</label>
                 <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 resize-none" />
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Asignar a un miembro del equipo</label>
+                <label className="block text-sm text-gray-400 mb-1 select-none">Asignar a un miembro del equipo</label>
                 <select value={assignedTo} onChange={e => setAssignedTo(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
                   <option value="">Sin asignar (Admin)</option>
                   {users.map(u => (
@@ -165,7 +183,7 @@ export default function ProjectsPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Prioridad</label>
+                  <label className="block text-sm text-gray-400 mb-1 select-none">Prioridad</label>
                   <select value={priority} onChange={e => setPriority(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
                     <option value="low">Baja</option>
                     <option value="medium">Media</option>
@@ -173,7 +191,7 @@ export default function ProjectsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Fecha de Entrega</label>
+                  <label className="block text-sm text-gray-400 mb-1 select-none">Fecha de Entrega</label>
                   <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 [color-scheme:dark]" />
                 </div>
               </div>

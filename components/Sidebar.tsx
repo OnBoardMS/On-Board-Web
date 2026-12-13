@@ -1,3 +1,4 @@
+// components/Sidebar.tsx
 "use client";
 
 import Link from "next/link";
@@ -12,7 +13,6 @@ import {
   ChevronRight,
   Users,
   UsersRound,
-  ClipboardList,
   Calendar,
   DollarSign,
   ShieldAlert
@@ -27,15 +27,14 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   const supabase = useMemo(() => createClient(), []);
   const { profile } = useSession();
   
-  // Estado para el menú desplegable de Administración
   const [isAdminOpen, setIsAdminOpen] = useState(false);
 
-  // Verificamos si el usuario es administrador
+  // Permisos
   const isAdmin = profile?.role === 'admin';
+  const isAdminOrCommunity = profile?.role === 'admin' || profile?.role === 'community';
 
-  // Auto-abrir el menú de administración si estamos en una de sus rutas
   useEffect(() => {
-    const adminRoutes = ['/panel/users', '/panel/clients', '/panel/jobs', '/panel/agenda', '/panel/payments'];
+    const adminRoutes = ['/panel/users', '/panel/clients', '/panel/agenda', '/panel/payments'];
     if (adminRoutes.some(route => pathname.startsWith(route))) {
       setIsAdminOpen(true);
     }
@@ -46,20 +45,18 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
     router.push("/panel/login");
   };
 
-  // Menú principal (sin Usuarios, ya que se moverá a Administración)
   const MENU_ITEMS = [
     { name: "Dashboard", href: "/panel/dashboard", icon: LayoutDashboard },
     { name: "Proyectos", href: "/panel/projects", icon: Briefcase },
     { name: "Biblioteca", href: "/panel/library", icon: FolderOpen },
   ];
 
-  // Sub-menú de Administración (basado en tu referencia HTML)
+  // Ítems del submenú de Administración
   const ADMIN_ITEMS = [
-    { name: "Usuarios", href: "/panel/users", icon: Users },
-    { name: "Clientes", href: "/panel/clients", icon: UsersRound },
-    { name: "Trabajos", href: "/panel/jobs", icon: ClipboardList },
-    { name: "Agenda", href: "/panel/agenda", icon: Calendar },
-    { name: "Pagos", href: "/panel/payments", icon: DollarSign },
+    { name: "Usuarios", href: "/panel/users", icon: Users, show: isAdmin }, // Solo admin
+    { name: "Clientes", href: "/panel/clients", icon: UsersRound, show: isAdminOrCommunity }, // Admin y Community
+    { name: "Agenda", href: "/panel/calendar", icon: Calendar, show: isAdminOrCommunity },
+    { name: "Pagos", href: "/panel/payments", icon: DollarSign, show: isAdmin },
   ];
 
   return (
@@ -73,7 +70,6 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
       </div>
 
       <nav className="flex-1 py-6 px-4 space-y-2 overflow-y-auto overflow-x-hidden">
-        {/* Renderizamos los items principales */}
         {MENU_ITEMS.map((item) => {
           const isActive = pathname.startsWith(item.href);
           const Icon = item.icon;
@@ -94,13 +90,12 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
           );
         })}
 
-        {/* 👇 SECCIÓN DE ADMINISTRACIÓN (Solo para admins) */}
-        {isAdmin && (
+        {(isAdmin || isAdminOrCommunity) && (
           <div className="pt-2">
             <button
               onClick={() => setIsAdminOpen(!isAdminOpen)}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-300 text-gray-400 hover:bg-white/5 hover:text-brand-cream ${
-                pathname.includes('/panel/users') || pathname.includes('/panel/clients') || pathname.includes('/panel/jobs') || pathname.includes('/panel/agenda') || pathname.includes('/panel/payments') ? 'text-brand-cream bg-white/5' : ''
+                pathname.includes('/panel/users') || pathname.includes('/panel/clients') || pathname.includes('/panel/agenda') || pathname.includes('/panel/payments') ? 'text-brand-cream bg-white/5' : ''
               }`}
             >
               <div className="flex items-center gap-3">
@@ -110,10 +105,9 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
               {isAdminOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
 
-            {/* Lista desplegable */}
             <div className={`overflow-hidden transition-all duration-300 ${isAdminOpen ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
               <div className="pl-4 space-y-1 py-1 border-l border-white/10 ml-6">
-                {ADMIN_ITEMS.map((item) => {
+                {ADMIN_ITEMS.filter(item => item.show).map((item) => {
                   const isActive = pathname.startsWith(item.href);
                   const Icon = item.icon;
                   return (

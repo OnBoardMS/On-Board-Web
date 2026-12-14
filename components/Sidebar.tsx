@@ -15,7 +15,8 @@ import {
   UsersRound,
   Calendar,
   DollarSign,
-  ShieldAlert
+  ShieldAlert,
+  Image as ImageIcon
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { useMemo, useState, useEffect } from "react";
@@ -29,12 +30,12 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   
   const [isAdminOpen, setIsAdminOpen] = useState(false);
 
-  // Permisos
+  // 👇 AHORA SOLO ADMINS Y SUPERVISORES
   const isAdmin = profile?.role === 'admin';
-  const isAdminOrCommunity = profile?.role === 'admin' || profile?.role === 'community';
+  const isAdminOrSupervisor = profile?.role === 'admin' || profile?.role === 'supervisor';
 
   useEffect(() => {
-    const adminRoutes = ['/panel/users', '/panel/clients', '/panel/agenda', '/panel/payments'];
+    const adminRoutes = ['/panel/users', '/panel/clients', '/panel/calendar', '/panel/payments'];
     if (adminRoutes.some(route => pathname.startsWith(route))) {
       setIsAdminOpen(true);
     }
@@ -51,12 +52,12 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
     { name: "Biblioteca", href: "/panel/library", icon: FolderOpen },
   ];
 
-  // Ítems del submenú de Administración
   const ADMIN_ITEMS = [
-    { name: "Usuarios", href: "/panel/users", icon: Users, show: isAdmin }, // Solo admin
-    { name: "Clientes", href: "/panel/clients", icon: UsersRound, show: isAdminOrCommunity }, // Admin y Community
-    { name: "Agenda", href: "/panel/calendar", icon: Calendar, show: isAdminOrCommunity },
-    { name: "Pagos", href: "/panel/payments", icon: DollarSign, show: isAdmin },
+    { name: "Portafolio", href: "/panel/portfolio", icon: ImageIcon, show: isAdmin },
+    { name: "Usuarios", href: "/panel/users", icon: Users, show: isAdmin }, // Solo Admin
+    { name: "Clientes", href: "/panel/clients", icon: UsersRound, show: isAdminOrSupervisor }, // Admin y Supervisor
+    { name: "Agenda", href: "/panel/calendar", icon: Calendar, show: isAdminOrSupervisor },
+    { name: "Pagos", href: "/panel/payments", icon: DollarSign, show: isAdminOrSupervisor },
   ];
 
   return (
@@ -90,12 +91,12 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
           );
         })}
 
-        {(isAdmin || isAdminOrCommunity) && (
+        {(isAdmin || isAdminOrSupervisor) && (
           <div className="pt-2">
             <button
               onClick={() => setIsAdminOpen(!isAdminOpen)}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-300 text-gray-400 hover:bg-white/5 hover:text-brand-cream ${
-                pathname.includes('/panel/users') || pathname.includes('/panel/clients') || pathname.includes('/panel/agenda') || pathname.includes('/panel/payments') ? 'text-brand-cream bg-white/5' : ''
+                pathname.includes('/panel/users') || pathname.includes('/panel/clients') || pathname.includes('/panel/calendar') || pathname.includes('/panel/payments') ? 'text-brand-cream bg-white/5' : ''
               }`}
             >
               <div className="flex items-center gap-3">

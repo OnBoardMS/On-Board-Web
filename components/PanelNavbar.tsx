@@ -111,7 +111,12 @@ export default function PanelNavbar({ title }: { title: string }) {
                           <p className={`text-sm ${!n.is_read ? 'text-brand-cream font-medium' : 'text-gray-300'}`}>{n.title}</p>
                           <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{n.message}</p>
                           <p className="text-[10px] text-gray-500 mt-1">
-                            {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(n.created_at).toLocaleTimeString('en-US', { 
+                              timeZone: 'America/Chicago', 
+                              hour: '2-digit', 
+                              minute: '2-digit',
+                              hour12: true 
+                            })} (Nashville)
                           </p>
                         </div>
                       </div>

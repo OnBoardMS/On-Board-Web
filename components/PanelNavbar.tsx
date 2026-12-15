@@ -9,6 +9,7 @@ import { User, LogOut, Settings, ChevronDown, Menu, Bell, Globe, Check } from "l
 import { useSession } from "./SessionProvider";
 import { useNotifications } from "./NotificationContext";
 import { useLanguage } from "./LanguageContext";
+import { formatTimeNashville } from "@/utils/formatDate";
 
 export default function PanelNavbar({ title }: { title: string }) {
   const { user, profile } = useSession();
@@ -84,7 +85,6 @@ export default function PanelNavbar({ title }: { title: string }) {
           </button>
 
           {isNotifOpen && (
-            // 👇 AQUÍ ESTÁ EL TRUCO: fixed en móvil para que ocupe todo el ancho, absolute en PC.
             <div className="fixed sm:absolute top-[80px] sm:top-auto left-4 right-4 sm:left-auto sm:right-0 sm:w-80 bg-[#19212f] border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 z-[100]">
               <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-[#0f1520]">
                 <h3 className="text-sm font-semibold text-brand-cream">Notificaciones</h3>
@@ -111,12 +111,7 @@ export default function PanelNavbar({ title }: { title: string }) {
                           <p className={`text-sm ${!n.is_read ? 'text-brand-cream font-medium' : 'text-gray-300'}`}>{n.title}</p>
                           <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{n.message}</p>
                           <p className="text-[10px] text-gray-500 mt-1">
-                            {new Date(n.created_at).toLocaleTimeString('en-US', { 
-                              timeZone: 'America/Chicago', 
-                              hour: '2-digit', 
-                              minute: '2-digit',
-                              hour12: true 
-                            })} (Nashville)
+                            {formatTimeNashville(n.created_at)} (Nashville)
                           </p>
                         </div>
                       </div>

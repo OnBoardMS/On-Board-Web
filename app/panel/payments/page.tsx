@@ -6,51 +6,44 @@ import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
+import { formatDateMDY } from "@/utils/formatDate";
+import { DatePickerMDY } from "@/components/DatePickerMDY";
 import { 
   Plus, X, Loader2, Search, DollarSign, AlertTriangle, 
-  CheckCircle2, Clock, CalendarDays, RefreshCw, Pencil, Trash2 
+  CheckCircle2, Clock, RefreshCw, Pencil, Trash2 
 } from "lucide-react";
 
 type Payment = {
-  id: string;
-  client_id: string;
-  monto: number;
-  vence: string;
-  estado: string; // 'Pendiente' | 'Pagado'
-  metodo: string | null;
-  fecha_pago: string | null;
-  nota: string | null;
+  id: string; client_id: string; monto: number; vence: string;
+  estado: string; metodo: string | null; fecha_pago: string | null;
+  nota: string | null; payment_type: 'fixed_monthly' | 'extra';
   client?: { nombre: string };
 };
 
-type ClientOption = { id: string; nombre: string; cuota: number | null; dia_pago: number | null; estado: string };
+type ClientOption = { 
+  id: string; nombre: string; cuota: number | null; dia_pago: number | null;
+  estado: string; billing_type: 'fixed' | 'occasional';
+};
 
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingForm, setLoadingForm] = useState(true);
-  
+
   const supabase = useMemo(() => createClient(), []);
   const { user, profile, loading: sessionLoading } = useSession();
-  
-  const isAdminOrSupervisor = profile?.role === 'admin' || profile?.role === 'supervisor';
+  const isAdminOrSupervisor = profile?.role === 'admin' || profile?.role === 'supervisor' || profile?.role === 'developer';
 
-  // Filtros
   const [filter, setFilter] = useState<'pendiente' | 'pagados' | 'todos'>('pendiente');
-
-  // Estados del Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-
   const [toast, setToast] = useState<{ message: string, type: "success" | "error" } | null>(null);
 
-  // Form states
   const [clientId, setClientId] = useState("");
   const [monto, setMonto] = useState("");
   const [vence, setVence] = useState("");
@@ -58,98 +51,72 @@ export default function PaymentsPage() {
   const [metodo, setMetodo] = useState("");
   const [fechaPago, setFechaPago] = useState("");
   const [nota, setNota] = useState("");
-
   const [searchClient, setSearchClient] = useState("");
   const [showClientDrop, setShowClientDrop] = useState(false);
 
-  // Cargar Pagos
   const fetchPayments = useCallback(async (showLoading = true) => {
     if (!user) return;
     if (showLoading) setLoading(true);
-
     const { data, error } = await supabase
       .from("payments")
       .select(`*, client:clients(nombre)`)
       .order("vence", { ascending: true });
-
     if (!error && data) setPayments(data as Payment[]);
     setLoading(false);
   }, [supabase, user]);
 
-  // Cargar Clientes (para el select del modal y generador)
   useEffect(() => {
     if (sessionLoading) return;
-
     const fetchFormData = async () => {
       if (!user) { setLoadingForm(false); return; }
       setLoadingForm(true);
-
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { setLoadingForm(false); return; }
-
       if (isAdminOrSupervisor) {
         const { data: clientsData } = await supabase
           .from("clients")
-          .select("id, nombre, cuota, dia_pago, estado")
+          .select("id, nombre, cuota, dia_pago, estado, billing_type")
           .order("nombre");
-        
         if (clientsData) setClients(clientsData as ClientOption[]);
       }
       setLoadingForm(false);
     };
-
     fetchFormData();
   }, [supabase, user, isAdminOrSupervisor, sessionLoading]);
 
   useEffect(() => {
     fetchPayments();
-    
-    // Tiempo real
     const channel = supabase.channel('payments-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => fetchPayments(false))
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
   }, [supabase, fetchPayments]);
 
-  // Generar Cobros del Mes
   const generateMonthlyPayments = async () => {
     if (!isAdminOrSupervisor) return;
     setIsGenerating(true);
-
     const today = new Date();
     const currentMonthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
     let createdCount = 0;
-
-    const activeClients = clients.filter(c => c.estado === 'Activo' && c.cuota && c.dia_pago);
-
+    const activeClients = clients.filter(c =>
+      c.estado === 'Activo' && c.billing_type === 'fixed' && c.cuota && c.dia_pago
+    );
     for (const client of activeClients) {
-      // Verificamos si ya tiene un pago este mes
-      const exists = payments.some(p => 
-        p.client_id === client.id && p.vence.startsWith(currentMonthStr)
+      const exists = payments.some(p =>
+        p.client_id === client.id && p.payment_type === 'fixed_monthly' && p.vence.startsWith(currentMonthStr)
       );
-
       if (!exists) {
         const dueDateStr = `${currentMonthStr}-${String(client.dia_pago).padStart(2, '0')}`;
-        
         const { error } = await supabase.from("payments").insert([{
-          client_id: client.id,
-          monto: client.cuota,
-          vence: dueDateStr,
-          estado: "Pendiente",
-          nota: "Cuota mensual automática"
+          client_id: client.id, monto: client.cuota, vence: dueDateStr,
+          estado: "Pendiente", nota: "Cuota mensual automática", payment_type: 'fixed_monthly',
         }]);
-
         if (!error) createdCount++;
       }
     }
-
     setIsGenerating(false);
-    if (createdCount > 0) {
-      setToast({ message: `Se generaron ${createdCount} cobros automáticos`, type: "success" });
-    } else {
-      setToast({ message: "Todos los clientes activos ya tienen su cobro este mes", type: "error" });
-    }
+    if (createdCount > 0) setToast({ message: `Se generaron ${createdCount} cobros automáticos`, type: "success" });
+    else setToast({ message: "Todos los clientes activos ya tienen su cobro este mes", type: "error" });
   };
 
   const openCreateModal = () => {
@@ -171,17 +138,11 @@ export default function PaymentsPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-
     const payload = {
-      client_id: clientId,
-      monto: Number(monto),
-      vence,
-      estado,
-      metodo: metodo || null,
-      fecha_pago: fechaPago || null,
-      nota: nota || null
+      client_id: clientId, monto: Number(monto), vence, estado,
+      metodo: metodo || null, fecha_pago: fechaPago || null, nota: nota || null,
+      payment_type: editingPayment ? editingPayment.payment_type : 'extra',
     };
-
     if (editingPayment) {
       const { error } = await supabase.from("payments").update(payload).eq("id", editingPayment.id);
       if (error) setToast({ message: "Error al actualizar: " + error.message, type: "error" });
@@ -199,7 +160,6 @@ export default function PaymentsPage() {
     const { error } = await supabase.from("payments")
       .update({ estado: 'Pagado', fecha_pago: today })
       .eq("id", payment.id);
-    
     if (!error) setToast({ message: "Marcado como pagado", type: "success" });
   };
 
@@ -213,7 +173,6 @@ export default function PaymentsPage() {
     setDeleteTarget(null);
   };
 
-  // Cálculos
   const todayStr = new Date().toISOString().split('T')[0];
   const currentMonthStr = todayStr.slice(0, 7);
 
@@ -237,8 +196,6 @@ export default function PaymentsPage() {
       <PanelNavbar title="Pagos y Cobros" />
       
       <div className="p-8 max-w-[1400px] mx-auto w-full overflow-x-hidden">
-        
-        {/* TARJETAS DE RESUMEN */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           <div className="bg-[#19212f] p-6 rounded-3xl border border-white/5 shadow-lg">
             <h3 className="text-gray-400 text-sm mb-1 flex items-center gap-2"><Clock className="h-4 w-4" /> Por cobrar</h3>
@@ -254,35 +211,25 @@ export default function PaymentsPage() {
           </div>
         </div>
 
-        {/* BARRA DE HERRAMIENTAS */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
           <div className="flex bg-[#19212f] p-1.5 rounded-xl border border-white/5">
             <button onClick={() => setFilter('pendiente')} className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${filter === 'pendiente' ? 'bg-white/10 text-brand-cream' : 'text-gray-400 hover:text-white'}`}>Pendientes</button>
             <button onClick={() => setFilter('pagados')} className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${filter === 'pagados' ? 'bg-white/10 text-brand-cream' : 'text-gray-400 hover:text-white'}`}>Pagados</button>
             <button onClick={() => setFilter('todos')} className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${filter === 'todos' ? 'bg-white/10 text-brand-cream' : 'text-gray-400 hover:text-white'}`}>Todos</button>
           </div>
-
           {isAdminOrSupervisor && (
             <div className="flex gap-3 w-full md:w-auto">
-              <button 
-                onClick={generateMonthlyPayments} 
-                disabled={isGenerating}
-                className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-brand-cream px-4 py-2.5 rounded-xl text-sm font-medium transition-colors disabled:opacity-50"
-              >
+              <button onClick={generateMonthlyPayments} disabled={isGenerating} className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-brand-cream px-4 py-2.5 rounded-xl text-sm font-medium transition-colors disabled:opacity-50">
                 {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                 Generar Cobros del Mes
               </button>
-              <button 
-                onClick={openCreateModal} 
-                className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20"
-              >
+              <button onClick={openCreateModal} className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20">
                 <Plus className="h-4 w-4" /> Registrar Cobro
               </button>
             </div>
           )}
         </div>
 
-        {/* TABLA DE PAGOS */}
         <div className="bg-[#19212f] rounded-3xl border border-white/5 shadow-lg overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[800px]">
@@ -303,11 +250,7 @@ export default function PaymentsPage() {
                     </tr>
                   ))
                 ) : filteredPayments.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="text-center py-20 text-gray-500">
-                      No hay cobros en esta categoría.
-                    </td>
-                  </tr>
+                  <tr><td colSpan={5} className="text-center py-20 text-gray-500">No hay cobros en esta categoría.</td></tr>
                 ) : (
                   filteredPayments.map(payment => {
                     const isLate = payment.estado !== 'Pagado' && payment.vence < todayStr;
@@ -317,12 +260,8 @@ export default function PaymentsPage() {
                           <p className="text-brand-cream font-medium">{payment.client?.nombre || 'Sin cliente'}</p>
                           <p className="text-xs text-gray-500">{payment.nota || ''}</p>
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-300">
-                          {new Date(payment.vence + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
-                        </td>
-                        <td className="px-6 py-4 text-sm font-semibold text-brand-cream">
-                          ${payment.monto}
-                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-300">{formatDateMDY(payment.vence)}</td>
+                        <td className="px-6 py-4 text-sm font-semibold text-brand-cream">${payment.monto}</td>
                         <td className="px-6 py-4">
                           {payment.estado === 'Pagado' ? (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-green-500/10 text-green-400 border border-green-500/20">
@@ -359,26 +298,20 @@ export default function PaymentsPage() {
         </div>
       </div>
 
-      {/* MODAL DE ELIMINAR */}
       {deleteTarget && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-[#19212f] w-full max-w-sm rounded-3xl border border-white/10 shadow-2xl p-8 text-center animate-in zoom-in-95">
-            <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="h-8 w-8 text-red-500" />
-            </div>
+            <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4"><AlertTriangle className="h-8 w-8 text-red-500" /></div>
             <h3 className="text-xl font-bold text-brand-cream mb-2">¿Eliminar cobro?</h3>
             <p className="text-sm text-gray-400 mb-6">Esta acción no se puede deshacer.</p>
             <div className="flex gap-3">
               <button onClick={() => setDeleteTarget(null)} className="flex-1 py-3 bg-white/5 hover:bg-white/10 text-brand-cream text-sm font-medium rounded-xl transition-colors">Cancelar</button>
-              <button onClick={confirmDelete} disabled={isDeleting} className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50">
-                {isDeleting ? "Eliminando..." : "Sí, eliminar"}
-              </button>
+              <button onClick={confirmDelete} disabled={isDeleting} className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50">{isDeleting ? "Eliminando..." : "Sí, eliminar"}</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* MODAL CREAR/EDITAR */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-[#19212f] w-full max-w-xl rounded-3xl border border-white/10 shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto animate-in zoom-in-95">
@@ -390,16 +323,7 @@ export default function PaymentsPage() {
                 <label className="block text-sm text-gray-400 mb-1">Cliente *</label>
                 <div className="relative">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-                  <input 
-                    type="text" 
-                    value={searchClient} 
-                    onChange={e => { setSearchClient(e.target.value); setShowClientDrop(true); setClientId(""); }} 
-                    onFocus={() => setShowClientDrop(true)} 
-                    onBlur={() => setTimeout(() => setShowClientDrop(false), 200)} 
-                    placeholder="Buscar cliente..." 
-                    className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors" 
-                    required
-                  />
+                  <input type="text" value={searchClient} onChange={e => { setSearchClient(e.target.value); setShowClientDrop(true); setClientId(""); }} onFocus={() => setShowClientDrop(true)} onBlur={() => setTimeout(() => setShowClientDrop(false), 200)} placeholder="Buscar cliente..." className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors" required />
                 </div>
                 {showClientDrop && searchClient && (
                   <div className="absolute z-10 w-full mt-1 bg-[#0f1520] border border-white/10 rounded-xl shadow-2xl max-h-40 overflow-y-auto animate-in fade-in slide-in-from-top-1">
@@ -419,8 +343,9 @@ export default function PaymentsPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Fecha de Vencimiento *</label>
-                  <input required type="date" value={vence} onChange={e => setVence(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors [color-scheme:dark]" />
+                  {/* 👇 Label limpio + DatePickerMDY */}
+                  <label className="block text-sm text-gray-400 mb-1">Vencimiento *</label>
+                  <DatePickerMDY value={vence} onChange={setVence} required />
                 </div>
               </div>
 
@@ -434,8 +359,9 @@ export default function PaymentsPage() {
                 </div>
                 {estado === 'Pagado' && (
                   <div>
+                    {/* 👇 Label limpio + DatePickerMDY */}
                     <label className="block text-sm text-gray-400 mb-1">Fecha de Pago</label>
-                    <input type="date" value={fechaPago} onChange={e => setFechaPago(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors [color-scheme:dark]" />
+                    <DatePickerMDY value={fechaPago} onChange={setFechaPago} />
                   </div>
                 )}
               </div>

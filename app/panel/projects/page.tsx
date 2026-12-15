@@ -7,6 +7,9 @@ import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
+import { ProjectResources } from "@/components/ProjectResources";
+import { formatShortMD } from "@/utils/formatDate";
+import { DatePickerMDY } from "@/components/DatePickerMDY";
 import { 
   Plus, X, Loader2, ArrowLeft, ArrowRight, Calendar, User, Search, 
   Briefcase, Pencil, CheckCircle2, Clock, AlertTriangle 
@@ -264,7 +267,7 @@ export default function ProjectsPage() {
                           <div className="flex flex-wrap items-center gap-2 mb-4">
                             {job.assigned && <span className="bg-white/5 text-gray-300 text-[10px] px-2 py-1 rounded-md flex items-center gap-1 border border-white/5"><User className="h-3 w-3" /> {job.assigned.first_name}</span>}
                             {job.prioridad === 'Alta' && <span className="bg-red-500/10 text-red-400 text-[10px] px-2 py-1 rounded-md border border-red-500/20">Alta</span>}
-                            {job.due_date && <span className={`text-[10px] px-2 py-1 rounded-md border flex items-center gap-1 ${isLate ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-white/5 text-gray-300 border-white/5'}`}><Calendar className="h-3 w-3" /> {new Date(job.due_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}</span>}
+                            {job.due_date && (<span className={`text-[10px] px-2 py-1 rounded-md border flex items-center gap-1 ${isLate ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-white/5 text-gray-300 border-white/5'}`}><Calendar className="h-3 w-3" /> {formatShortMD(job.due_date)}</span>)}
                           </div>
                           <div className="pt-3 border-t border-white/5">
                             {isDesigner ? (
@@ -361,12 +364,19 @@ export default function ProjectsPage() {
                 </div>
                 <div>
                   <label className="block text-sm text-gray-400 mb-1">Entrega</label>
-                  <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors [color-scheme:dark]" />
+                  <DatePickerMDY value={dueDate} onChange={setDueDate} />
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-sm text-gray-400 mb-1">Detalle</label>
                   <textarea rows={3} value={detalle} onChange={e => setDetalle(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors resize-none" />
                 </div>
+              </div>
+              {/* RECURSOS DE APOYO */}
+              <div className="pt-4 border-t border-white/5">
+                <ProjectResources 
+                  projectId={editingJob?.id || null} 
+                  canEdit={isAdminOrCommunity} 
+                />
               </div>
               <button disabled={isSaving} type="submit" className="w-full mt-6 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-colors disabled:opacity-50">{isSaving ? "Guardando..." : "Guardar Proyecto"}</button>
             </form>

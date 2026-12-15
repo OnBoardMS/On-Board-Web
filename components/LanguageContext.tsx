@@ -1,3 +1,4 @@
+// components/LanguageContext.tsx
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
@@ -10,29 +11,32 @@ interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: Dictionary;
+  isLoaded: boolean;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguage] = useState<Language>("es");
-
-  // Cargar idioma guardado al iniciar
-  useEffect(() => {
+  // 👇 Inicialización síncrona: leemos localStorage en el primer render
+  const [language, setLanguage] = useState<Language>(() => {
+    if (typeof window === "undefined") return "es";
     const saved = localStorage.getItem("onboard-lang") as Language;
-    if (saved && (saved === "es" || saved === "en")) {
-      setLanguage(saved);
-    }
-  }, []);
+    return saved === "es" || saved === "en" ? saved : "es";
+  });
 
-  // Guardar idioma cuando cambie
+  const [isLoaded, setIsLoaded] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("onboard-lang") !== null;
+  });
+
   const handleSetLanguage = (lang: Language) => {
     setLanguage(lang);
     localStorage.setItem("onboard-lang", lang);
+    setIsLoaded(true);
   };
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage: handleSetLanguage, t: translations[language] }}>
+    <LanguageContext.Provider value={{ language, setLanguage: handleSetLanguage, t: translations[language], isLoaded }}>
       {children}
     </LanguageContext.Provider>
   );

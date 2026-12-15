@@ -7,6 +7,7 @@ import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
+import { formatDateMDY, formatShortMD } from "@/utils/formatDate";
 import { ArrowLeft, Loader2, Calendar, User, Briefcase, Clock, CheckCircle2, ChevronRight, Edit3 } from "lucide-react";
 
 const COLUMNS = ['Por hacer', 'En diseño', 'En revisión', 'Entregado'];
@@ -180,7 +181,7 @@ export default function ProjectDetailPage() {
                   <div className={`flex items-center gap-2 p-4 rounded-2xl border ${isLate ? 'bg-red-500/10 border-red-500/20 text-red-400' : 'bg-white/5 border-white/5 text-gray-300'}`}>
                     <Calendar className="h-4 w-4" />
                     <span className="text-sm font-medium">
-                      {job.due_date ? new Date(job.due_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' }) : "Sin fecha"}
+                      {job.due_date ? formatDateMDY(job.due_date) : "Sin fecha"}
                     </span>
                   </div>
                 </div>

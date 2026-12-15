@@ -12,6 +12,7 @@ type Client = {
   nombre: string;
   tipo: string;
   estado: string;
+  billing_type: 'fixed' | 'occasional';
   contacto: string;
   telefono: string;
   servicios: string;
@@ -34,6 +35,7 @@ export default function ClientsPage() {
   const [nombre, setNombre] = useState("");
   const [tipo, setTipo] = useState("Cliente nuevo");
   const [estado, setEstado] = useState("Activo");
+  const [billingType, setBillingType] = useState<'fixed' | 'occasional'>('fixed');
   const [contacto, setContacto] = useState("");
   const [telefono, setTelefono] = useState("");
   const [servicios, setServicios] = useState("");
@@ -43,56 +45,43 @@ export default function ClientsPage() {
 
   useEffect(() => {
     fetchClients();
-    const channel = supabase
-      .channel('clients-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'clients' }, () => {
-        fetchClients(false);
-      })
+    const channel = supabase.channel('clients-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clients' }, () => fetchClients(false))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [supabase]);
 
   const fetchClients = async (showLoading = true) => {
     if (showLoading) setLoading(true);
-    const { data, error } = await supabase
-      .from("clients")
-      .select("*")
-      .order("nombre", { ascending: true });
-
+    const { data, error } = await supabase.from("clients").select("*").order("nombre", { ascending: true });
     if (!error && data) setClients(data);
     setLoading(false);
   };
 
   const openCreateModal = () => {
     setEditingClient(null);
-    setNombre(""); setTipo("Cliente nuevo"); setEstado("Activo");
-    setContacto(""); setTelefono(""); setServicios("");
-    setCuota(""); setDiaPago(""); setNotas("");
+    setNombre(""); setTipo("Cliente nuevo"); setEstado("Activo"); setBillingType('fixed');
+    setContacto(""); setTelefono(""); setServicios(""); setCuota(""); setDiaPago(""); setNotas("");
     setIsModalOpen(true);
   };
 
   const openEditModal = (client: Client) => {
     setEditingClient(client);
-    setNombre(client.nombre);
-    setTipo(client.tipo || "Cliente nuevo");
-    setEstado(client.estado || "Activo");
-    setContacto(client.contacto || "");
-    setTelefono(client.telefono || "");
-    setServicios(client.servicios || "");
-    setCuota(client.cuota?.toString() || "");
-    setDiaPago(client.dia_pago?.toString() || "");
-    setNotas(client.notas || "");
+    setNombre(client.nombre); setTipo(client.tipo || "Cliente nuevo"); setEstado(client.estado || "Activo");
+    setBillingType(client.billing_type || 'fixed');
+    setContacto(client.contacto || ""); setTelefono(client.telefono || ""); setServicios(client.servicios || "");
+    setCuota(client.cuota?.toString() || ""); setDiaPago(client.dia_pago?.toString() || ""); setNotas(client.notas || "");
     setIsModalOpen(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-
     const payload = {
-      nombre, tipo, estado, contacto, telefono, servicios,
-      cuota: cuota ? Number(cuota) : null,
-      dia_pago: diaPago ? Number(diaPago) : null,
+      nombre, tipo, estado, billing_type: billingType,
+      contacto, telefono, servicios,
+      cuota: billingType === 'fixed' && cuota ? Number(cuota) : null,
+      dia_pago: billingType === 'fixed' && diaPago ? Number(diaPago) : null,
       notas
     };
 
@@ -115,7 +104,7 @@ export default function ClientsPage() {
     else setToast({ message: "Cliente eliminado", type: "success" });
   };
 
-  const filteredClients = clients.filter(c => 
+  const filteredClients = clients.filter(c =>
     c.nombre.toLowerCase().includes(search.toLowerCase()) ||
     (c.contacto && c.contacto.toLowerCase().includes(search.toLowerCase())) ||
     (c.servicios && c.servicios.toLowerCase().includes(search.toLowerCase()))
@@ -126,22 +115,12 @@ export default function ClientsPage() {
       <PanelNavbar title="Mesa de Trabajo - Clientes" />
       
       <div className="p-8 max-w-7xl mx-auto w-full">
-        
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div className="relative w-full max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-            <input 
-              type="text" 
-              placeholder="Buscar cliente, contacto o servicio..." 
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#19212f] border border-white/5 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:outline-none focus:border-blue-500"
-            />
+            <input type="text" placeholder="Buscar cliente, contacto o servicio..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full bg-[#19212f] border border-white/5 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:outline-none focus:border-blue-500" />
           </div>
-          <button 
-            onClick={openCreateModal}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20"
-          >
+          <button onClick={openCreateModal} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20">
             <Plus className="h-4 w-4" /> Nuevo Cliente
           </button>
         </div>
@@ -160,20 +139,13 @@ export default function ClientsPage() {
                 </tr>
               </thead>
               <tbody>
-                
                 {loading && clients.length === 0 ? (
-                  [1, 2, 3].map((i) => (
-                    <tr key={i} className="border-b border-white/5 animate-pulse">
-                      <td className="px-6 py-4"><div className="w-32 h-4 bg-white/5 rounded-md mb-2"></div><div className="w-20 h-3 bg-white/5 rounded-md"></div></td>
-                      <td className="px-6 py-4"><div className="w-24 h-4 bg-white/5 rounded-md mb-2"></div><div className="w-20 h-3 bg-white/5 rounded-md"></div></td>
-                      <td className="px-6 py-4"><div className="w-32 h-4 bg-white/5 rounded-md"></div></td>
-                      <td className="px-6 py-4"><div className="w-16 h-4 bg-white/5 rounded-md"></div></td>
-                      <td className="px-6 py-4"><div className="w-20 h-6 bg-white/5 rounded-full"></div></td>
-                      <td className="px-6 py-4 text-right"><div className="w-8 h-8 bg-white/5 rounded-lg ml-auto"></div></td>
+                  [1, 2, 3].map(i => (
+                    <tr key={i} className="animate-pulse border-b border-white/5">
+                      <td colSpan={6} className="px-6 py-4"><div className="h-6 bg-white/5 rounded-md"></div></td>
                     </tr>
                   ))
                 ) : filteredClients.length === 0 ? (
-                  
                   <tr>
                     <td colSpan={6}>
                       <div className="flex flex-col items-center justify-center py-20 text-gray-400">
@@ -184,10 +156,10 @@ export default function ClientsPage() {
                     </td>
                   </tr>
                 ) : (
-                  
-                  filteredClients.map((client) => {
+                  filteredClients.map(client => {
                     const isActive = client.estado === 'Activo';
                     const isPaused = client.estado === 'Pausado';
+                    const isOccasional = client.billing_type === 'occasional';
                     return (
                       <tr key={client.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors group">
                         <td className="px-6 py-4">
@@ -198,24 +170,25 @@ export default function ClientsPage() {
                           {client.contacto || '-'}
                           {client.telefono && <p className="text-xs text-gray-500">{client.telefono}</p>}
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-300 max-w-[200px] truncate">
-                          {client.servicios || '-'}
-                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-300 max-w-[200px] truncate">{client.servicios || '-'}</td>
                         <td className="px-6 py-4 text-sm text-gray-300">
-                          {client.cuota ? `$${client.cuota}` : '-'}
-                          {client.dia_pago && <p className="text-xs text-gray-500">Día {client.dia_pago}</p>}
+                          {isOccasional ? (
+                            <span className="text-xs italic text-gray-500">No aplica</span>
+                          ) : (
+                            <>
+                              {client.cuota ? `$${client.cuota}` : '-'}
+                              {client.dia_pago && <p className="text-xs text-gray-500">Día {client.dia_pago}</p>}
+                            </>
+                          )}
                         </td>
                         <td className="px-6 py-4">
                           <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
-                            isActive ? 'bg-green-500/10 text-green-400 border-green-500/20' : 
-                            isPaused ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' : 
+                            isActive ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                            isPaused ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' :
                             'bg-gray-500/10 text-gray-400 border-gray-500/20'
-                          }`}>
-                            {client.estado}
-                          </span>
+                          }`}>{client.estado}</span>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          {/* 👇 AQUÍ ESTÁ EL CAMBIO: opacity-100 md:opacity-0 md:group-hover:opacity-100 */}
                           <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                             <button onClick={() => openEditModal(client)} className="p-2 text-gray-400 hover:text-blue-400 hover:bg-white/5 rounded-lg transition-colors">
                               <Pencil className="h-4 w-4" />
@@ -238,29 +211,25 @@ export default function ClientsPage() {
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-[#19212f] w-full max-w-2xl rounded-3xl border border-white/10 shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto">
-            <button onClick={() => setIsModalOpen(false)} className="absolute top-6 right-6 text-gray-400 hover:text-white">
-              <X className="h-5 w-5" />
-            </button>
-            <h2 className="text-2xl font-display font-semibold text-brand-cream mb-6">
-              {editingClient ? "Editar Cliente" : "Nuevo Cliente"}
-            </h2>
+            <button onClick={() => setIsModalOpen(false)} className="absolute top-6 right-6 text-gray-400 hover:text-white"><X className="h-5 w-5" /></button>
+            <h2 className="text-2xl font-display font-semibold text-brand-cream mb-6">{editingClient ? "Editar Cliente" : "Nuevo Cliente"}</h2>
 
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-sm text-gray-400 mb-1 select-none">Nombre del negocio *</label>
+                  <label className="block text-sm text-gray-400 mb-1">Nombre del negocio *</label>
                   <input required type="text" value={nombre} onChange={e => setNombre(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
                 </div>
 
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1 select-none">Origen</label>
+                  <label className="block text-sm text-gray-400 mb-1">Origen</label>
                   <select value={tipo} onChange={e => setTipo(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
                     <option value="Cliente nuevo">Cliente nuevo</option>
                     <option value="Cartera original">Cartera original</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1 select-none">Estado</label>
+                  <label className="block text-sm text-gray-400 mb-1">Estado</label>
                   <select value={estado} onChange={e => setEstado(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
                     <option value="Activo">Activo</option>
                     <option value="Prospecto">Prospecto</option>
@@ -268,31 +237,54 @@ export default function ClientsPage() {
                   </select>
                 </div>
 
+                {/* 👇 TIPO DE COBRO */}
+                <div className="md:col-span-2">
+                  <label className="block text-sm text-gray-400 mb-1">Modalidad de cobro</label>
+                  <div className="flex gap-3">
+                    <button type="button" onClick={() => setBillingType('fixed')} className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium border transition-colors ${billingType === 'fixed' ? 'bg-blue-600 border-blue-500 text-white' : 'bg-[#070a12] border-white/10 text-gray-400 hover:border-white/20'}`}>
+                      Cuota fija mensual
+                    </button>
+                    <button type="button" onClick={() => setBillingType('occasional')} className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium border transition-colors ${billingType === 'occasional' ? 'bg-blue-600 border-blue-500 text-white' : 'bg-[#070a12] border-white/10 text-gray-400 hover:border-white/20'}`}>
+                      Cliente puntual
+                    </button>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {billingType === 'fixed'
+                      ? 'Este cliente aparecerá en "Generar cobros del mes".'
+                      : 'Solo para trabajos puntuales. No se genera cobro automático.'}
+                  </p>
+                </div>
+
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1 select-none">Persona de contacto</label>
+                  <label className="block text-sm text-gray-400 mb-1">Persona de contacto</label>
                   <input type="text" value={contacto} onChange={e => setContacto(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1 select-none">Teléfono</label>
+                  <label className="block text-sm text-gray-400 mb-1">Teléfono</label>
                   <input type="tel" value={telefono} onChange={e => setTelefono(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm text-gray-400 mb-1 select-none">Servicios que recibe</label>
+                  <label className="block text-sm text-gray-400 mb-1">Servicios que recibe</label>
                   <input type="text" value={servicios} onChange={e => setServicios(e.target.value)} placeholder="Reels, uniformes, jingle, stickers…" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
                 </div>
 
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1 select-none">Cuota mensual (USD)</label>
-                  <input type="number" step="0.01" value={cuota} onChange={e => setCuota(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
-                </div>
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1 select-none">Día de pago (1-31)</label>
-                  <input type="number" min="1" max="31" value={diaPago} onChange={e => setDiaPago(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
-                </div>
+                {/* 👇 SOLO si es cliente fijo */}
+                {billingType === 'fixed' && (
+                  <>
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Cuota mensual (USD)</label>
+                      <input type="number" step="0.01" value={cuota} onChange={e => setCuota(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
+                    </div>
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-1">Día de pago (1-31)</label>
+                      <input type="number" min="1" max="31" value={diaPago} onChange={e => setDiaPago(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
+                    </div>
+                  </>
+                )}
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm text-gray-400 mb-1 select-none">Notas</label>
+                  <label className="block text-sm text-gray-400 mb-1">Notas</label>
                   <textarea rows={3} value={notas} onChange={e => setNotas(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 resize-none" />
                 </div>
               </div>

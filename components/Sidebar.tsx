@@ -5,18 +5,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard,
-  Briefcase,
-  FolderOpen,
-  LogOut,
-  ChevronDown,
-  ChevronRight,
-  Users,
-  UsersRound,
-  Calendar,
-  DollarSign,
-  ShieldAlert,
-  Image as ImageIcon
+  LayoutDashboard, Briefcase, FolderOpen, LogOut, ChevronDown, ChevronRight,
+  Users, UsersRound, Calendar, DollarSign, ShieldAlert, Image as ImageIcon,
+  ShieldCheck, History, // 👈 AGREGAR
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { useMemo, useState, useEffect } from "react";
@@ -27,18 +18,18 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const { profile } = useSession();
-  
   const [isAdminOpen, setIsAdminOpen] = useState(false);
 
-  // 👇 AHORA SOLO ADMINS Y SUPERVISORES
-  const isAdmin = profile?.role === 'admin';
-  const isAdminOrSupervisor = profile?.role === 'admin' || profile?.role === 'supervisor';
+  const role = profile?.role;
+  const isDeveloper = role === 'developer';
+  const isAdmin = role === 'admin';
+  const isSupervisor = role === 'supervisor';
+  const isAdminOrAbove = isDeveloper || isAdmin || isSupervisor;
+  const canSeeAdminMenu = isAdminOrAbove;
 
   useEffect(() => {
-    const adminRoutes = ['/panel/users', '/panel/clients', '/panel/calendar', '/panel/payments'];
-    if (adminRoutes.some(route => pathname.startsWith(route))) {
-      setIsAdminOpen(true);
-    }
+    const adminRoutes = ['/panel/users', '/panel/clients', '/panel/calendar', '/panel/payments', '/panel/portfolio', '/panel/permissions'];
+    if (adminRoutes.some(route => pathname.startsWith(route))) setIsAdminOpen(true);
   }, [pathname]);
 
   const handleLogout = async () => {
@@ -53,11 +44,13 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   ];
 
   const ADMIN_ITEMS = [
-    { name: "Portafolio", href: "/panel/portfolio", icon: ImageIcon, show: isAdmin },
-    { name: "Usuarios", href: "/panel/users", icon: Users, show: isAdmin }, // Solo Admin
-    { name: "Clientes", href: "/panel/clients", icon: UsersRound, show: isAdminOrSupervisor }, // Admin y Supervisor
-    { name: "Agenda", href: "/panel/calendar", icon: Calendar, show: isAdminOrSupervisor },
-    { name: "Pagos", href: "/panel/payments", icon: DollarSign, show: isAdminOrSupervisor },
+    { name: "Portafolio", href: "/panel/portfolio", icon: ImageIcon, show: isDeveloper || isAdmin },
+    { name: "Usuarios", href: "/panel/users", icon: Users, show: isDeveloper || isAdmin },
+    { name: "Clientes", href: "/panel/clients", icon: UsersRound, show: isAdminOrAbove },
+    { name: "Agenda", href: "/panel/calendar", icon: Calendar, show: isAdminOrAbove },
+    { name: "Pagos", href: "/panel/payments", icon: DollarSign, show: isAdminOrAbove },
+    { name: "Permisos", href: "/panel/permissions", icon: ShieldCheck, show: isAdminOrAbove },
+    { name: "Auditoría", href: "/panel/audit", icon: History, show: isAdminOrAbove }, // 👈 NUEVO
   ];
 
   return (
@@ -75,30 +68,18 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
           const isActive = pathname.startsWith(item.href);
           const Icon = item.icon;
           return (
-            <Link 
-              key={item.name} 
-              href={item.href} 
-              onClick={onClose}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${
-                isActive 
-                  ? "bg-blue-600 text-white shadow-lg" 
-                  : "text-gray-400 hover:bg-white/5 hover:text-brand-cream"
-              }`}
-            >
+            <Link key={item.name} href={item.href} onClick={onClose}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${isActive ? "bg-blue-600 text-white shadow-lg" : "text-gray-400 hover:bg-white/5 hover:text-brand-cream"}`}>
               <Icon className="h-5 w-5" />
               <span className="font-medium text-sm">{item.name}</span>
             </Link>
           );
         })}
 
-        {(isAdmin || isAdminOrSupervisor) && (
+        {canSeeAdminMenu && (
           <div className="pt-2">
-            <button
-              onClick={() => setIsAdminOpen(!isAdminOpen)}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-300 text-gray-400 hover:bg-white/5 hover:text-brand-cream ${
-                pathname.includes('/panel/users') || pathname.includes('/panel/clients') || pathname.includes('/panel/calendar') || pathname.includes('/panel/payments') ? 'text-brand-cream bg-white/5' : ''
-              }`}
-            >
+            <button onClick={() => setIsAdminOpen(!isAdminOpen)}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-300 text-gray-400 hover:bg-white/5 hover:text-brand-cream ${['/panel/users','/panel/clients','/panel/calendar','/panel/payments','/panel/portfolio','/panel/permissions'].some(r => pathname.includes(r)) ? 'text-brand-cream bg-white/5' : ''}`}>
               <div className="flex items-center gap-3">
                 <ShieldAlert className="h-5 w-5" />
                 <span className="font-medium text-sm">Administración</span>
@@ -112,16 +93,8 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
                   const isActive = pathname.startsWith(item.href);
                   const Icon = item.icon;
                   return (
-                    <Link 
-                      key={item.name} 
-                      href={item.href} 
-                      onClick={onClose}
-                      className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 ${
-                        isActive 
-                          ? "bg-blue-500/20 text-blue-400 font-semibold" 
-                          : "text-gray-400 hover:bg-white/5 hover:text-brand-cream"
-                      }`}
-                    >
+                    <Link key={item.name} href={item.href} onClick={onClose}
+                      className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 ${isActive ? "bg-blue-500/20 text-blue-400 font-semibold" : "text-gray-400 hover:bg-white/5 hover:text-brand-cream"}`}>
                       <Icon className="h-4 w-4" />
                       <span className="text-sm">{item.name}</span>
                     </Link>
@@ -134,10 +107,8 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
       </nav>
 
       <div className="p-4 border-t border-white/5">
-        <button 
-          onClick={handleLogout} 
-          className="flex items-center gap-3 w-full px-4 py-3 text-red-400 hover:bg-red-500/10 hover:text-red-300 rounded-xl transition-all duration-300"
-        >
+        <button onClick={handleLogout}
+          className="flex items-center gap-3 w-full px-4 py-3 text-red-400 hover:bg-red-500/10 hover:text-red-300 rounded-xl transition-all duration-300">
           <LogOut className="h-5 w-5" />
           <span className="font-medium text-sm">Cerrar Sesión</span>
         </button>

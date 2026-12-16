@@ -1,38 +1,13 @@
 // app/panel/audit/page.tsx
-import { Wrench } from "lucide-react";
-
-export default function AuditPage() {
-  return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-500">
-        <Wrench className="h-6 w-6" />
-      </div>
-
-      <span className="mb-2 inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
-        En mantenimiento
-      </span>
-
-      <h1 className="text-xl font-semibold tracking-tight">
-        Sección de Auditoría
-      </h1>
-
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">
-        Esta sección se encuentra en mantenimiento por el momento. Estará disponible nuevamente muy pronto.
-      </p>
-    </div>
-  );
-}
-
-/*// app/panel/audit/page.tsx
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import { createClient } from "@/utils/supabase/client";
 import { formatDateTimeMDY } from "@/utils/formatDate";
 import { 
   History, Loader2, User, Filter, PlusCircle, Pencil, Trash2, 
-  RefreshCw, FileText, X 
+  RefreshCw, FileText, X, ChevronLeft, ChevronRight, LogIn, AlertTriangle 
 } from "lucide-react";
 
 type AuditLog = {
@@ -52,118 +27,237 @@ const ENTITY_LABELS: Record<string, string> = {
   download_requests: 'Solicitudes', folders: 'Carpetas', project_resources: 'Recursos',
 };
 
+const PAGE_SIZE = 25;
+
 export default function AuditPage() {
   const supabase = useMemo(() => createClient(), []);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+
   const [filterAction, setFilterAction] = useState('');
   const [filterEntity, setFilterEntity] = useState('');
   const [searchUser, setSearchUser] = useState('');
 
-  const fetchLogs = async (showLoading = true) => {
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const fetchLogs = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
-    const { data } = await supabase
-      .from('audit_logs')
-      .select('*')
+    const from = (page - 1) * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+
+    let query = supabase.from('audit_logs').select('*', { count: 'exact' });
+    if (filterAction) query = query.eq('action', filterAction);
+    if (filterEntity) query = query.eq('entity_type', filterEntity);
+    if (searchUser) query = query.ilike('user_name', `%${searchUser}%`);
+
+    const { data, count, error } = await query
       .order('created_at', { ascending: false })
-      .limit(200);
-    if (data) setLogs(data as AuditLog[]);
+      .range(from, to);
+
+    if (!error && data) {
+      setLogs(data as AuditLog[]);
+      if (count !== null) setTotal(count);
+    }
     setLoading(false);
-  };
+  }, [supabase, page, filterAction, filterEntity, searchUser]);
+
+  useEffect(() => { fetchLogs(); }, [fetchLogs]);
+  useEffect(() => { setPage(1); setSelectedIds(new Set()); }, [filterAction, filterEntity, searchUser]);
+  useEffect(() => { setSelectedIds(new Set()); }, [page]);
 
   useEffect(() => {
-    fetchLogs();
     const channel = supabase
       .channel(`audit-rt-${Math.random().toString(36).substring(7)}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'audit_logs' }, () => fetchLogs(false))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'audit_logs' }, () => {
+        if (page === 1) fetchLogs(false);
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [supabase]);
+  }, [supabase, page, fetchLogs]);
 
-  const filtered = logs.filter(log => {
-    if (filterAction && log.action !== filterAction) return false;
-    if (filterEntity && log.entity_type !== filterEntity) return false;
-    if (searchUser && !(log.user_name || '').toLowerCase().includes(searchUser.toLowerCase())) return false;
-    return true;
-  });
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === logs.length) setSelectedIds(new Set());
+    else setSelectedIds(new Set(logs.map(l => l.id)));
+  };
+
+  const handleDeleteSelected = async () => {
+    if (selectedIds.size === 0) return;
+    setIsDeleting(true);
+    const ids = Array.from(selectedIds);
+    const { error } = await supabase.from('audit_logs').delete().in('id', ids);
+    setIsDeleting(false);
+    setConfirmDelete(false);
+    if (!error) {
+      setSelectedIds(new Set());
+      fetchLogs(false);
+    }
+  };
 
   const actionIcon = (action: string) => {
     if (action === 'create') return <PlusCircle className="h-4 w-4 text-green-400" />;
     if (action === 'update') return <Pencil className="h-4 w-4 text-blue-400" />;
     if (action === 'delete') return <Trash2 className="h-4 w-4 text-red-400" />;
+    if (action === 'login') return <LogIn className="h-4 w-4 text-blue-400" />;
     return <FileText className="h-4 w-4 text-gray-400" />;
   };
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const goToPage = (p: number) => { if (p >= 1 && p <= totalPages) setPage(p); };
+  const allSelected = logs.length > 0 && selectedIds.size === logs.length;
 
   return (
     <>
       <PanelNavbar title="Registro de Auditoría" />
       
-      <div className="p-8 max-w-[1400px] mx-auto w-full">
+      <div className="p-8 max-w-[1400px] mx-auto w-full" style={{ colorScheme: 'dark' }}>
+        {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-          <div>
-            <h2 className="text-xl font-bold text-brand-cream mb-1 flex items-center gap-2">
-              <History className="h-5 w-5 text-blue-400" /> Auditoría
-            </h2>
-            <p className="text-gray-400 text-sm">Registro automático de todas las acciones. Se limpia cada 90 días.</p>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
+              <History className="h-5 w-5 text-blue-400" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-brand-cream flex items-center gap-2">
+                Auditoría
+                <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                  {total} registros
+                </span>
+              </h2>
+              <p className="text-gray-500 text-xs mt-0.5">Registro automático de acciones. Se limpia cada 90 días.</p>
+            </div>
           </div>
-          <button onClick={() => fetchLogs()} className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-brand-cream px-4 py-2 rounded-xl text-sm">
-            <RefreshCw className="h-4 w-4" /> Actualizar
-          </button>
+
+          <div className="flex gap-2">
+            {selectedIds.size > 0 && (
+              <button
+                onClick={() => setConfirmDelete(true)}
+                className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+              >
+                <Trash2 className="h-4 w-4" /> Eliminar ({selectedIds.size})
+              </button>
+            )}
+            <button onClick={() => fetchLogs()} className="flex items-center gap-2 bg-[#19212f] hover:bg-white/5 border border-white/5 text-brand-cream px-4 py-2 rounded-xl text-sm transition-colors">
+              <RefreshCw className="h-4 w-4" /> Actualizar
+            </button>
+          </div>
         </div>
 
-        <div className="bg-[#19212f] rounded-2xl border border-white/5 p-4 mb-6 flex flex-wrap gap-3 items-center">
-          <Filter className="h-4 w-4 text-gray-500" />
-          <select value={filterAction} onChange={e => setFilterAction(e.target.value)} className="bg-[#070a12] border border-white/10 rounded-xl px-3 py-2 text-sm text-brand-cream">
+        {/* Filtros */}
+        <div className="bg-[#19212f] rounded-2xl border border-white/5 p-3 mb-6 flex flex-wrap gap-2 items-center">
+          <div className="flex items-center gap-2 px-2">
+            <Filter className="h-4 w-4 text-gray-500" />
+            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Filtros</span>
+          </div>
+          <select
+            value={filterAction}
+            onChange={e => setFilterAction(e.target.value)}
+            className="bg-[#070a12] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-brand-cream focus:outline-none focus:border-blue-500 transition-colors"
+          >
             <option value="">Todas las acciones</option>
             <option value="create">Crear</option>
             <option value="update">Actualizar</option>
             <option value="delete">Eliminar</option>
+            <option value="login">Login</option>
           </select>
-          <select value={filterEntity} onChange={e => setFilterEntity(e.target.value)} className="bg-[#070a12] border border-white/10 rounded-xl px-3 py-2 text-sm text-brand-cream">
+          <select
+            value={filterEntity}
+            onChange={e => setFilterEntity(e.target.value)}
+            className="bg-[#070a12] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-brand-cream focus:outline-none focus:border-blue-500 transition-colors"
+          >
             <option value="">Todas las entidades</option>
             {Object.entries(ENTITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <div className="relative">
-            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-            <input type="text" value={searchUser} onChange={e => setSearchUser(e.target.value)} placeholder="Buscar usuario..." className="bg-[#070a12] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-sm text-brand-cream" />
+            <User className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
+            <input
+              type="text"
+              value={searchUser}
+              onChange={e => setSearchUser(e.target.value)}
+              placeholder="Buscar usuario..."
+              className="bg-[#070a12] border border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-sm text-brand-cream focus:outline-none focus:border-blue-500 transition-colors w-44"
+            />
           </div>
           {(filterAction || filterEntity || searchUser) && (
-            <button onClick={() => { setFilterAction(''); setFilterEntity(''); setSearchUser(''); }} className="text-xs text-gray-400 hover:text-white flex items-center gap-1">
-              <X className="h-3 w-3" /> Limpiar
+            <button
+              onClick={() => { setFilterAction(''); setFilterEntity(''); setSearchUser(''); }}
+              className="text-xs text-gray-400 hover:text-white flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/5 transition-colors"
+            >
+              <X className="h-3 w-3" /> Limpiar filtros
             </button>
           )}
-          <span className="ml-auto text-xs text-gray-500">{filtered.length} registros</span>
         </div>
 
+        {/* Tabla */}
         <div className="bg-[#19212f] rounded-3xl border border-white/5 shadow-lg overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[900px]">
               <thead>
                 <tr className="border-b border-white/5 bg-[#0f1520]">
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Fecha</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Usuario</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Rol</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Acción</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Entidad</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Descripción</th>
+                  <th className="px-4 py-3 w-10">
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      onChange={toggleSelectAll}
+                      className="w-4 h-4 accent-blue-600 cursor-pointer"
+                      title="Seleccionar todo"
+                    />
+                  </th>
+                  <th className="px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Fecha</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Usuario</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Rol</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Acción</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Descripción</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr><td colSpan={6} className="text-center py-20"><Loader2 className="w-8 h-8 text-blue-500 animate-spin mx-auto" /></td></tr>
-                ) : filtered.length === 0 ? (
-                  <tr><td colSpan={6} className="text-center py-20 text-gray-500">No hay registros.</td></tr>
+                ) : logs.length === 0 ? (
+                  <tr>
+                    <td colSpan={6}>
+                      <div className="flex flex-col items-center justify-center py-20 text-gray-500">
+                        <History className="h-10 w-10 mb-3 text-gray-600" />
+                        <p className="text-sm">No hay registros que coincidan.</p>
+                      </div>
+                    </td>
+                  </tr>
                 ) : (
-                  filtered.map(log => (
-                    <tr key={log.id} className="border-b border-white/5 hover:bg-white/[0.02]">
-                      <td className="px-6 py-4 text-xs text-gray-400 font-mono">{formatDateTimeMDY(log.created_at)}</td>
-                      <td className="px-6 py-4 text-sm text-brand-cream">{log.user_name || 'Sistema'}</td>
-                      <td className="px-6 py-4 text-xs text-gray-400">{ROLE_LABELS[log.user_role || ''] || log.user_role || '-'}</td>
-                      <td className="px-6 py-4 flex items-center gap-2 text-sm text-gray-300">
-                        {actionIcon(log.action)} {log.action}
+                  logs.map(log => (
+                    <tr key={log.id} className={`border-b border-white/5 hover:bg-white/[0.03] transition-colors ${selectedIds.has(log.id) ? 'bg-blue-500/5' : ''}`}>
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(log.id)}
+                          onChange={() => toggleSelect(log.id)}
+                          className="w-4 h-4 accent-blue-600 cursor-pointer"
+                        />
                       </td>
-                      <td className="px-6 py-4 text-xs text-gray-400">{ENTITY_LABELS[log.entity_type || ''] || log.entity_type || '-'}</td>
-                      <td className="px-6 py-4 text-sm text-gray-300">{log.description}</td>
+                      <td className="px-4 py-3 text-xs text-gray-400 font-mono whitespace-nowrap">{formatDateTimeMDY(log.created_at)}</td>
+                      <td className="px-4 py-3 text-sm text-brand-cream font-medium">{log.user_name || 'Sistema'}</td>
+                      <td className="px-4 py-3">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-white/5 text-gray-400 border border-white/5">
+                          {ROLE_LABELS[log.user_role || ''] || log.user_role || '-'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="flex items-center gap-1.5 text-xs text-gray-300">
+                          {actionIcon(log.action)}
+                          <span className="capitalize">{log.action}</span>
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-300">{log.description}</td>
                     </tr>
                   ))
                 )}
@@ -171,7 +265,52 @@ export default function AuditPage() {
             </table>
           </div>
         </div>
+
+        {/* Paginación */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-3 mt-6">
+            <button
+              onClick={() => goToPage(page - 1)}
+              disabled={page <= 1}
+              className="p-2 bg-[#19212f] hover:bg-white/5 border border-white/5 rounded-lg text-gray-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="text-sm text-gray-400">
+              Página <span className="text-brand-cream font-medium">{page}</span> de <span className="text-brand-cream font-medium">{totalPages}</span>
+            </span>
+            <button
+              onClick={() => goToPage(page + 1)}
+              disabled={page >= totalPages}
+              className="p-2 bg-[#19212f] hover:bg-white/5 border border-white/5 rounded-lg text-gray-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
+
+      {confirmDelete && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-[#19212f] w-full max-w-sm rounded-3xl border border-white/10 shadow-2xl p-8 text-center animate-in zoom-in-95">
+            <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle className="h-8 w-8 text-red-500" />
+            </div>
+            <h3 className="text-xl font-bold text-brand-cream mb-2">¿Eliminar registros?</h3>
+            <p className="text-sm text-gray-400 mb-6">Se eliminarán {selectedIds.size} registro(s) de auditoría permanentemente.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setConfirmDelete(false)} className="flex-1 py-3 bg-white/5 hover:bg-white/10 text-brand-cream text-sm font-medium rounded-xl">Cancelar</button>
+              <button
+                onClick={handleDeleteSelected}
+                disabled={isDeleting}
+                className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white text-sm font-medium rounded-xl disabled:opacity-50"
+              >
+                {isDeleting ? 'Eliminando...' : 'Sí, eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
-}*/
+}

@@ -25,6 +25,8 @@ type ClientOption = {
   estado: string; billing_type: 'fixed' | 'occasional';
 };
 
+const PAYMENT_METHODS = ['Zelle', 'Efectivo', 'Tarjeta', 'Transferencia', 'Cheque', 'Otro'];
+
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
@@ -42,7 +44,13 @@ export default function PaymentsPage() {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [toast, setToast] = useState<{ message: string, type: "success" | "error" } | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // 👇 NUEVO: modal de "Marcar como pagado"
+  const [markPaidTarget, setMarkPaidTarget] = useState<Payment | null>(null);
+  const [markPaidMetodo, setMarkPaidMetodo] = useState("");
+  const [markPaidFecha, setMarkPaidFecha] = useState("");
+  const [isMarkingPaid, setIsMarkingPaid] = useState(false);
 
   const [clientId, setClientId] = useState("");
   const [monto, setMonto] = useState("");
@@ -86,7 +94,7 @@ export default function PaymentsPage() {
 
   useEffect(() => {
     fetchPayments();
-    const channel = supabase.channel('payments-changes')
+    const channel = supabase.channel(`payments-rt-${Math.random().toString(36).substring(7)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => fetchPayments(false))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -98,9 +106,7 @@ export default function PaymentsPage() {
     const today = new Date();
     const currentMonthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
     let createdCount = 0;
-    const activeClients = clients.filter(c =>
-      c.estado === 'Activo' && c.billing_type === 'fixed' && c.cuota && c.dia_pago
-    );
+    const activeClients = clients.filter(c => c.estado === 'Activo' && c.billing_type === 'fixed' && c.cuota && c.dia_pago);
     for (const client of activeClients) {
       const exists = payments.some(p =>
         p.client_id === client.id && p.payment_type === 'fixed_monthly' && p.vence.startsWith(currentMonthStr)
@@ -137,10 +143,16 @@ export default function PaymentsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (estado === 'Pagado' && !metodo) {
+      setToast({ message: "Selecciona el método de pago", type: 'error' });
+      return;
+    }
     setIsSaving(true);
     const payload = {
       client_id: clientId, monto: Number(monto), vence, estado,
-      metodo: metodo || null, fecha_pago: fechaPago || null, nota: nota || null,
+      metodo: estado === 'Pagado' ? metodo : null,
+      fecha_pago: estado === 'Pagado' ? (fechaPago || new Date().toISOString().split('T')[0]) : null,
+      nota: nota || null,
       payment_type: editingPayment ? editingPayment.payment_type : 'extra',
     };
     if (editingPayment) {
@@ -155,12 +167,33 @@ export default function PaymentsPage() {
     setIsSaving(false);
   };
 
-  const markAsPaid = async (payment: Payment) => {
-    const today = new Date().toISOString().split('T')[0];
-    const { error } = await supabase.from("payments")
-      .update({ estado: 'Pagado', fecha_pago: today })
-      .eq("id", payment.id);
-    if (!error) setToast({ message: "Marcado como pagado", type: "success" });
+  // 👇 NUEVO: abrir modal de "Marcar como pagado"
+  const openMarkPaidModal = (payment: Payment) => {
+    setMarkPaidTarget(payment);
+    setMarkPaidMetodo("");
+    setMarkPaidFecha(new Date().toISOString().split('T')[0]);
+  };
+
+  // 👇 NUEVO: confirmar "Marcar como pagado" con método
+  const confirmMarkPaid = async () => {
+    if (!markPaidTarget) return;
+    if (!markPaidMetodo) {
+      setToast({ message: "Selecciona el método de pago", type: 'error' });
+      return;
+    }
+    setIsMarkingPaid(true);
+    const { error } = await supabase.from("payments").update({
+      estado: 'Pagado',
+      fecha_pago: markPaidFecha || new Date().toISOString().split('T')[0],
+      metodo: markPaidMetodo,
+    }).eq("id", markPaidTarget.id);
+    if (error) setToast({ message: "Error: " + error.message, type: 'error' });
+    else {
+      setToast({ message: "Cobro marcado como pagado", type: 'success' });
+      setMarkPaidTarget(null);
+      fetchPayments(false);
+    }
+    setIsMarkingPaid(false);
   };
 
   const confirmDelete = async () => {
@@ -266,6 +299,7 @@ export default function PaymentsPage() {
                           {payment.estado === 'Pagado' ? (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-green-500/10 text-green-400 border border-green-500/20">
                               <CheckCircle2 className="h-3 w-3" /> Pagado
+                              {payment.metodo && <span className="text-green-300/70">· {payment.metodo}</span>}
                             </span>
                           ) : isLate ? (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20">
@@ -280,7 +314,7 @@ export default function PaymentsPage() {
                         <td className="px-6 py-4 text-right">
                           <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                             {payment.estado !== 'Pagado' && isAdminOrSupervisor && (
-                              <button onClick={() => markAsPaid(payment)} className="px-3 py-1.5 bg-green-500/10 text-green-400 hover:bg-green-500/20 rounded-lg text-xs font-medium transition-colors">
+                              <button onClick={() => openMarkPaidModal(payment)} className="px-3 py-1.5 bg-green-500/10 text-green-400 hover:bg-green-500/20 rounded-lg text-xs font-medium transition-colors">
                                 Marcar Pagado
                               </button>
                             )}
@@ -297,6 +331,51 @@ export default function PaymentsPage() {
           </div>
         </div>
       </div>
+
+      {/* 👇 NUEVO MODAL: Marcar como pagado (pide método) */}
+      {markPaidTarget && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-[#19212f] w-full max-w-md rounded-3xl border border-white/10 shadow-2xl p-8 animate-in zoom-in-95">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-bold text-brand-cream">Marcar como pagado</h3>
+              <button onClick={() => setMarkPaidTarget(null)} className="text-gray-400 hover:text-white"><X className="h-5 w-5" /></button>
+            </div>
+            <div className="bg-[#070a12] rounded-xl p-4 mb-4 border border-white/5">
+              <p className="text-sm text-gray-400 mb-1">Cliente</p>
+              <p className="text-brand-cream font-medium mb-3">{markPaidTarget.client?.nombre}</p>
+              <p className="text-sm text-gray-400 mb-1">Monto</p>
+              <p className="text-2xl font-bold text-green-400">${markPaidTarget.monto}</p>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">Método de pago *</label>
+                <select
+                  value={markPaidMetodo}
+                  onChange={e => setMarkPaidMetodo(e.target.value)}
+                  className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500"
+                >
+                  <option value="">Seleccionar...</option>
+                  {PAYMENT_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">Fecha de pago</label>
+                <DatePickerMDY value={markPaidFecha} onChange={setMarkPaidFecha} />
+              </div>
+            </div>
+            <div className="flex gap-3 mt-6">
+              <button onClick={() => setMarkPaidTarget(null)} className="flex-1 py-3 bg-white/5 hover:bg-white/10 text-brand-cream text-sm font-medium rounded-xl transition-colors">Cancelar</button>
+              <button
+                onClick={confirmMarkPaid}
+                disabled={isMarkingPaid || !markPaidMetodo}
+                className="flex-1 py-3 bg-green-600 hover:bg-green-500 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50"
+              >
+                {isMarkingPaid ? 'Guardando...' : 'Confirmar pago'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {deleteTarget && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
@@ -343,7 +422,6 @@ export default function PaymentsPage() {
                   </div>
                 </div>
                 <div>
-                  {/* 👇 Label limpio + DatePickerMDY */}
                   <label className="block text-sm text-gray-400 mb-1">Vencimiento *</label>
                   <DatePickerMDY value={vence} onChange={setVence} required />
                 </div>
@@ -359,25 +437,19 @@ export default function PaymentsPage() {
                 </div>
                 {estado === 'Pagado' && (
                   <div>
-                    {/* 👇 Label limpio + DatePickerMDY */}
-                    <label className="block text-sm text-gray-400 mb-1">Fecha de Pago</label>
-                    <DatePickerMDY value={fechaPago} onChange={setFechaPago} />
+                    <label className="block text-sm text-gray-400 mb-1">Método de pago *</label>
+                    <select value={metodo} onChange={e => setMetodo(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors" required>
+                      <option value="">Seleccionar...</option>
+                      {PAYMENT_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
+                    </select>
                   </div>
                 )}
               </div>
 
               {estado === 'Pagado' && (
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Método de Pago</label>
-                  <select value={metodo} onChange={e => setMetodo(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors">
-                    <option value="">Seleccionar...</option>
-                    <option value="Zelle">Zelle</option>
-                    <option value="Efectivo">Efectivo</option>
-                    <option value="Tarjeta">Tarjeta</option>
-                    <option value="Transferencia">Transferencia</option>
-                    <option value="Cheque">Cheque</option>
-                    <option value="Otro">Otro</option>
-                  </select>
+                  <label className="block text-sm text-gray-400 mb-1">Fecha de Pago</label>
+                  <DatePickerMDY value={fechaPago} onChange={setFechaPago} />
                 </div>
               )}
 

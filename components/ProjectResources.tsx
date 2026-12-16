@@ -8,15 +8,16 @@ import { UploadCloud, X, Loader2, Download, FileText, Image as ImageIcon, Video,
 type Resource = {
   id: string; project_id: string; name: string; file_url: string;
   file_type: string | null; file_size: number | null;
-  storage_path: string; created_at: string;
+  storage_path: string; created_at: string; resource_type: string;
 };
 
 interface Props {
   projectId: string | null;
+  type: 'support' | 'work';
   canEdit: boolean;
 }
 
-export function ProjectResources({ projectId, canEdit }: Props) {
+export function ProjectResources({ projectId, type, canEdit }: Props) {
   const [resources, setResources] = useState<Resource[]>([]);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -31,21 +32,22 @@ export function ProjectResources({ projectId, canEdit }: Props) {
       .from('project_resources')
       .select('*')
       .eq('project_id', projectId)
+      .eq('resource_type', type)
       .order('created_at', { ascending: true });
     if (data) setResources(data as Resource[]);
     setLoading(false);
-  }, [projectId, supabase]);
+  }, [projectId, type, supabase]);
 
   useEffect(() => { fetchResources(); }, [fetchResources]);
 
   useEffect(() => {
     if (!projectId) return;
     const channel = supabase
-      .channel(`resources-${projectId}-${Math.random().toString(36).substring(7)}`)
+      .channel(`resources-${projectId}-${type}-${Math.random().toString(36).substring(7)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'project_resources', filter: `project_id=eq.${projectId}` }, () => fetchResources())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [projectId, supabase, fetchResources]);
+  }, [projectId, type, supabase, fetchResources]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -61,7 +63,9 @@ export function ProjectResources({ projectId, canEdit }: Props) {
       if (uploadError) continue;
       const { data } = supabase.storage.from('project_resources').getPublicUrl(storagePath);
       await supabase.from('project_resources').insert([{
-        project_id: projectId, name: file.name, file_url: data.publicUrl,
+        project_id: projectId,
+        resource_type: type,
+        name: file.name, file_url: data.publicUrl,
         file_type: file.type, file_size: file.size, storage_path: storagePath,
       }]);
     }
@@ -100,23 +104,28 @@ export function ProjectResources({ projectId, canEdit }: Props) {
     link.click();
   };
 
+  const sectionTitle = type === 'support' ? 'Recursos de apoyo' : 'Trabajos realizados';
+  const emptyMessage = type === 'support'
+    ? (canEdit ? 'Sube imágenes, videos o archivos de apoyo para el equipo.' : 'No hay recursos de apoyo disponibles.')
+    : (canEdit ? 'Sube tu trabajo terminado para revisión.' : 'Aún no hay trabajos realizados.');
+
   if (!projectId) {
     return (
       <div className="p-4 bg-[#070a12] border border-white/10 rounded-xl text-xs text-gray-500 text-center">
-        Guarda el proyecto primero para poder añadir recursos de apoyo.
+        Guarda el proyecto primero para poder añadir {sectionTitle.toLowerCase()}.
       </div>
     );
   }
 
   return (
     <div>
-      <label className="block text-sm text-gray-400 mb-2">Recursos de apoyo</label>
+      <label className="block text-sm text-gray-400 mb-2">{sectionTitle}</label>
       <input type="file" multiple ref={fileInputRef} onChange={handleUpload} className="hidden"
         accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar" />
 
       {loading && resources.length === 0 ? (
         <div className="flex items-center justify-center py-4 text-gray-500 text-xs">
-          <Loader2 className="h-4 w-4 animate-spin mr-2" /> Cargando recursos...
+          <Loader2 className="h-4 w-4 animate-spin mr-2" /> Cargando...
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
@@ -152,7 +161,6 @@ export function ProjectResources({ projectId, canEdit }: Props) {
             );
           })}
 
-          {/* 👇 CUADRITO DE "+" AL FINAL */}
           {canEdit && !uploading && (
             <button
               type="button"
@@ -163,13 +171,16 @@ export function ProjectResources({ projectId, canEdit }: Props) {
             </button>
           )}
 
-          {/* 👇 PLACEHOLDER DE CARGA */}
           {uploading && (
             <div className="w-24 h-24 bg-[#070a12] border-2 border-dashed border-blue-500/50 rounded-lg flex flex-col items-center justify-center">
               <Loader2 className="h-6 w-6 text-blue-500 animate-spin" />
             </div>
           )}
         </div>
+      )}
+
+      {!loading && resources.length === 0 && !canEdit && (
+        <p className="text-xs text-gray-500 mt-2">{emptyMessage}</p>
       )}
 
       {preview && (

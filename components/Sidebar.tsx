@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, Briefcase, FolderOpen, LogOut, ChevronDown, ChevronRight,
   Users, UsersRound, Calendar, DollarSign, ShieldAlert, Image as ImageIcon,
-  ShieldCheck, History, // 👈 AGREGAR
+  ShieldCheck, History, Terminal,
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { useMemo, useState, useEffect } from "react";
@@ -28,7 +28,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   const canSeeAdminMenu = isAdminOrAbove;
 
   useEffect(() => {
-    const adminRoutes = ['/panel/users', '/panel/clients', '/panel/calendar', '/panel/payments', '/panel/portfolio', '/panel/permissions'];
+    const adminRoutes = ['/panel/users', '/panel/clients', '/panel/calendar', '/panel/payments', '/panel/portfolio', '/panel/permissions', '/panel/audit'];
     if (adminRoutes.some(route => pathname.startsWith(route))) setIsAdminOpen(true);
   }, [pathname]);
 
@@ -50,7 +50,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
     { name: "Agenda", href: "/panel/calendar", icon: Calendar, show: isAdminOrAbove },
     { name: "Pagos", href: "/panel/payments", icon: DollarSign, show: isAdminOrAbove },
     { name: "Permisos", href: "/panel/permissions", icon: ShieldCheck, show: isAdminOrAbove },
-    { name: "Auditoría", href: "/panel/audit", icon: History, show: isAdminOrAbove }, // 👈 NUEVO
+    { name: "Auditoría", href: "/panel/audit", icon: History, show: isAdminOrAbove },
   ];
 
   return (
@@ -79,7 +79,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
         {canSeeAdminMenu && (
           <div className="pt-2">
             <button onClick={() => setIsAdminOpen(!isAdminOpen)}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-300 text-gray-400 hover:bg-white/5 hover:text-brand-cream ${['/panel/users','/panel/clients','/panel/calendar','/panel/payments','/panel/portfolio','/panel/permissions'].some(r => pathname.includes(r)) ? 'text-brand-cream bg-white/5' : ''}`}>
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-300 text-gray-400 hover:bg-white/5 hover:text-brand-cream ${['/panel/users','/panel/clients','/panel/calendar','/panel/payments','/panel/portfolio','/panel/permissions','/panel/audit'].some(r => pathname.includes(r)) ? 'text-brand-cream bg-white/5' : ''}`}>
               <div className="flex items-center gap-3">
                 <ShieldAlert className="h-5 w-5" />
                 <span className="font-medium text-sm">Administración</span>
@@ -102,6 +102,23 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
                 })}
               </div>
             </div>
+          </div>
+        )}
+
+        {isDeveloper && (
+          <div className="pt-2">
+            <Link
+              href="/panel/dev"
+              onClick={onClose}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${
+                pathname.startsWith('/panel/dev')
+                  ? "bg-blue-600 text-white shadow-lg"
+                  : "text-gray-400 hover:bg-white/5 hover:text-brand-cream"
+              }`}
+            >
+              <Terminal className="h-5 w-5" />
+              <span className="font-medium text-sm">Consola Dev</span>
+            </Link>
           </div>
         )}
       </nav>

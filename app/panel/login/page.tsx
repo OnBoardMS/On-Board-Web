@@ -26,9 +26,25 @@ export default function LoginPage() {
     });
 
     if (error) {
-      setError("Credenciales incorrectas. Por favor, verifica tu email y contraseña.");
-      setLoading(false);
+    setError("Credenciales incorrectas. Por favor, verifica tu email y contraseña.");
+    setLoading(false);
     } else {
+      // 👇 Registrar el login en auditoría
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("first_name, last_name, role")
+          .eq("id", user.id)
+          .single();
+        await supabase.from("audit_logs").insert({
+          user_id: user.id,
+          user_name: prof ? `${prof.first_name} ${prof.last_name || ""}`.trim() : user.email,
+          user_role: prof?.role,
+          action: "login",
+          description: "Inició sesión",
+        });
+      }
       router.push("/panel/dashboard");
       router.refresh();
     }

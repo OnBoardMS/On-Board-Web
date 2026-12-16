@@ -8,10 +8,11 @@ import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
 import { FileViewerModal, ViewerResource } from "@/components/FileViewerModal";
+import { ShareLinkModal } from "@/components/ShareLinkModal";
 import { formatDateTimeMDY } from "@/utils/formatDate";
 import { 
   Plus, X, FileText, Image as ImageIcon, Trash2, Download, Folder, 
-  FolderPlus, Search, ArrowLeft, User, Clock, Loader2, Eye, Lock 
+  FolderPlus, Search, ArrowLeft, User, Clock, Loader2, Lock, Share2 
 } from "lucide-react";
 
 type LibraryFile = {
@@ -45,12 +46,12 @@ export default function LibraryPage() {
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'file' | 'folder'; id: string; name: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [shareTarget, setShareTarget] = useState<{ type: 'file' | 'folder'; id: string; name: string } | null>(null);
 
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [filesToUpload, setFilesToUpload] = useState<Array<{ file: File; name: string }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
   const [folderName, setFolderName] = useState("");
 
   const [dragging, setDragging] = useState<{ type: 'file' | 'folder'; id: string } | null>(null);
@@ -59,7 +60,6 @@ export default function LibraryPage() {
 
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  // Cargar carpeta desde query param
   useEffect(() => {
     if (!folderParam) return;
     supabase.from('folders').select('*').eq('id', folderParam).single().then(({ data }) => {
@@ -88,7 +88,6 @@ export default function LibraryPage() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  // Realtime
   useEffect(() => {
     const channel = supabase
       .channel(`library-rt-${Math.random().toString(36).substring(7)}`)
@@ -110,9 +109,7 @@ export default function LibraryPage() {
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const newFiles = Array.from(e.target.files).map(file => ({
-        file, name: file.name.split('.')[0]
-      }));
+      const newFiles = Array.from(e.target.files).map(file => ({ file, name: file.name.split('.')[0] }));
       setFilesToUpload(prev => [...prev, ...newFiles]);
     }
   };
@@ -179,8 +176,6 @@ export default function LibraryPage() {
 
   const handleDownload = async (file: LibraryFile) => {
     if (!user) return;
-
-    // Admins descargan directo
     if (canManage) {
       const link = document.createElement('a');
       link.href = file.file_url; link.download = file.name; link.target = '_blank';
@@ -188,16 +183,13 @@ export default function LibraryPage() {
       return;
     }
 
-    // 👇 MOSTRAR TOAST INMEDIATAMENTE
     setToast({
       message: 'Tu descarga está siendo verificada por los administradores. Espera la respuesta, será enviada a notificaciones.',
       type: 'success'
     });
 
-    // 👇 TODO LO DEMÁS EN SEGUNDO PLANO (sin await bloqueante para el toast)
     (async () => {
       try {
-        // 1. Verificar si ya tiene una solicitud aprobada sin usar
         const { data: approvedRequest } = await supabase
           .from('download_requests').select('*')
           .eq('file_id', file.id).eq('user_id', user.id)
@@ -208,7 +200,6 @@ export default function LibraryPage() {
           await supabase.from('download_requests').update({
             status: 'used', used_at: new Date().toISOString(),
           }).eq('id', approvedRequest.id);
-
           const link = document.createElement('a');
           link.href = file.file_url; link.download = file.name; link.target = '_blank';
           link.click();
@@ -216,7 +207,6 @@ export default function LibraryPage() {
           return;
         }
 
-        // 2. Verificar si ya tiene una solicitud pendiente
         const { data: pending } = await supabase
           .from('download_requests').select('*')
           .eq('file_id', file.id).eq('user_id', user.id)
@@ -227,20 +217,15 @@ export default function LibraryPage() {
           return;
         }
 
-        // 3. Crear la solicitud
         const { error: insertError } = await supabase.from('download_requests').insert([{
-          file_id: file.id,
-          user_id: user.id,
-          status: 'pending',
+          file_id: file.id, user_id: user.id, status: 'pending',
         }]);
 
         if (insertError) {
-          console.error('Error creando solicitud:', insertError);
           setToast({ message: 'Error al crear solicitud: ' + insertError.message, type: 'error' });
           return;
         }
 
-        // 4. Notificar a los admins
         const { data: admins } = await supabase
           .from('profiles').select('id')
           .in('role', ['developer', 'admin', 'supervisor']);
@@ -248,8 +233,7 @@ export default function LibraryPage() {
         if (admins && admins.length > 0) {
           await supabase.from('notifications').insert(
             admins.map(a => ({
-              user_id: a.id,
-              title: 'Solicitud de descarga',
+              user_id: a.id, title: 'Solicitud de descarga',
               message: `${profile?.first_name || 'Un usuario'} solicita descargar "${file.name}"`,
               link: '/panel/permissions',
             }))
@@ -273,7 +257,6 @@ export default function LibraryPage() {
         }
         await supabase.from('library_files').delete().eq('id', deleteTarget.id);
       } else {
-        // Delete folder: recursive files
         const getAllFiles = async (fId: string): Promise<LibraryFile[]> => {
           const { data: fs } = await supabase.from('library_files').select('*').eq('folder_id', fId);
           const { data: sub } = await supabase.from('folders').select('*').eq('parent_folder_id', fId);
@@ -306,7 +289,6 @@ export default function LibraryPage() {
   const handleDrop = async (e: React.DragEvent, targetFolderId: string | null) => {
     e.preventDefault(); e.stopPropagation();
     if (!canManage) return;
-
     const type = e.dataTransfer.getData('type');
     const id = e.dataTransfer.getData('id');
     setHoverFolder(null);
@@ -322,7 +304,6 @@ export default function LibraryPage() {
       fetchData(false);
     } else if (type === 'folder' && id) {
       if (id === targetFolderId) return;
-
       const isDescendant = (parentId: string | null, target: string): boolean => {
         if (!parentId) return false;
         if (parentId === target) return true;
@@ -330,29 +311,18 @@ export default function LibraryPage() {
         if (!parent) return false;
         return isDescendant(parent.parent_folder_id, target);
       };
-
       if (targetFolderId && isDescendant(targetFolderId, id)) {
         setToast({ message: 'No puedes mover una carpeta dentro de sí misma', type: 'error' });
         return;
       }
       const folder = folders.find(f => f.id === id);
       if (folder?.parent_folder_id === targetFolderId) return;
-
       setIsMoving(true);
       await supabase.from('folders').update({ parent_folder_id: targetFolderId }).eq('id', id);
       setIsMoving(false);
       setToast({ message: 'Carpeta movida', type: 'success' });
       fetchData(false);
     }
-  };
-
-  const openViewer = (file: LibraryFile) => {
-    if (!canManage) {
-      setToast({ message: 'No tienes permiso para visualizar. Solicita la descarga.', type: 'error' });
-      return;
-    }
-    const idx = files.findIndex(f => f.id === file.id);
-    if (idx >= 0) setViewerIndex(idx);
   };
 
   const viewerResources: ViewerResource[] = files.map(f => ({
@@ -362,9 +332,8 @@ export default function LibraryPage() {
   return (
     <>
       <PanelNavbar title="Biblioteca de Recursos" />
-      
+
       <div className="p-8 max-w-7xl mx-auto w-full relative">
-        
         {isMoving && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#070a12]/60 backdrop-blur-md">
             <div className="bg-[#19212f] p-8 rounded-3xl border border-white/10 flex flex-col items-center gap-4 shadow-2xl">
@@ -406,10 +375,7 @@ export default function LibraryPage() {
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => handleDrop(e, null)}
         >
-          <span
-            className={`cursor-pointer hover:text-white transition-colors px-2 py-1 rounded ${!currentFolder ? 'text-brand-cream font-medium bg-white/5' : ''}`}
-            onClick={() => setCurrentFolder(null)}
-          >
+          <span className={`cursor-pointer hover:text-white transition-colors px-2 py-1 rounded ${!currentFolder ? 'text-brand-cream font-medium bg-white/5' : ''}`} onClick={() => setCurrentFolder(null)}>
             Biblioteca
           </span>
           {currentFolder && (
@@ -424,11 +390,10 @@ export default function LibraryPage() {
           <div className="flex justify-center items-center py-20"><Loader2 className="w-8 h-8 text-blue-500 animate-spin" /></div>
         ) : (
           <div className="space-y-8">
-            
             {folders.length > 0 && (
               <div>
                 <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4 select-none">Carpetas</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {folders.map(folder => (
                     <div
                       key={folder.id}
@@ -441,11 +406,6 @@ export default function LibraryPage() {
                       onDrop={(e) => handleDrop(e, folder.id)}
                       className={`relative overflow-hidden bg-[#19212f] rounded-2xl p-5 border cursor-pointer flex items-center gap-4 transition-all group ${hoverFolder === folder.id && canManage ? 'border-blue-500 scale-[1.02] shadow-lg shadow-blue-500/20' : 'border-white/5 hover:border-blue-500/50'}`}
                     >
-                      {hoverFolder === folder.id && canManage && !isMoving && (
-                        <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl">
-                          <div className="absolute inset-x-0 bottom-0 w-full h-full bg-gradient-to-t from-blue-500/50 via-blue-500/20 to-transparent" />
-                        </div>
-                      )}
                       <div className="relative z-10 flex items-center gap-4 w-full">
                         <Folder className={`h-10 w-10 shrink-0 transition-colors ${hoverFolder === folder.id && canManage ? 'text-blue-400 fill-blue-400/40' : 'text-blue-400 fill-blue-400/20'}`} />
                         <div className="overflow-hidden flex-1">
@@ -455,12 +415,22 @@ export default function LibraryPage() {
                           </p>
                         </div>
                         {canManage && (
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setDeleteTarget({ type: 'folder', id: folder.id, name: folder.name }); }}
-                            className="p-1.5 text-gray-500 hover:text-red-400 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity relative z-20"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          <div className="flex gap-1 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity relative z-20">
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setShareTarget({ type: 'folder', id: folder.id, name: folder.name }); }}
+                              className="p-1.5 text-gray-500 hover:text-purple-400"
+                              title="Compartir"
+                            >
+                              <Share2 className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setDeleteTarget({ type: 'folder', id: folder.id, name: folder.name }); }}
+                              className="p-1.5 text-gray-500 hover:text-red-400"
+                              title="Eliminar"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -488,10 +458,7 @@ export default function LibraryPage() {
                         onDragStart={(e) => handleDragStart(e, 'file', file.id)}
                         className="bg-[#19212f] rounded-2xl border border-white/5 shadow-lg overflow-hidden flex flex-col group hover:border-blue-500/50 transition-all cursor-pointer"
                       >
-                        <div
-                          className="relative aspect-video bg-[#0f1520] flex items-center justify-center overflow-hidden"
-                          onClick={() => openViewer(file)}
-                        >
+                        <div className="relative aspect-video bg-[#0f1520] flex items-center justify-center overflow-hidden" onClick={() => canManage && setViewerIndex(files.findIndex(f => f.id === file.id))}>
                           {isImage ? (
                             <img src={file.file_url} alt={file.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none" />
                           ) : (
@@ -503,6 +470,15 @@ export default function LibraryPage() {
                             </div>
                           )}
                           <div className="absolute top-2 right-2 flex gap-1.5 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity">
+                            {canManage && (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); setShareTarget({ type: 'file', id: file.id, name: file.name }); }}
+                                className="p-2 bg-purple-600/90 hover:bg-purple-600 text-white rounded-lg backdrop-blur-sm"
+                                title="Compartir"
+                              >
+                                <Share2 className="h-4 w-4" />
+                              </button>
+                            )}
                             <button
                               onClick={(e) => { e.stopPropagation(); handleDownload(file); }}
                               className="p-2 bg-blue-600/90 hover:bg-blue-600 text-white rounded-lg backdrop-blur-sm"
@@ -549,7 +525,6 @@ export default function LibraryPage() {
         )}
       </div>
 
-      {/* MODAL: Nueva Carpeta */}
       {isFolderOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-[#19212f] w-full max-w-sm rounded-3xl border border-white/10 shadow-2xl p-8 relative">
@@ -569,7 +544,6 @@ export default function LibraryPage() {
         </div>
       )}
 
-      {/* MODAL: Subir Archivos */}
       {isUploadOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-[#19212f] w-full max-w-lg rounded-3xl border border-white/10 shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto">
@@ -613,7 +587,6 @@ export default function LibraryPage() {
         </div>
       )}
 
-      {/* MODAL: Confirmar Eliminación */}
       {deleteTarget && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-[#19212f] w-full max-w-sm rounded-3xl border border-white/10 shadow-2xl p-8 text-center">
@@ -630,7 +603,15 @@ export default function LibraryPage() {
         </div>
       )}
 
-      {/* MODAL: Visor de Archivos */}
+      {shareTarget && (
+        <ShareLinkModal
+          targetType={shareTarget.type}
+          targetId={shareTarget.id}
+          targetName={shareTarget.name}
+          onClose={() => setShareTarget(null)}
+        />
+      )}
+
       {viewerIndex !== null && canManage && (
         <FileViewerModal
           resources={viewerResources}

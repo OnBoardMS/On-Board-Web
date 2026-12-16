@@ -1,10 +1,11 @@
+// app/api/users/create/route.ts
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 
 export async function POST(request: Request) {
-  const { email, password, role, firstName, lastName, username, avatarUrl } = await request.json();
+  const { email, password, role, firstName, lastName, username, avatarUrl, color } = await request.json();
 
   const cookieStore = await cookies();
   const supabaseUser = createServerClient(
@@ -24,7 +25,9 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
 
   const { data: profile } = await supabaseUser.from('profiles').select('role').eq('id', user.id).single();
-  if (profile?.role !== 'admin') return NextResponse.json({ error: 'Solo administradores' }, { status: 403 });
+  if (!['admin', 'developer', 'supervisor'].includes(profile?.role || '')) {
+    return NextResponse.json({ error: 'Sin permisos' }, { status: 403 });
+  }
 
   const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -36,26 +39,19 @@ export async function POST(request: Request) {
     email,
     password,
     email_confirm: true,
-    user_metadata: { 
-      first_name: firstName,
-      last_name: lastName,
-      username: username,
-      role: role,
-      avatar_url: avatarUrl // <-- GUARDAMOS LA FOTO AQUÍ
+    user_metadata: {
+      first_name: firstName, last_name: lastName, username, role,
+      avatar_url: avatarUrl, color: color || '#3b82f6',
     }
   });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  // Forzamos la creación del perfil con la foto incluida
   await supabaseAdmin.from('profiles').upsert({
     id: data.user.id,
-    email: email,
-    first_name: firstName,
-    last_name: lastName,
-    username: username,
-    role: role,
-    avatar_url: avatarUrl // <-- GUARDAMOS LA FOTO EN LA TABLA
+    email,
+    first_name: firstName, last_name: lastName, username, role,
+    avatar_url: avatarUrl, color: color || '#3b82f6',
   });
 
   return NextResponse.json({ success: true, user: data.user });

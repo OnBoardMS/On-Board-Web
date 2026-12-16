@@ -5,8 +5,7 @@ import { useEffect, useState, useRef } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
-import { useSession } from "@/components/SessionProvider";
-import { Plus, X, Mail, Shield, User, Lock, Pencil, AtSign, Camera } from "lucide-react";
+import { Plus, X, Mail, Shield, User, Lock, Pencil, AtSign, Camera, Trash2, AlertTriangle } from "lucide-react";
 
 const ROLE_OPTIONS = [
   { value: 'developer', label: 'Desarrollador' },
@@ -17,6 +16,11 @@ const ROLE_OPTIONS = [
   { value: 'designer', label: 'Diseñador' },
 ];
 
+const COLOR_PALETTE = [
+  '#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6',
+  '#ec4899', '#06b6d4', '#f97316', '#84cc16', '#6366f1',
+];
+
 export default function UsersPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -24,7 +28,6 @@ export default function UsersPage() {
   const [editingUser, setEditingUser] = useState<any>(null);
   const supabase = createClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { profile } = useSession();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -33,9 +36,13 @@ export default function UsersPage() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("designer");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [color, setColor] = useState("#3b82f6");
   const [uploading, setUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<{ message: string, type: "success" | "error" } | null>(null);
+
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => { fetchProfiles(); }, []);
 
@@ -48,7 +55,7 @@ export default function UsersPage() {
   const openCreateModal = () => {
     setEditingUser(null);
     setFirstName(""); setLastName(""); setUsername(""); setEmail(""); setPassword("");
-    setRole("designer"); setAvatarUrl("");
+    setRole("designer"); setAvatarUrl(""); setColor("#3b82f6");
     setIsModalOpen(true);
   };
 
@@ -56,8 +63,9 @@ export default function UsersPage() {
     setEditingUser(user);
     setFirstName(user.first_name || ""); setLastName(user.last_name || "");
     setUsername(user.username || ""); setEmail(user.email || "");
-    setPassword(""); // Siempre vacío al editar
+    setPassword("");
     setRole(user.role || "designer"); setAvatarUrl(user.avatar_url || "");
+    setColor(user.color || "#3b82f6");
     setIsModalOpen(true);
   };
 
@@ -87,8 +95,8 @@ export default function UsersPage() {
     const isEditing = !!editingUser;
     const url = isEditing ? '/api/users/update' : '/api/users/create';
     const payload: any = isEditing
-      ? { userId: editingUser.id, email, role, firstName, lastName, username, avatarUrl }
-      : { email, password, role, firstName, lastName, username, avatarUrl };
+      ? { userId: editingUser.id, email, role, firstName, lastName, username, avatarUrl, color }
+      : { email, password, role, firstName, lastName, username, avatarUrl, color };
 
     if (isEditing && password.trim().length >= 6) {
       payload.password = password;
@@ -115,6 +123,30 @@ export default function UsersPage() {
       setToast({ message: "Error de conexión.", type: "error" });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch('/api/users/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: deleteTarget.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setToast({ message: data.error || 'Error al eliminar', type: 'error' });
+      } else {
+        setToast({ message: 'Usuario eliminado', type: 'success' });
+        setDeleteTarget(null);
+        fetchProfiles();
+      }
+    } catch {
+      setToast({ message: 'Error de conexión', type: 'error' });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -154,13 +186,19 @@ export default function UsersPage() {
                       <tr key={user.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            {user.avatar_url ? (
-                              <img src={user.avatar_url} alt="Avatar" className="h-10 w-10 rounded-full object-cover border border-white/10" />
-                            ) : (
-                              <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold text-lg border border-white/10">
-                                {user.first_name?.[0] || <User className="h-5 w-5" />}
-                              </div>
-                            )}
+                            <div className="relative">
+                              {user.avatar_url ? (
+                                <img src={user.avatar_url} alt="Avatar" className="h-10 w-10 rounded-full object-cover border border-white/10" />
+                              ) : (
+                                <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold text-lg border border-white/10">
+                                  {user.first_name?.[0] || <User className="h-5 w-5" />}
+                                </div>
+                              )}
+                              <div 
+                                className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#19212f]"
+                                style={{ backgroundColor: user.color || '#3b82f6' }}
+                              />
+                            </div>
                             <div>
                               <p className="text-brand-cream font-medium">{user.first_name} {user.last_name}</p>
                               <p className="text-sm text-gray-500 flex items-center gap-1 select-none"><AtSign className="h-3 w-3"/> {user.username || "sin_usuario"}</p>
@@ -174,9 +212,18 @@ export default function UsersPage() {
                           </span>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <button onClick={() => openEditModal(user)} className="text-gray-400 hover:text-blue-400 p-2 transition-colors">
-                            <Pencil className="h-4 w-4" />
-                          </button>
+                          <div className="flex items-center justify-end gap-1">
+                            <button onClick={() => openEditModal(user)} className="text-gray-400 hover:text-blue-400 p-2 transition-colors" title="Editar">
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={() => setDeleteTarget({ id: user.id, name: `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.email })}
+                              className="text-gray-400 hover:text-red-400 p-2 transition-colors"
+                              title="Eliminar usuario"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -260,10 +307,53 @@ export default function UsersPage() {
                 </select>
               </div>
 
+              <div>
+                <label className="block text-sm text-gray-400 mb-1.5">Color de identificación</label>
+                <p className="text-xs text-gray-500 mb-2">Se usa para distinguir visualmente al encargado en el tablero de proyectos.</p>
+                <div className="flex flex-wrap gap-2">
+                  {COLOR_PALETTE.map(c => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setColor(c)}
+                      className={`w-9 h-9 rounded-full border-2 transition-all flex items-center justify-center ${
+                        color === c ? 'border-white scale-110 ring-2 ring-white/30' : 'border-white/20 hover:border-white/50'
+                      }`}
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+
               <button disabled={isSaving || uploading} type="submit" className="w-full mt-6 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-colors disabled:opacity-50">
                 {isSaving ? "Guardando..." : (editingUser ? "Guardar Cambios" : "Crear Usuario")}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-[#19212f] w-full max-w-md rounded-3xl border border-white/10 shadow-2xl p-8 text-center">
+            <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle className="h-8 w-8 text-red-500" />
+            </div>
+            <h3 className="text-xl font-bold text-brand-cream mb-2">¿Eliminar usuario?</h3>
+            <p className="text-sm text-gray-400 mb-2">
+              Se eliminará permanentemente a <span className="text-brand-cream font-medium">{deleteTarget.name}</span>.
+            </p>
+            <p className="text-xs text-gray-500 mb-6">El usuario no podrá volver a acceder. Sus datos quedarán vinculados a "Cuenta eliminada" en chats existentes.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setDeleteTarget(null)} className="flex-1 py-3 bg-white/5 hover:bg-white/10 text-brand-cream text-sm font-medium rounded-xl">Cancelar</button>
+              <button
+                onClick={confirmDelete}
+                disabled={isDeleting}
+                className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white text-sm font-medium rounded-xl disabled:opacity-50"
+              >
+                {isDeleting ? "Eliminando..." : "Sí, eliminar"}
+              </button>
+            </div>
           </div>
         </div>
       )}

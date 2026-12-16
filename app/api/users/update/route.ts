@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 
 export async function POST(request: Request) {
-  const { userId, email, role, firstName, lastName, username, avatarUrl, password } = await request.json();
+  const { userId, email, role, firstName, lastName, username, avatarUrl, password, color } = await request.json();
 
   const cookieStore = await cookies();
   const supabaseUser = createServerClient(
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
 
   const { data: profile } = await supabaseUser.from('profiles').select('role').eq('id', user.id).single();
-  if (!['admin','developer','supervisor'].includes(profile?.role || '')) {
+  if (!['admin', 'developer', 'supervisor'].includes(profile?.role || '')) {
     return NextResponse.json({ error: 'Sin permisos' }, { status: 403 });
   }
 
@@ -35,10 +35,12 @@ export async function POST(request: Request) {
     { auth: { autoRefreshToken: false, persistSession: false } }
   );
 
-  // 1. Actualizar Auth (Email, Metadata y contraseña si viene)
   const authUpdate: any = {
     email,
-    user_metadata: { first_name: firstName, last_name: lastName, username, role, avatar_url: avatarUrl }
+    user_metadata: {
+      first_name: firstName, last_name: lastName, username, role,
+      avatar_url: avatarUrl, color: color || '#3b82f6',
+    }
   };
   if (password && password.trim().length >= 6) {
     authUpdate.password = password;
@@ -47,9 +49,9 @@ export async function POST(request: Request) {
   const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(userId, authUpdate);
   if (authError) return NextResponse.json({ error: authError.message }, { status: 400 });
 
-  // 2. Actualizar tabla profiles
   const { error: profileError } = await supabaseAdmin.from('profiles').update({
-    email, first_name: firstName, last_name: lastName, username, role, avatar_url: avatarUrl
+    email, first_name: firstName, last_name: lastName, username, role,
+    avatar_url: avatarUrl, color: color || '#3b82f6',
   }).eq('id', userId);
 
   if (profileError) return NextResponse.json({ error: profileError.message }, { status: 400 });

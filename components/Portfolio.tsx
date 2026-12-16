@@ -4,11 +4,12 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import Link from "next/link";
 import Reveal from "./Reveal";
-import { ArrowUpRight, Play, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
+import { ArrowUpRight, Play, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { useLanguage } from "./LanguageContext";
 import { createClient } from "@/utils/supabase/client";
+import { PortfolioGalleryModal } from "./PortfolioGalleryModal";
 
 type PortfolioItem = {
   id: string; category: 'identidad' | 'audiovisual';
@@ -35,16 +36,9 @@ export default function Portfolio() {
     fetchPortfolio();
   }, [supabase]);
 
-  useEffect(() => {
-    if (selectedGallery) document.body.style.overflow = 'hidden';
-    else document.body.style.overflow = 'auto';
-    return () => { document.body.style.overflow = 'auto'; };
-  }, [selectedGallery]);
-
   const clients = items.filter(i => i.category === 'identidad');
   const videos = items.filter(i => i.category === 'audiovisual');
 
-  // 👇 Helpers i18n
   const L = (es: string | null, en: string | null) => {
     if (language === 'en' && en) return en;
     return es || '';
@@ -94,7 +88,6 @@ export default function Portfolio() {
             </div>
           </Reveal>
 
-          {/* CARRUSEL 1: Identidad */}
           <div className="relative mb-12">
             <button onClick={scrollPrev1} className="absolute left-0 top-1/2 -translate-y-1/2 z-20 hidden md:flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-[#0a0f18]/80 backdrop-blur-md text-brand-cream transition-all hover:bg-[#0a0f18] hover:scale-110 -ml-4 lg:-ml-6" aria-label="Anterior">
               <ChevronLeft className="h-6 w-6" />
@@ -132,7 +125,6 @@ export default function Portfolio() {
             </button>
           </div>
 
-          {/* CARRUSEL 2: Audiovisual */}
           <div className="relative mt-8 max-w-5xl mx-auto">
             <button onClick={scrollPrev2} className="absolute left-0 top-1/2 -translate-y-1/2 z-20 hidden md:flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[#0a0f18]/80 backdrop-blur-md text-brand-cream transition-all hover:bg-[#0a0f18] hover:scale-110 -ml-6 lg:-ml-8" aria-label="Video Anterior">
               <ChevronLeft className="h-5 w-5" />
@@ -172,23 +164,11 @@ export default function Portfolio() {
       </section>
 
       {selectedGallery && (
-        <div className="fixed inset-0 z-[100] bg-neutral-950/95 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-300">
-          <div className="sticky top-0 w-full flex justify-between items-center p-4 sm:p-6 bg-neutral-950/80 backdrop-blur-md z-10 border-b border-white/10">
-            <h2 className="text-white font-display text-xl sm:text-2xl font-semibold truncate pr-4">{selectedGallery.title}</h2>
-            <button onClick={() => setSelectedGallery(null)} className="p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          <div className="max-w-5xl mx-auto flex flex-col gap-0 pb-20">
-            {selectedGallery.images.length === 0 ? (
-              <div className="text-center text-gray-400 py-20">No hay imágenes en este proyecto.</div>
-            ) : (
-              selectedGallery.images.map((img, i) => (
-                <img key={i} src={img} alt={`${selectedGallery.title} - ${i}`} className="w-full h-auto block" />
-              ))
-            )}
-          </div>
-        </div>
+        <PortfolioGalleryModal
+          title={selectedGallery.title}
+          images={selectedGallery.images}
+          onClose={() => setSelectedGallery(null)}
+        />
       )}
     </>
   );

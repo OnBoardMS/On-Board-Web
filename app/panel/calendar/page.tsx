@@ -6,8 +6,9 @@ import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
-import { formatShortMD, todayNashville } from "@/utils/formatDate";
+import { formatShortMD, todayNashville, formatTime12h } from "@/utils/formatDate";
 import { DatePickerMDY } from "@/components/DatePickerMDY";
+import { TimePicker12h } from "@/components/TimePicker12h";
 import { 
   ChevronLeft, ChevronRight, Plus, X, Loader2, Clock, MapPin, Search, User, AlertTriangle, Calendar as CalendarIcon 
 } from "lucide-react";
@@ -183,7 +184,6 @@ export default function CalendarPage() {
       <PanelNavbar title="Agenda y Visitas" />
       
       <div className="p-8 max-w-[1400px] mx-auto w-full overflow-x-hidden">
-        
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div className="flex items-center gap-2 bg-[#19212f] p-1.5 rounded-xl border border-white/5">
             <button onClick={() => changeWeek(-1)} className="p-2 hover:bg-white/5 rounded-lg transition-colors text-gray-400 hover:text-white"><ChevronLeft className="h-5 w-5" /></button>
@@ -238,7 +238,7 @@ export default function CalendarPage() {
                         <div key={visit.id} className="bg-[#19212f] p-3 rounded-2xl border border-white/5 hover:border-blue-500/30 transition-all group cursor-pointer" onClick={() => openEditModal(visit)}>
                           <div className="flex justify-between items-start mb-1">
                             <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md flex items-center gap-1">
-                              <Clock className="h-3 w-3" /> {visit.hora ? visit.hora.slice(0, 5) : 'Todo el día'}
+                              <Clock className="h-3 w-3" /> {formatTime12h(visit.hora)}
                             </span>
                             {isAdminOrSupervisor && (
                               <button onClick={(e) => { e.stopPropagation(); setDeleteTarget(visit.id); }} className="text-gray-500 hover:text-red-400 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity">
@@ -312,13 +312,12 @@ export default function CalendarPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  {/* 👇 Label limpio, sin "(MM/DD/YYYY)" */}
                   <label className="block text-sm text-gray-400 mb-1">Fecha *</label>
                   <DatePickerMDY value={fecha} onChange={setFecha} required />
                 </div>
                 <div>
                   <label className="block text-sm text-gray-400 mb-1">Hora</label>
-                  <input type="time" value={hora} onChange={e => setHora(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 [color-scheme:dark]" />
+                  <TimePicker12h value={hora} onChange={setHora} />
                 </div>
               </div>
               <div className="relative">

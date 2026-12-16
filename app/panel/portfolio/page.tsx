@@ -5,9 +5,9 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
-import { 
-  Plus, X, Loader2, Image as ImageIcon, Video, Trash2, Pencil, 
-  UploadCloud, Link as LinkIcon, GripVertical, Languages 
+import {
+  Plus, X, Loader2, Image as ImageIcon, Video, Trash2, Pencil,
+  UploadCloud, Link as LinkIcon, GripVertical, Languages
 } from "lucide-react";
 
 type PortfolioItem = {
@@ -34,15 +34,12 @@ export default function PortfolioAdminPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  // Form ES
   const [pretitle, setPretitle] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [coverImage, setCoverImage] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
-
-  // Form EN
   const [pretitleEn, setPretitleEn] = useState("");
   const [titleEn, setTitleEn] = useState("");
   const [descriptionEn, setDescriptionEn] = useState("");
@@ -54,11 +51,10 @@ export default function PortfolioAdminPage() {
   const coverInputEnRef = useRef<HTMLInputElement>(null);
   const galleryInputEnRef = useRef<HTMLInputElement>(null);
 
-  // Drag & drop items
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
-  // Drag & drop galería
   const [galleryDragIdx, setGalleryDragIdx] = useState<number | null>(null);
+  const [galleryHoverIdx, setGalleryHoverIdx] = useState<number | null>(null);
 
   useEffect(() => { fetchItems(); }, []);
 
@@ -157,7 +153,6 @@ export default function PortfolioAdminPage() {
       if (error) setToast({ message: 'Error al actualizar', type: 'error' });
       else { setToast({ message: 'Proyecto actualizado', type: 'success' }); setIsModalOpen(false); fetchItems(); }
     } else {
-      // Asignar sort_order = max + 1 dentro de la categoría
       const categoryItems = items.filter(i => i.category === activeTab);
       const maxOrder = categoryItems.reduce((max, i) => Math.max(max, i.sort_order ?? 0), 0);
       const { error } = await supabase.from('portfolio_items').insert([{ ...payload, sort_order: maxOrder + 1 }]);
@@ -182,7 +177,22 @@ export default function PortfolioAdminPage() {
     [items, activeTab]
   );
 
-  // 👇 Drag & drop de items
+  const draggingIdx = dragId ? filteredItems.findIndex(i => i.id === dragId) : -1;
+  const hoverIdx = dropTargetId ? filteredItems.findIndex(i => i.id === dropTargetId) : -1;
+
+  const getCardStyle = (idx: number): React.CSSProperties => {
+    const base: React.CSSProperties = { transition: 'transform 200ms ease, opacity 200ms ease' };
+    if (draggingIdx === -1 || hoverIdx === -1 || draggingIdx === hoverIdx) return base;
+    if (idx === draggingIdx) return { ...base, opacity: 0.4 };
+    if (draggingIdx < hoverIdx && idx > draggingIdx && idx <= hoverIdx) {
+      return { ...base, transform: 'translateX(calc(-100% - 1.5rem))' };
+    }
+    if (draggingIdx > hoverIdx && idx < draggingIdx && idx >= hoverIdx) {
+      return { ...base, transform: 'translateX(calc(100% + 1.5rem))' };
+    }
+    return base;
+  };
+
   const handleItemDrop = async (targetId: string) => {
     if (!dragId || dragId === targetId) { setDragId(null); setDropTargetId(null); return; }
     const reordered = filteredItems.slice();
@@ -193,26 +203,50 @@ export default function PortfolioAdminPage() {
     const [removed] = reordered.splice(fromIdx, 1);
     reordered.splice(toIdx, 0, removed);
 
-    for (let i = 0; i < reordered.length; i++) {
-      await supabase.from('portfolio_items').update({ sort_order: i }).eq('id', reordered[i].id);
-    }
-    fetchItems();
+    // 👇 FIX: usar Record en lugar de Map para evitar error TS en for...of
+    const orderMap: Record<string, number> = {};
+    reordered.forEach((item, idx) => { orderMap[item.id] = idx; });
+
+    setItems(prev => prev.map(item =>
+      orderMap[item.id] !== undefined ? { ...item, sort_order: orderMap[item.id] } : item
+    ));
+
     setDragId(null);
     setDropTargetId(null);
+
+    // 👇 FIX: iterar con Object.entries y Promise.all
+    await Promise.all(
+      Object.entries(orderMap).map(([id, order]) =>
+        supabase.from('portfolio_items').update({ sort_order: order }).eq('id', id)
+      )
+    );
   };
 
-  // 👇 Drag & drop de galería
+  const currentGallery = editLang === 'es' ? galleryImages : galleryImagesEn;
+  const getGalleryStyle = (idx: number): React.CSSProperties => {
+    const base: React.CSSProperties = { transition: 'transform 200ms ease, opacity 200ms ease' };
+    if (galleryDragIdx === null || galleryHoverIdx === null || galleryDragIdx === galleryHoverIdx) return base;
+    if (idx === galleryDragIdx) return { ...base, opacity: 0.4 };
+    if (galleryDragIdx < galleryHoverIdx && idx > galleryDragIdx && idx <= galleryHoverIdx) {
+      return { ...base, transform: 'translateX(calc(-100% - 0.5rem))' };
+    }
+    if (galleryDragIdx > galleryHoverIdx && idx < galleryDragIdx && idx >= galleryHoverIdx) {
+      return { ...base, transform: 'translateX(calc(100% + 0.5rem))' };
+    }
+    return base;
+  };
+
   const handleGalleryDrop = (targetIdx: number) => {
-    if (galleryDragIdx === null || galleryDragIdx === targetIdx) { setGalleryDragIdx(null); return; }
-    const arr = editLang === 'es' ? [...galleryImages] : [...galleryImagesEn];
+    if (galleryDragIdx === null || galleryDragIdx === targetIdx) { setGalleryDragIdx(null); setGalleryHoverIdx(null); return; }
+    const arr = [...currentGallery];
     const [removed] = arr.splice(galleryDragIdx, 1);
     arr.splice(targetIdx, 0, removed);
     if (editLang === 'es') setGalleryImages(arr);
     else setGalleryImagesEn(arr);
     setGalleryDragIdx(null);
+    setGalleryHoverIdx(null);
   };
 
-  const currentGallery = editLang === 'es' ? galleryImages : galleryImagesEn;
   const currentCover = editLang === 'es' ? coverImage : coverImageEn;
   const coverRef = editLang === 'es' ? coverInputRef : coverInputEnRef;
   const galleryRef = editLang === 'es' ? galleryInputRef : galleryInputEnRef;
@@ -226,7 +260,7 @@ export default function PortfolioAdminPage() {
   return (
     <>
       <PanelNavbar title="Gestión de Portafolio" />
-      
+
       <div className="p-8 max-w-[1400px] mx-auto w-full">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div className="flex bg-[#19212f] p-1.5 rounded-xl border border-white/5">
@@ -244,7 +278,7 @@ export default function PortfolioAdminPage() {
         </div>
 
         <p className="text-xs text-gray-500 mb-4 flex items-center gap-2">
-          <GripVertical className="h-3 w-3" /> Arrastra las tarjetas para reordenar su aparición en la página pública.
+          <GripVertical className="h-3 w-3" /> Arrastra las tarjetas para reordenar. Los demás se deslizarán al pasar por encima.
         </p>
 
         {loading ? (
@@ -254,19 +288,24 @@ export default function PortfolioAdminPage() {
             <p className="text-gray-400">No hay proyectos en esta categoría.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropTargetId(null);
+            }}
+          >
             {filteredItems.map((item, index) => (
               <div
                 key={item.id}
                 draggable
                 onDragStart={() => setDragId(item.id)}
                 onDragOver={(e) => { e.preventDefault(); setDropTargetId(item.id); }}
-                onDragLeave={() => setDropTargetId(null)}
                 onDrop={(e) => { e.preventDefault(); handleItemDrop(item.id); }}
                 onDragEnd={() => { setDragId(null); setDropTargetId(null); }}
-                className={`bg-[#19212f] rounded-3xl overflow-hidden border group transition-all cursor-grab active:cursor-grabbing ${
-                  dragId === item.id ? 'opacity-50 border-blue-500' :
-                  dropTargetId === item.id ? 'border-blue-500 scale-[1.02]' :
+                style={getCardStyle(index)}
+                className={`bg-[#19212f] rounded-3xl overflow-hidden border group cursor-grab active:cursor-grabbing ${
+                  dragId === item.id ? 'border-blue-500' :
+                  dropTargetId === item.id ? 'border-blue-500' :
                   'border-white/5 hover:border-blue-500/30'
                 }`}
               >
@@ -328,7 +367,6 @@ export default function PortfolioAdminPage() {
               {editingItem ? "Editar Proyecto" : "Nuevo Proyecto"} - {activeTab === 'identidad' ? 'Identidad' : 'Audiovisual'}
             </h2>
 
-            {/* Toggle de idioma */}
             <div className="flex items-center gap-2 mb-6 p-1.5 bg-[#0f1520] rounded-xl border border-white/5 w-fit">
               <Languages className="h-4 w-4 text-gray-500 ml-2" />
               <button
@@ -388,7 +426,6 @@ export default function PortfolioAdminPage() {
                 </div>
               )}
 
-              {/* PORTADA */}
               <div>
                 <label className="block text-sm text-gray-400 mb-1">Portada {editLang === 'en' ? '(EN)' : '(ES)'}</label>
                 <div className="flex items-center gap-4">
@@ -405,22 +442,27 @@ export default function PortfolioAdminPage() {
                 </div>
               </div>
 
-              {/* GALERÍA */}
               {activeTab === 'identidad' && (
                 <div className="pt-4 border-t border-white/5">
                   <label className="block text-sm text-gray-400 mb-2">Galería de Imágenes {editLang === 'en' ? '(EN)' : '(ES)'}</label>
-                  <p className="text-[11px] text-gray-500 mb-2 flex items-center gap-1"><GripVertical className="h-3 w-3" /> Arrastra para reordenar.</p>
-                  <div className="flex flex-wrap gap-2 mb-3">
+                  <p className="text-[11px] text-gray-500 mb-2 flex items-center gap-1"><GripVertical className="h-3 w-3" /> Arrastra para reordenar. Los demás se deslizarán.</p>
+                  <div
+                    className="flex flex-wrap gap-2 mb-3"
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node)) setGalleryHoverIdx(null);
+                    }}
+                  >
                     {currentGallery.map((img, i) => (
                       <div
                         key={i}
                         draggable={!isUploading}
                         onDragStart={() => setGalleryDragIdx(i)}
-                        onDragOver={(e) => e.preventDefault()}
+                        onDragOver={(e) => { e.preventDefault(); setGalleryHoverIdx(i); }}
                         onDrop={(e) => { e.preventDefault(); handleGalleryDrop(i); }}
-                        onDragEnd={() => setGalleryDragIdx(null)}
+                        onDragEnd={() => { setGalleryDragIdx(null); setGalleryHoverIdx(null); }}
+                        style={getGalleryStyle(i)}
                         className={`relative w-20 h-20 rounded-lg overflow-hidden group cursor-grab active:cursor-grabbing ${
-                          galleryDragIdx === i ? 'opacity-40 ring-2 ring-blue-500' : ''
+                          galleryDragIdx === i ? 'ring-2 ring-blue-500' : ''
                         }`}
                       >
                         <img src={img} className="w-full h-full object-cover pointer-events-none" />

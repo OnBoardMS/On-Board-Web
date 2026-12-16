@@ -5,9 +5,10 @@ import { useState, useEffect, useMemo } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Reveal from "@/components/Reveal";
-import { ArrowUpRight, Play, X, Loader2 } from "lucide-react";
+import { ArrowUpRight, Play, Loader2 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageContext";
 import { createClient } from "@/utils/supabase/client";
+import { PortfolioGalleryModal } from "@/components/PortfolioGalleryModal";
 
 type PortfolioItem = {
   id: string; category: 'identidad' | 'audiovisual';
@@ -33,12 +34,6 @@ export default function PortfolioPage() {
     };
     fetchPortfolio();
   }, [supabase]);
-
-  useEffect(() => {
-    if (selectedGallery) document.body.style.overflow = 'hidden';
-    else document.body.style.overflow = 'auto';
-    return () => { document.body.style.overflow = 'auto'; };
-  }, [selectedGallery]);
 
   const clients = items.filter(i => i.category === 'identidad');
   const videos = items.filter(i => i.category === 'audiovisual');
@@ -135,19 +130,11 @@ export default function PortfolioPage() {
       <Footer />
 
       {selectedGallery && (
-        <div className="fixed inset-0 z-[100] bg-neutral-950/95 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-300">
-          <div className="sticky top-0 w-full flex justify-between items-center p-4 sm:p-6 bg-neutral-950/80 backdrop-blur-md z-10 border-b border-white/10">
-            <h2 className="text-white font-display text-xl sm:text-2xl font-semibold truncate pr-4">{selectedGallery.title}</h2>
-            <button onClick={() => setSelectedGallery(null)} className="p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          <div className="max-w-5xl mx-auto flex flex-col gap-0 pb-20">
-            {selectedGallery.images.map((img, i) => (
-              <img key={i} src={img} alt={`${selectedGallery.title} - ${i}`} className="w-full h-auto block" />
-            ))}
-          </div>
-        </div>
+        <PortfolioGalleryModal
+          title={selectedGallery.title}
+          images={selectedGallery.images}
+          onClose={() => setSelectedGallery(null)}
+        />
       )}
     </>
   );

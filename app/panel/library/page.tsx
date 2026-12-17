@@ -406,6 +406,13 @@ export default function LibraryPage() {
                       onDrop={(e) => handleDrop(e, folder.id)}
                       className={`relative overflow-hidden bg-[#19212f] rounded-2xl p-5 border cursor-pointer flex items-center gap-4 transition-all group ${hoverFolder === folder.id && canManage ? 'border-blue-500 scale-[1.02] shadow-lg shadow-blue-500/20' : 'border-white/5 hover:border-blue-500/50'}`}
                     >
+                      {/* ✨ EFECTO DE LLENADO: degradado que sube cuando arrastras un archivo */}
+                      {hoverFolder === folder.id && canManage && (
+                        <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl">
+                          <div className="absolute inset-x-0 bottom-0 w-full bg-gradient-to-t from-blue-500/50 via-blue-500/20 to-transparent animate-fill-up" />
+                        </div>
+                      )}
+
                       <div className="relative z-10 flex items-center gap-4 w-full">
                         <Folder className={`h-10 w-10 shrink-0 transition-colors ${hoverFolder === folder.id && canManage ? 'text-blue-400 fill-blue-400/40' : 'text-blue-400 fill-blue-400/20'}`} />
                         <div className="overflow-hidden flex-1">
@@ -418,7 +425,7 @@ export default function LibraryPage() {
                           <div className="flex gap-1 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity relative z-20">
                             <button
                               onClick={(e) => { e.stopPropagation(); setShareTarget({ type: 'folder', id: folder.id, name: folder.name }); }}
-                              className="p-1.5 text-gray-500 hover:text-purple-400"
+                              className="p-1.5 text-gray-500 hover:text-blue-400"
                               title="Compartir"
                             >
                               <Share2 className="h-4 w-4" />
@@ -473,7 +480,7 @@ export default function LibraryPage() {
                             {canManage && (
                               <button
                                 onClick={(e) => { e.stopPropagation(); setShareTarget({ type: 'file', id: file.id, name: file.name }); }}
-                                className="p-2 bg-purple-600/90 hover:bg-purple-600 text-white rounded-lg backdrop-blur-sm"
+                                className="p-2 bg-blue-600/90 hover:bg-blue-600 text-white rounded-lg backdrop-blur-sm"
                                 title="Compartir"
                               >
                                 <Share2 className="h-4 w-4" />

@@ -53,6 +53,7 @@ export default function PortfolioAdminPage() {
 
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  const dragIdRef = useRef<string | null>(null);
   const [galleryDragIdx, setGalleryDragIdx] = useState<number | null>(null);
   const [galleryHoverIdx, setGalleryHoverIdx] = useState<number | null>(null);
 
@@ -97,12 +98,15 @@ export default function PortfolioAdminPage() {
 
     for (const file of filesArray) {
       const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}.${fileExt}`;
+      const fileName = `${crypto.randomUUID()}.${fileExt}`;
       const { error } = await supabase.storage.from('portfolio').upload(fileName, file);
-      if (!error) {
-        const { data } = supabase.storage.from('portfolio').getPublicUrl(fileName);
-        uploadedUrls.push(data.publicUrl);
+      if (error) {
+        console.error('Error al subir imagen:', error);
+        setToast({ message: `Error al subir ${file.name}`, type: 'error' });
+        continue;
       }
+      const { data } = supabase.storage.from('portfolio').getPublicUrl(fileName);
+      uploadedUrls.push(data.publicUrl);
     }
 
     if (isGallery) {
@@ -193,33 +197,53 @@ export default function PortfolioAdminPage() {
     return base;
   };
 
+  const resetDrag = () => {
+    setDragId(null);
+    setDropTargetId(null);
+    dragIdRef.current = null;
+  };
+
   const handleItemDrop = async (targetId: string) => {
-    if (!dragId || dragId === targetId) { setDragId(null); setDropTargetId(null); return; }
+    const currentDragId = dragIdRef.current;
+    if (!currentDragId || currentDragId === targetId) {
+      resetDrag();
+      return;
+    }
+
     const reordered = filteredItems.slice();
-    const fromIdx = reordered.findIndex(i => i.id === dragId);
+    const fromIdx = reordered.findIndex(i => i.id === currentDragId);
     const toIdx = reordered.findIndex(i => i.id === targetId);
-    if (fromIdx < 0 || toIdx < 0) { setDragId(null); setDropTargetId(null); return; }
+
+    if (fromIdx < 0 || toIdx < 0) {
+      resetDrag();
+      return;
+    }
 
     const [removed] = reordered.splice(fromIdx, 1);
     reordered.splice(toIdx, 0, removed);
 
-    // 👇 FIX: usar Record en lugar de Map para evitar error TS en for...of
     const orderMap: Record<string, number> = {};
     reordered.forEach((item, idx) => { orderMap[item.id] = idx; });
 
+    // Optimistic UI
     setItems(prev => prev.map(item =>
       orderMap[item.id] !== undefined ? { ...item, sort_order: orderMap[item.id] } : item
     ));
 
-    setDragId(null);
-    setDropTargetId(null);
+    resetDrag();
 
-    // 👇 FIX: iterar con Object.entries y Promise.all
-    await Promise.all(
+    // Persistir (con verificación de error)
+    const results = await Promise.all(
       Object.entries(orderMap).map(([id, order]) =>
         supabase.from('portfolio_items').update({ sort_order: order }).eq('id', id)
       )
     );
+    const failed = results.find(r => r.error);
+    if (failed) {
+      console.error('Error al guardar el orden:', failed.error);
+      setToast({ message: 'Error al guardar el orden', type: 'error' });
+      fetchItems(); // revierte al estado real
+    }
   };
 
   const currentGallery = editLang === 'es' ? galleryImages : galleryImagesEn;
@@ -289,43 +313,57 @@ export default function PortfolioAdminPage() {
           </div>
         ) : (
           <div
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 overflow-hidden"
             onDragLeave={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropTargetId(null);
             }}
           >
             {filteredItems.map((item, index) => (
+              // WRAPPER: fijo, maneja los eventos de drag
               <div
                 key={item.id}
                 draggable
-                onDragStart={() => setDragId(item.id)}
-                onDragOver={(e) => { e.preventDefault(); setDropTargetId(item.id); }}
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', item.id);
+                  dragIdRef.current = item.id;
+                  setTimeout(() => setDragId(item.id), 0);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  if (dropTargetId !== item.id) setDropTargetId(item.id);
+                }}
                 onDrop={(e) => { e.preventDefault(); handleItemDrop(item.id); }}
-                onDragEnd={() => { setDragId(null); setDropTargetId(null); }}
-                style={getCardStyle(index)}
-                className={`bg-[#19212f] rounded-3xl overflow-hidden border group cursor-grab active:cursor-grabbing ${
-                  dragId === item.id ? 'border-blue-500' :
-                  dropTargetId === item.id ? 'border-blue-500' :
-                  'border-white/5 hover:border-blue-500/30'
-                }`}
+                onDragEnd={resetDrag}
               >
-                <div className="relative aspect-video bg-black/50">
-                  {item.cover_image && <img src={item.cover_image} className="w-full h-full object-cover pointer-events-none" />}
-                  <div className="absolute top-2 left-2 px-2 py-1 bg-black/70 rounded-md text-xs text-white font-medium">
-                    #{index + 1}
+                {/* CONTENIDO: este es el que se mueve */}
+                <div
+                  style={getCardStyle(index)}
+                  className={`bg-[#19212f] rounded-3xl overflow-hidden border group cursor-grab active:cursor-grabbing ${
+                    dragId === item.id ? 'border-blue-500' :
+                    dropTargetId === item.id ? 'border-blue-500' :
+                    'border-white/5 hover:border-blue-500/30'
+                  }`}
+                >
+                  <div className="relative aspect-video bg-black/50">
+                    {item.cover_image && <img src={item.cover_image} className="w-full h-full object-cover pointer-events-none" />}
+                    <div className="absolute top-2 left-2 px-2 py-1 bg-black/70 rounded-md text-xs text-white font-medium">
+                      #{index + 1}
+                    </div>
+                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 backdrop-blur-sm">
+                      <button onClick={() => openEditModal(item)} className="p-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl"><Pencil className="h-5 w-5" /></button>
+                      <button onClick={() => setDeleteTarget(item.id)} className="p-3 bg-red-600 hover:bg-red-500 text-white rounded-xl"><Trash2 className="h-5 w-5" /></button>
+                    </div>
                   </div>
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 backdrop-blur-sm">
-                    <button onClick={() => openEditModal(item)} className="p-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl"><Pencil className="h-5 w-5" /></button>
-                    <button onClick={() => setDeleteTarget(item.id)} className="p-3 bg-red-600 hover:bg-red-500 text-white rounded-xl"><Trash2 className="h-5 w-5" /></button>
+                  <div className="p-5">
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="text-xs font-bold text-blue-400 uppercase tracking-wider">{item.pretitle || 'Sin pretítulo'}</p>
+                      {item.title_en && <span className="text-[9px] bg-green-500/10 text-green-400 px-1.5 py-0.5 rounded">EN</span>}
+                    </div>
+                    <h3 className="text-lg font-bold text-brand-cream mb-2 line-clamp-1">{item.title}</h3>
+                    <p className="text-sm text-gray-400 line-clamp-2">{item.description || 'Sin descripción'}</p>
                   </div>
-                </div>
-                <div className="p-5">
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="text-xs font-bold text-blue-400 uppercase tracking-wider">{item.pretitle || 'Sin pretítulo'}</p>
-                    {item.title_en && <span className="text-[9px] bg-green-500/10 text-green-400 px-1.5 py-0.5 rounded">EN</span>}
-                  </div>
-                  <h3 className="text-lg font-bold text-brand-cream mb-2 line-clamp-1">{item.title}</h3>
-                  <p className="text-sm text-gray-400 line-clamp-2">{item.description || 'Sin descripción'}</p>
                 </div>
               </div>
             ))}
@@ -453,26 +491,40 @@ export default function PortfolioAdminPage() {
                     }}
                   >
                     {currentGallery.map((img, i) => (
+                      // WRAPPER: fijo, maneja los eventos de drag
                       <div
                         key={i}
                         draggable={!isUploading}
-                        onDragStart={() => setGalleryDragIdx(i)}
-                        onDragOver={(e) => { e.preventDefault(); setGalleryHoverIdx(i); }}
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', String(i));
+                          setTimeout(() => setGalleryDragIdx(i), 0);
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = 'move';
+                          if (galleryHoverIdx !== i) setGalleryHoverIdx(i);
+                        }}
                         onDrop={(e) => { e.preventDefault(); handleGalleryDrop(i); }}
                         onDragEnd={() => { setGalleryDragIdx(null); setGalleryHoverIdx(null); }}
-                        style={getGalleryStyle(i)}
-                        className={`relative w-20 h-20 rounded-lg overflow-hidden group cursor-grab active:cursor-grabbing ${
-                          galleryDragIdx === i ? 'ring-2 ring-blue-500' : ''
-                        }`}
+                        className="w-20 h-20"
                       >
-                        <img src={img} className="w-full h-full object-cover pointer-events-none" />
-                        <button
-                          type="button"
-                          onClick={() => removeGalleryImage(i)}
-                          className="absolute inset-0 bg-red-500/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        {/* CONTENIDO: este es el que se mueve */}
+                        <div
+                          style={getGalleryStyle(i)}
+                          className={`relative w-full h-full rounded-lg overflow-hidden group cursor-grab active:cursor-grabbing ${
+                            galleryDragIdx === i ? 'ring-2 ring-blue-500' : ''
+                          }`}
                         >
-                          <Trash2 className="h-4 w-4 text-white" />
-                        </button>
+                          <img src={img} className="w-full h-full object-cover pointer-events-none" />
+                          <button
+                            type="button"
+                            onClick={() => removeGalleryImage(i)}
+                            className="absolute inset-0 bg-red-500/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <Trash2 className="h-4 w-4 text-white" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                     {!isUploading && (

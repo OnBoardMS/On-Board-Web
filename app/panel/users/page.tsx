@@ -282,7 +282,7 @@ export default function UsersPage() {
 
               <div>
                 <label className="block text-sm text-gray-400 mb-1">
-                  {editingUser ? "Nueva contraseña (dejar vacío para no cambiar)" : "Contraseña Temporal"}
+                  {editingUser ? "Nueva contraseña (dejar vacío para no cambiar)" : "Contraseña"}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />

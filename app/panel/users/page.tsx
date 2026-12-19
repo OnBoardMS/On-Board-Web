@@ -94,7 +94,8 @@ export default function UsersPage() {
       if (!event.target.files || event.target.files.length === 0) throw new Error("Debes seleccionar una imagen.");
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}.${fileExt}`;
+      // Carpeta del usuario editado (o "nuevos" si aún no existe); Storage solo deja a developer/admin/supervisor subir fuera de su carpeta
+      const fileName = `${editingUser?.id ?? 'nuevos'}/${Math.random()}.${fileExt}`;
       const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, { upsert: true });
       if (uploadError) throw uploadError;
       const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);

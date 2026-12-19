@@ -26,6 +26,7 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
   const [deleteTarget, setDeleteTarget] = useState<Resource | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const supabase = useMemo(() => createClient(), []);
 
@@ -58,21 +59,29 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
     if (!files || files.length === 0 || !projectId) return;
 
     setUploading(true);
+    setUploadError(null);
     const filesArray = Array.from(files);
+    const failed: string[] = [];
 
     for (const file of filesArray) {
       const fileExt = file.name.split('.').pop();
       const storagePath = `${projectId}/${Math.random()}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from('project_resources').upload(storagePath, file);
-      if (uploadError) continue;
+      const { error: storageError } = await supabase.storage.from('project_resources').upload(storagePath, file);
+      if (storageError) { failed.push(file.name); continue; }
       const { data } = supabase.storage.from('project_resources').getPublicUrl(storagePath);
-      await supabase.from('project_resources').insert([{
+      const { error: dbError } = await supabase.from('project_resources').insert([{
         project_id: projectId,
         resource_type: type,
         name: file.name, file_url: data.publicUrl,
         file_type: file.type, file_size: file.size, storage_path: storagePath,
       }]);
+      if (dbError) {
+        failed.push(file.name);
+        // Sin fila no se ve en la lista: se quita el archivo para no dejarlo huérfano
+        await supabase.storage.from('project_resources').remove([storagePath]);
+      }
     }
+    if (failed.length > 0) setUploadError(`No se pudo subir: ${failed.join(', ')}`);
 
     e.target.value = '';
     setUploading(false);
@@ -101,12 +110,20 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
     if (!file) return;
     const fileExt = file.name.split('.').pop();
     const newPath = `${resource.project_id}/${Math.random()}.${fileExt}`;
-    await supabase.storage.from('project_resources').upload(newPath, file);
+    setUploadError(null);
+    // Si la subida o el cambio de la fila fallan, se conserva el archivo original
+    const { error: storageError } = await supabase.storage.from('project_resources').upload(newPath, file);
+    if (storageError) { setUploadError(`No se pudo reemplazar "${resource.name}": ${storageError.message}`); return; }
     const { data } = supabase.storage.from('project_resources').getPublicUrl(newPath);
-    await supabase.from('project_resources').update({
+    const { error: dbError } = await supabase.from('project_resources').update({
       name: file.name, file_url: data.publicUrl, file_type: file.type,
       file_size: file.size, storage_path: newPath,
     }).eq('id', resource.id);
+    if (dbError) {
+      await supabase.storage.from('project_resources').remove([newPath]);
+      setUploadError(`No se pudo reemplazar "${resource.name}": ${dbError.message}`);
+      return;
+    }
     await supabase.storage.from('project_resources').remove([resource.storage_path]);
     fetchResources();
     e.target.value = '';
@@ -191,6 +208,10 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
             </div>
           )}
         </div>
+      )}
+
+      {uploadError && (
+        <p className="text-xs text-red-400 bg-red-500/10 rounded-lg px-3 py-2 mt-2">{uploadError}</p>
       )}
 
       {!loading && resources.length === 0 && !canEdit && (

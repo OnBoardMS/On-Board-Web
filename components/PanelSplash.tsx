@@ -5,10 +5,12 @@
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import { useSession } from "@/components/SessionProvider";
+import { usePanelT } from "@/hooks/usePanelT";
 
 export default function PanelSplash() {
+  const { t } = usePanelT();
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-6 bg-panel-bg" role="status" aria-label="Cargando">
+    <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-6 bg-panel-bg" role="status" aria-label={t.common.loading}>
       <div className="relative h-16 w-40">
         <Image src="/img/logo-principal.svg" alt="On Board Logo" fill className="object-contain" priority />
       </div>

@@ -12,12 +12,14 @@ import {
 import { createClient } from "@/utils/supabase/client";
 import { useMemo, useState, useEffect } from "react";
 import { useSession } from "./SessionProvider";
+import { usePanelT } from "@/hooks/usePanelT";
 
 export default function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const { profile } = useSession();
+  const { t } = usePanelT();
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isDevOpen, setIsDevOpen] = useState(false);
 
@@ -40,19 +42,19 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   };
 
   const MENU_ITEMS = [
-    { name: "Dashboard", href: "/panel/dashboard", icon: LayoutDashboard },
-    { name: "Proyectos", href: "/panel/projects", icon: Briefcase },
-    { name: "Biblioteca", href: "/panel/library", icon: FolderOpen },
+    { name: t.nav.dashboard, href: "/panel/dashboard", icon: LayoutDashboard },
+    { name: t.nav.projects, href: "/panel/projects", icon: Briefcase },
+    { name: t.nav.library, href: "/panel/library", icon: FolderOpen },
   ];
 
   const ADMIN_ITEMS = [
-    { name: "Portafolio", href: "/panel/portfolio", icon: ImageIcon, show: isDeveloper || isAdmin },
-    { name: "Usuarios", href: "/panel/users", icon: Users, show: isDeveloper || isAdmin },
-    { name: "Clientes", href: "/panel/clients", icon: UsersRound, show: isAdminOrAbove },
-    { name: "Agenda", href: "/panel/calendar", icon: Calendar, show: isAdminOrAbove },
-    { name: "Pagos", href: "/panel/payments", icon: DollarSign, show: isAdminOrAbove },
-    { name: "Permisos", href: "/panel/permissions", icon: ShieldCheck, show: isAdminOrAbove },
-    { name: "Auditoría", href: "/panel/audit", icon: History, show: isAdminOrAbove },
+    { name: t.nav.portfolio, href: "/panel/portfolio", icon: ImageIcon, show: isDeveloper || isAdmin },
+    { name: t.nav.users, href: "/panel/users", icon: Users, show: isDeveloper || isAdmin },
+    { name: t.nav.clients, href: "/panel/clients", icon: UsersRound, show: isAdminOrAbove },
+    { name: t.nav.calendar, href: "/panel/calendar", icon: Calendar, show: isAdminOrAbove },
+    { name: t.nav.payments, href: "/panel/payments", icon: DollarSign, show: isAdminOrAbove },
+    { name: t.nav.permissions, href: "/panel/permissions", icon: ShieldCheck, show: isAdminOrAbove },
+    { name: t.nav.audit, href: "/panel/audit", icon: History, show: isAdminOrAbove },
   ];
 
   return (
@@ -86,7 +88,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
               className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${['/panel/users','/panel/clients','/panel/calendar','/panel/payments','/panel/portfolio','/panel/permissions','/panel/audit'].some(r => pathname.includes(r)) ? 'text-brand-cream' : 'text-panel-dim hover:text-panel-muted'}`}>
               <div className="flex items-center gap-2">
                 <ShieldAlert className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>Administración</span>
+                <span>{t.nav.admin}</span>
               </div>
               {isAdminOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
             </button>
@@ -117,7 +119,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
               className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${pathname.startsWith('/panel/dev') ? 'text-brand-cream' : 'text-panel-dim hover:text-panel-muted'}`}>
               <div className="flex items-center gap-2">
                 <Code2 className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>Desarrolladores</span>
+                <span>{t.nav.developers}</span>
               </div>
               {isDevOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
             </button>
@@ -135,7 +137,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
                   }`}
                 >
                   <Terminal className={`h-[18px] w-[18px] shrink-0 ${pathname.startsWith('/panel/dev') ? "text-blue-400" : "text-panel-dim group-hover:text-panel-muted"}`} strokeWidth={1.8} />
-                  <span>Consola</span>
+                  <span>{t.nav.console}</span>
                 </Link>
               </div>
             </div>
@@ -147,7 +149,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
         <button onClick={handleLogout}
           className="flex items-center gap-3 w-full px-3 py-2.5 rounded-[10px] text-sm font-medium text-panel-muted hover:bg-state-danger/10 hover:text-state-danger transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-state-danger/50">
           <LogOut className="h-[18px] w-[18px]" strokeWidth={1.8} />
-          <span>Cerrar Sesión</span>
+          <span>{t.nav.logout}</span>
         </button>
       </div>
     </aside>

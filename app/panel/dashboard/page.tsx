@@ -14,6 +14,7 @@ import PanelNavbar from "@/components/PanelNavbar";
 import { useSession } from "@/components/SessionProvider";
 import { useChat } from "@/components/chat/ChatContext";
 import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
+import { usePanelT } from "@/hooks/usePanelT";
 import { listJobs, sortJobs, type Job } from "@/utils/jobs";
 import { computePaymentTotals, listPayments, type Payment } from "@/utils/payments";
 import { NASHVILLE_TZ, formatDateMDY, formatShortMD, formatTime12h, todayNashville } from "@/utils/formatDate";
@@ -33,6 +34,8 @@ const initials = (p: { first_name?: string; last_name?: string }) =>
 export default function DashboardPage() {
   const supabase = useMemo(() => createClient(), []);
   const { profile, loading: sessionLoading } = useSession();
+  const { t, locale } = usePanelT();
+  const d = t.dashboard;
   const { onlineUsers, totalUnread } = useChat();
 
   const role = profile?.role;
@@ -103,14 +106,14 @@ export default function DashboardPage() {
   const onlineFirst = [...team].sort((a, b) => Number(!!onlineUsers[b.id]) - Number(!!onlineUsers[a.id]));
   const onlineCount = team.filter(m => onlineUsers[m.id]).length;
 
-  const weekday = new Intl.DateTimeFormat("es", { weekday: "long", timeZone: NASHVILLE_TZ }).format(new Date());
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: NASHVILLE_TZ }).format(new Date());
   const todayLabel = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${formatDateMDY(today)}`;
 
   const stats = [
-    { label: isDesigner ? "Mis proyectos activos" : "Proyectos activos", value: activeJobs.length, icon: Briefcase, href: "/panel/projects", tone: "text-blue-400" },
-    { label: "Vencidos", value: lateJobs.length, icon: AlertTriangle, href: "/panel/projects", tone: lateJobs.length ? "text-state-danger" : "text-panel-dim" },
-    { label: "En revisión", value: inReview.length, icon: Clock, href: "/panel/projects", tone: inReview.length ? "text-state-warn" : "text-panel-dim" },
-    { label: "Mensajes sin leer", value: totalUnread, icon: MessageSquare, href: "/panel/chat", tone: totalUnread ? "text-blue-400" : "text-panel-dim" },
+    { label: isDesigner ? d.myActiveProjects : d.activeProjects, value: activeJobs.length, icon: Briefcase, href: "/panel/projects", tone: "text-blue-400" },
+    { label: d.overdue, value: lateJobs.length, icon: AlertTriangle, href: "/panel/projects", tone: lateJobs.length ? "text-state-danger" : "text-panel-dim" },
+    { label: d.inReview, value: inReview.length, icon: Clock, href: "/panel/projects", tone: inReview.length ? "text-state-warn" : "text-panel-dim" },
+    { label: d.unreadMessages, value: totalUnread, icon: MessageSquare, href: "/panel/chat", tone: totalUnread ? "text-blue-400" : "text-panel-dim" },
   ];
 
   return (
@@ -123,7 +126,7 @@ export default function DashboardPage() {
         <div className="mb-8">
           <p className="text-[13px] font-medium text-panel-muted tabular-nums">{todayLabel}</p>
           <h2 className="mt-1 font-display text-[28px] sm:text-[32px] font-bold tracking-[-0.025em] text-brand-cream">
-            Hola{profile?.first_name ? `, ${profile.first_name}` : ""}
+            {d.greeting}{profile?.first_name ? `, ${profile.first_name}` : ""}
           </h2>
         </div>
 
@@ -151,14 +154,14 @@ export default function DashboardPage() {
                 <header className="flex items-center justify-between px-5 sm:px-6 pt-5 pb-4 border-b border-panel-line">
                   <h3 className="flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.01em] text-brand-cream">
                     <Briefcase className="h-4 w-4 text-blue-400" />
-                    {isDesigner ? "Mis proyectos más urgentes" : "Proyectos más urgentes"}
+                    {isDesigner ? d.myUrgentProjects : d.urgentProjects}
                   </h3>
                   <Link href="/panel/projects" className="inline-flex items-center gap-1 text-[13px] font-medium text-blue-400 hover:text-blue-300">
-                    Ver tablero <ArrowRight className="h-3.5 w-3.5" />
+                    {d.viewBoard} <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </header>
                 {urgent.length === 0 ? (
-                  <p className="px-6 py-12 text-center text-sm text-panel-dim">No hay proyectos pendientes.</p>
+                  <p className="px-6 py-12 text-center text-sm text-panel-dim">{d.noPendingProjects}</p>
                 ) : (
                   <ul className="divide-y divide-panel-line">
                     {urgent.map(job => {
@@ -170,11 +173,11 @@ export default function DashboardPage() {
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2">
                                 <p className="truncate font-semibold text-[14.5px] text-brand-cream">{job.titulo}</p>
-                                {job.prioridad === "Alta" && <Flame className="h-3.5 w-3.5 shrink-0 text-state-warn" aria-label="Prioridad alta" />}
+                                {job.prioridad === "Alta" && <Flame className="h-3.5 w-3.5 shrink-0 text-state-warn" aria-label={d.highPriority} />}
                               </div>
                               <p className="mt-0.5 truncate text-[13px]">
-                                <span className="text-blue-400">{job.client?.nombre || "Sin cliente"}</span>
-                                <span className="text-panel-dim"> · {job.estado}{!isDesigner && job.assigned ? ` · ${job.assigned.first_name}` : ""}</span>
+                                <span className="text-blue-400">{job.client?.nombre || t.common.noClient}</span>
+                                <span className="text-panel-dim"> · {t.jobStages[job.estado] ?? job.estado}{!isDesigner && job.assigned ? ` · ${job.assigned.first_name}` : ""}</span>
                               </p>
                             </div>
                             {job.due_date ? (
@@ -182,7 +185,7 @@ export default function DashboardPage() {
                                 {late && <AlertTriangle className="h-3 w-3" />}{formatShortMD(job.due_date)}
                               </span>
                             ) : (
-                              <span className="shrink-0 text-[12px] text-panel-dim">Sin fecha</span>
+                              <span className="shrink-0 text-[12px] text-panel-dim">{t.common.noDate}</span>
                             )}
                           </Link>
                         </li>
@@ -198,17 +201,17 @@ export default function DashboardPage() {
                   <section className="bg-panel-surface rounded-2xl shadow-card p-5 sm:p-6">
                     <header className="flex items-center justify-between">
                       <h3 className="flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.01em] text-brand-cream">
-                        <CalendarDays className="h-4 w-4 text-blue-400" /> Agenda de hoy
+                        <CalendarDays className="h-4 w-4 text-blue-400" /> {d.todaySchedule}
                       </h3>
-                      <Link href="/panel/calendar" className="text-[13px] font-medium text-blue-400 hover:text-blue-300">Abrir</Link>
+                      <Link href="/panel/calendar" className="text-[13px] font-medium text-blue-400 hover:text-blue-300">{d.open}</Link>
                     </header>
                     {visits.length === 0 ? (
-                      <p className="mt-4 text-sm text-panel-dim">Nada agendado para hoy.</p>
+                      <p className="mt-4 text-sm text-panel-dim">{d.nothingToday}</p>
                     ) : (
                       <ul className="mt-4 space-y-3">
                         {visits.map(v => (
                           <li key={v.id} className="flex gap-3">
-                            <span className="w-[68px] shrink-0 pt-0.5 text-[12.5px] font-semibold text-blue-400 tabular-nums">{formatTime12h(v.hora)}</span>
+                            <span className="w-[68px] shrink-0 pt-0.5 text-[12.5px] font-semibold text-blue-400 tabular-nums">{v.hora ? formatTime12h(v.hora) : t.common.allDay}</span>
                             <div className="min-w-0">
                               <p className="truncate text-[14px] font-semibold text-brand-cream">{v.titulo}</p>
                               <p className="truncate text-[12.5px] text-panel-dim">
@@ -226,9 +229,9 @@ export default function DashboardPage() {
                 <section className="bg-panel-surface rounded-2xl shadow-card p-5 sm:p-6">
                   <header className="flex items-center justify-between">
                     <h3 className="flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.01em] text-brand-cream">
-                      <Users className="h-4 w-4 text-blue-400" /> Equipo
+                      <Users className="h-4 w-4 text-blue-400" /> {d.team}
                     </h3>
-                    <span className="text-[12.5px] font-medium text-state-ok tabular-nums">{onlineCount} en línea</span>
+                    <span className="text-[12.5px] font-medium text-state-ok tabular-nums">{d.onlineCount(onlineCount)}</span>
                   </header>
                   <ul className="mt-4 space-y-2.5">
                     {onlineFirst.slice(0, 8).map(m => {
@@ -241,9 +244,9 @@ export default function DashboardPage() {
                             {online && <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-state-ok ring-2 ring-panel-surface" />}
                           </span>
                           <span className="min-w-0 flex-1 truncate text-[14px] text-brand-cream">
-                            {m.first_name} {m.last_name}{m.id === profile?.id && <span className="text-panel-dim"> (tú)</span>}
+                            {m.first_name} {m.last_name}{m.id === profile?.id && <span className="text-panel-dim"> {d.you}</span>}
                           </span>
-                          <span className={`text-[12px] ${online ? "text-state-ok" : "text-panel-dim"}`}>{online ? "En línea" : "Desconectado"}</span>
+                          <span className={`text-[12px] ${online ? "text-state-ok" : "text-panel-dim"}`}>{online ? d.online : d.offline}</span>
                         </li>
                       );
                     })}
@@ -256,40 +259,40 @@ export default function DashboardPage() {
                 <section className="lg:col-span-3 bg-panel-surface rounded-2xl shadow-card p-5 sm:p-6">
                   <header className="flex items-center justify-between">
                     <h3 className="flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.01em] text-brand-cream">
-                      <DollarSign className="h-4 w-4 text-blue-400" /> Pagos
+                      <DollarSign className="h-4 w-4 text-blue-400" /> {d.payments}
                     </h3>
                     <Link href="/panel/payments" className="inline-flex items-center gap-1 text-[13px] font-medium text-blue-400 hover:text-blue-300">
-                      Ver pagos <ArrowRight className="h-3.5 w-3.5" />
+                      {d.viewPayments} <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </header>
                   <div className="mt-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6">
                     <dl className="grid grid-cols-3 gap-3 self-start">
                       <div className="rounded-xl bg-panel-bg/60 ring-1 ring-panel-line p-3.5">
-                        <dt className="text-[12px] text-panel-muted">Cobrado este mes</dt>
+                        <dt className="text-[12px] text-panel-muted">{d.collectedThisMonth}</dt>
                         <dd className="mt-1.5 font-display text-[20px] sm:text-[22px] font-bold text-state-ok tabular-nums">{money(totals.totalCobradoMes)}</dd>
                       </div>
                       <div className="rounded-xl bg-panel-bg/60 ring-1 ring-panel-line p-3.5">
-                        <dt className="text-[12px] text-panel-muted">Por cobrar</dt>
+                        <dt className="text-[12px] text-panel-muted">{d.outstanding}</dt>
                         <dd className="mt-1.5 font-display text-[20px] sm:text-[22px] font-bold text-brand-cream tabular-nums">{money(totals.totalPorCobrar)}</dd>
                       </div>
                       <div className="rounded-xl bg-panel-bg/60 ring-1 ring-panel-line p-3.5">
-                        <dt className="text-[12px] text-panel-muted">Vencido</dt>
+                        <dt className="text-[12px] text-panel-muted">{d.overdueAmount}</dt>
                         <dd className={`mt-1.5 font-display text-[20px] sm:text-[22px] font-bold tabular-nums ${totals.totalVencido ? "text-state-danger" : "text-brand-cream"}`}>{money(totals.totalVencido)}</dd>
                       </div>
                     </dl>
                     <div>
-                      <p className="text-[12.5px] font-medium text-panel-muted mb-2">Próximos cobros</p>
+                      <p className="text-[12.5px] font-medium text-panel-muted mb-2">{d.upcomingCharges}</p>
                       {upcomingCharges.length === 0 ? (
-                        <p className="text-sm text-panel-dim">No hay cobros pendientes.</p>
+                        <p className="text-sm text-panel-dim">{d.noPendingCharges}</p>
                       ) : (
                         <ul className="divide-y divide-panel-line">
                           {upcomingCharges.map(p => {
                             const late = p.vence < today;
                             return (
                               <li key={p.id} className="flex items-center gap-3 py-2.5">
-                                <span className="min-w-0 flex-1 truncate text-[14px] text-brand-cream">{p.client?.nombre || "Sin cliente"}</span>
+                                <span className="min-w-0 flex-1 truncate text-[14px] text-brand-cream">{p.client?.nombre || t.common.noClient}</span>
                                 <span className={`text-[12.5px] tabular-nums ${late ? "text-state-danger font-semibold" : "text-panel-muted"}`}>
-                                  {late ? "Venció " : "Vence "}{formatShortMD(p.vence)}
+                                  {late ? d.wasDue : d.due} {formatShortMD(p.vence)}
                                 </span>
                                 <span className="w-20 text-right font-semibold text-[14px] text-brand-cream tabular-nums">{money(p.monto)}</span>
                               </li>

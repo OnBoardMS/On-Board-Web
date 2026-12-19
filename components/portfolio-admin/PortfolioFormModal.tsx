@@ -167,7 +167,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
             disabled={isUploading}
             className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-colors duration-150 ${editLang === 'es' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}
           >
-            Español
+            {PF.langEs}
           </button>
           <button
             type="button"
@@ -175,7 +175,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
             disabled={isUploading}
             className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-colors duration-150 ${editLang === 'en' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}
           >
-            English
+            {PF.langEn}
           </button>
         </div>
 

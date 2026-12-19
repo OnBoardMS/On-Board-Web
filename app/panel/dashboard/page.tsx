@@ -118,7 +118,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      {loading && !dashboardLoadedOnce && (sessionLoading || !!profile) && <PanelSplash />}
+      <PanelSplash show={loading && !dashboardLoadedOnce && (sessionLoading || !!profile)} />
       <PanelNavbar title="Resumen General" />
 
       <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">

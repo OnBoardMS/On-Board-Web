@@ -118,6 +118,19 @@
 }
 
 @keyframes panel-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Pantalla de carga del panel: el logo titila y al salir logo y fondo se desvanecen */
+@keyframes panel-splash-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.panel-splash { transition: opacity 700ms cubic-bezier(0.4, 0, 0.2, 1); }
+.panel-splash.is-leaving { opacity: 0; pointer-events: none; }
+.panel-splash-logo { animation: panel-splash-blink 1600ms ease-in-out infinite; }
+.panel-splash-logo > * { transition: transform 700ms cubic-bezier(0.4, 0, 0.2, 1); }
+.panel-splash.is-leaving .panel-splash-logo > * { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) {
+  .panel-splash-logo { animation: none; opacity: 0.85; }
+  .panel-splash { transition-duration: 300ms; }
+  .panel-splash.is-leaving .panel-splash-logo > * { transform: none; }
+}
 @keyframes panel-modal-in {
   from { opacity: 0; transform: translateY(8px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }

@@ -589,6 +589,8 @@ const es = {
     addImages: "Agregar imágenes",
     waitUpload: "Espera a que suban las imágenes...",
     saveProject: "Guardar Proyecto",
+    langEs: "Español",
+    langEn: "Inglés",
   },
   audit: {
     entities: {
@@ -734,6 +736,15 @@ const es = {
     pickChat: "Selecciona un chat para empezar a conversar",
     someone: "Alguien",
     closeNotice: "Cerrar aviso",
+  },
+  login: {
+    badCredentials: "Credenciales incorrectas. Por favor, verifica tu email y contraseña.",
+    title: "Acceso al Panel Interno",
+    email: "Correo Electrónico",
+    password: "Contraseña",
+    signingIn: "Ingresando...",
+    signIn: "Ingresar al Panel",
+    backHome: "Volver a la página principal",
   },
 };
 
@@ -1304,6 +1315,8 @@ const en: PanelDictionary = {
     addImages: "Add images",
     waitUpload: "Wait for the images to upload...",
     saveProject: "Save Project",
+    langEs: "Spanish",
+    langEn: "English",
   },
   audit: {
     entities: {
@@ -1449,6 +1462,15 @@ const en: PanelDictionary = {
     pickChat: "Pick a chat to start talking",
     someone: "Someone",
     closeNotice: "Close notice",
+  },
+  login: {
+    badCredentials: "Incorrect credentials. Please check your email and password.",
+    title: "Internal Panel Access",
+    email: "Email",
+    password: "Password",
+    signingIn: "Signing in...",
+    signIn: "Sign in to the Panel",
+    backHome: "Back to the home page",
   },
 };
 

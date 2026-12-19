@@ -53,7 +53,6 @@ export default function Contact() {
                     <span className="h-px w-8 bg-blue-500/60" />
                     {t.contact.label}
                   </span>
-                  {/* SOLO CAMBIADO text-white AQUÍ 👇 */}
                   <h2 className="mt-5 text-balance font-display text-[clamp(1.75rem,4.5vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-brand-cream">
                     {t.contact.title1} <br /> {t.contact.title2}
                   </h2>
@@ -105,7 +104,6 @@ export default function Contact() {
                     <span className="flex h-14 w-14 items-center justify-center rounded-full border border-blue-500/40 bg-blue-500/10 text-blue-500">
                       <Check className="h-6 w-6" strokeWidth={2} />
                     </span>
-                    {/* SOLO CAMBIADO text-white AQUÍ 👇 */}
                     <h3 className="mt-6 font-display text-xl font-semibold text-brand-cream">{t.contact.form.sending}</h3>
                     <p className="mt-2 max-w-xs text-sm leading-relaxed text-gray-400">{t.contact.form.sendingDesc}</p>
                   </div>
@@ -147,7 +145,6 @@ export default function Contact() {
                       <textarea id="message" name="message" required rows={4} placeholder={t.contact.form.messagePlace} className={`${INPUT_BASE} resize-none`} />
                     </div>
 
-                    {/* SOLO CAMBIADO text-white AQUÍ 👇 */}
                     <button type="submit" className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-7 py-3.5 text-sm font-semibold text-brand-cream transition-all duration-300 hover:bg-blue-500 sm:w-auto">
                       {t.contact.form.send}
                       <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />

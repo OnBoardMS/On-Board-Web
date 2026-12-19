@@ -14,7 +14,7 @@ export default function Preloader() {
   const pathname = usePathname();
   const { setLanguage, isLoaded } = useLanguage();
 
-  // 👇 Inicialización síncrona: sin flash
+  // Inicialización síncrona: sin flash
   const [hasSavedLanguage] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     return !!localStorage.getItem("onboard-lang");

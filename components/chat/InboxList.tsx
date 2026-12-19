@@ -1,7 +1,7 @@
 // components/chat/InboxList.tsx
 'use client';
 import { useState, useMemo } from 'react';
-import { Search, Plus, Menu } from 'lucide-react'; // 👈 Importamos Menu
+import { Search, Plus, Menu } from 'lucide-react';
 import { useChat } from './ChatContext';
 import { InboxItem } from './InboxItem';
 import { NewChatModal } from './NewChatModal';
@@ -32,7 +32,6 @@ export function InboxList({
     <div className="flex h-full flex-col bg-[#070a12] relative">
       
       <div className="p-4 border-b border-white/5">
-        {/* 👇 Contenedor Flex para alinear Título y Menú */}
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold text-brand-cream">Mensajes</h2>
           

@@ -18,7 +18,7 @@ self.addEventListener('message', function(event) {
       badge: '/img/logo-circular.svg',        
       silent: false, 
       vibrate: [200, 100, 200],
-      requireInteraction: true, // 👈 Hace que la notificación NO desaparezca hasta que la cierres
+      requireInteraction: true, // Hace que la notificación NO desaparezca hasta que la cierres
       data: { url: '/panel/chat' }
     };
     

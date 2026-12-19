@@ -94,7 +94,8 @@ export default function UsersPage() {
       if (!event.target.files || event.target.files.length === 0) throw new Error("Debes seleccionar una imagen.");
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}.${fileExt}`;
+      // Carpeta del usuario editado (o "nuevos" si aún no existe); Storage solo deja a developer/admin/supervisor subir fuera de su carpeta
+      const fileName = `${editingUser?.id ?? 'nuevos'}/${Math.random()}.${fileExt}`;
       const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, { upsert: true });
       if (uploadError) throw uploadError;
       const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);
@@ -362,7 +363,7 @@ export default function UsersPage() {
             <p className="text-sm text-gray-400 mb-2">
               Se eliminará permanentemente a <span className="text-brand-cream font-medium">{deleteTarget.name}</span>.
             </p>
-            <p className="text-xs text-gray-500 mb-6">El usuario no podrá volver a acceder. Sus datos quedarán vinculados a "Cuenta eliminada" en chats existentes.</p>
+            <p className="text-xs text-gray-500 mb-6">El usuario no podrá volver a acceder. Sus datos quedarán vinculados a &quot;Cuenta eliminada&quot; en chats existentes.</p>
             <div className="flex gap-3">
               <button onClick={() => setDeleteTarget(null)} className="flex-1 py-3 bg-white/5 hover:bg-white/10 text-brand-cream text-sm font-medium rounded-xl">Cancelar</button>
               <button

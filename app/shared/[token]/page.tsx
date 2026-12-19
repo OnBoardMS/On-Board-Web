@@ -1,10 +1,9 @@
 // app/shared/[token]/page.tsx
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
-import { createClient } from "@/utils/supabase/client";
 import { Loader2, Download, FileText, Folder, ChevronRight, AlertTriangle } from "lucide-react";
 
 type SharedData =
@@ -15,7 +14,6 @@ type SharedData =
 export default function SharedPage() {
   const params = useParams();
   const token = String(params.token);
-  const supabase = useMemo(() => createClient(), []);
 
   const [data, setData] = useState<SharedData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,11 +21,14 @@ export default function SharedPage() {
 
   const fetchContent = async (folderId: string | null = null) => {
     setLoading(true);
-    const { data: result, error } = await supabase.rpc('get_shared_content', {
-      p_token: token, p_folder_id: folderId,
-    });
-    if (error) setData({ error: 'connection_error' });
-    else setData(result as SharedData);
+    // El servidor valida el enlace y devuelve URLs firmadas que caducan con él (el bucket es privado)
+    try {
+      const qs = folderId ? `?folder=${encodeURIComponent(folderId)}` : '';
+      const res = await fetch(`/api/shared/${encodeURIComponent(token)}${qs}`, { cache: 'no-store' });
+      setData(res.ok ? ((await res.json()) as SharedData) : { error: 'connection_error' });
+    } catch {
+      setData({ error: 'connection_error' });
+    }
     setLoading(false);
   };
 
@@ -50,11 +51,11 @@ export default function SharedPage() {
     fetchContent(target.id);
   };
 
-  const handleDownload = (file: { file_url: string; name: string }) => {
+  const handleDownload = (file: { download_url: string | null }) => {
+    if (!file.download_url) return;
+    // URL firmada con ?download=: se descarga sin salir de la página
     const link = document.createElement('a');
-    link.href = file.file_url;
-    link.download = file.name;
-    link.target = '_blank';
+    link.href = file.download_url;
     link.click();
   };
 
@@ -91,7 +92,7 @@ export default function SharedPage() {
         {data.type === 'file' ? (
           <div className="bg-[#19212f] rounded-3xl border border-white/10 p-8 text-center">
             <div className="mb-6">
-              {data.file.file_type?.includes('image') ? (
+              {data.file.file_type?.includes('image') && data.file.file_url ? (
                 <img src={data.file.file_url} alt={data.file.name} className="max-w-full max-h-[60vh] mx-auto rounded-xl" />
               ) : (
                 <FileText className="h-24 w-24 text-gray-500 mx-auto" />
@@ -163,7 +164,7 @@ export default function SharedPage() {
                     const isImage = file.file_type?.includes('image');
                     return (
                       <div key={file.id} className="bg-[#070a12] p-4 rounded-xl border border-white/5 flex items-center gap-4">
-                        {isImage ? (
+                        {isImage && file.file_url ? (
                           <img src={file.file_url} alt={file.name} className="w-16 h-16 object-cover rounded-lg shrink-0" />
                         ) : (
                           <div className="w-16 h-16 bg-white/5 rounded-lg flex items-center justify-center shrink-0">

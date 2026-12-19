@@ -2,10 +2,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "./LanguageContext";
+import { currentYearNashville } from "@/utils/formatDate";
 
 export default function Footer() {
   const { t } = useLanguage();
-  const year = new Date().getFullYear();
+  const year = currentYearNashville();
 
   const LINKS = [
     { label: t.footer.links[0], href: "#servicios" },
@@ -14,7 +15,7 @@ export default function Footer() {
     { label: t.footer.links[3], href: "/privacidad" },
   ];
 
-  // 👇 FUNCIÓN PARA FORZAR LA RECARGA Y MOSTRAR EL PRELOADER
+  // Fuerza la recarga completa para mostrar el Preloader
   const handleLogoClick = (e: React.MouseEvent) => {
     e.preventDefault();
     // Esto fuerza al navegador a recargar la página por completo, 
@@ -28,7 +29,6 @@ export default function Footer() {
         
         <div className="flex flex-col items-center gap-8 sm:flex-row sm:justify-between">
           
-          {/* 👇 Reemplazamos el <Link> por un <div> con onClick */}
           <div 
             onClick={handleLogoClick}
             className="flex items-center justify-center w-full sm:w-auto cursor-pointer hover:opacity-80 transition-opacity"

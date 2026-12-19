@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     .eq('id', userId)
     .single();
 
-  // 🔒 Un admin no puede eliminar a un developer
+  // Un admin no puede eliminar a un developer
   if (targetProfile && !canManageUser(auth.profile.role, targetProfile.role)) {
     return NextResponse.json({ error: 'No tienes permiso para eliminar a este usuario' }, { status: 403 });
   }

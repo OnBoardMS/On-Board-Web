@@ -9,7 +9,7 @@ import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
 import { ProjectChat } from "@/components/ProjectChat";
 import { ProjectResources } from "@/components/ProjectResources";
-import { formatDateMDY } from "@/utils/formatDate";
+import { formatDateMDY, toNashvilleDateKey, todayNashville } from "@/utils/formatDate";
 import { DatePickerMDY } from "@/components/DatePickerMDY";
 import { 
   ArrowLeft, Loader2, Calendar, User, Clock, CheckCircle2, 
@@ -124,11 +124,11 @@ export default function ProjectDetailPage() {
 
   if (!job) return null;
 
-  const isLate = job.due_date && new Date(job.due_date) < new Date() && job.estado !== 'Entregado';
+  const isLate = job.due_date && toNashvilleDateKey(job.due_date) < todayNashville() && job.estado !== 'Entregado';
   const encargadoColor = job.encargado?.color || '#3b82f6';
   const showColor = isAdminOrCommunity && job.encargado;
 
-  // 👇 Restricción de etapa: diseñador solo hasta "En revisión" (índice 2)
+  // Restricción de etapa: diseñador solo hasta "En revisión" (índice 2)
   const canChangeStatus = (col: string) => {
     if (isAdminOrCommunity) return true;
     if (job.assigned_to !== user?.id) return false;

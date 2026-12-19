@@ -43,6 +43,7 @@ export function NewChatModal({
   const [users, setUsers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(false);
   const [creatingFor, setCreatingFor] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
   const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
@@ -79,12 +80,13 @@ export function NewChatModal({
 
   const handlePickUser = async (otherUserId: string) => {
     setCreatingFor(otherUserId);
+    setCreateError(null);
     try {
       const convId = await startDirectChat(currentUserId, otherUserId);
       onCreated(convId);
     } catch (error) {
       console.error('Error al crear chat:', error);
-      alert('Hubo un error al crear el chat.');
+      setCreateError('Hubo un error al crear el chat. Inténtalo de nuevo.');
     } finally {
       setCreatingFor(null);
     }
@@ -121,6 +123,10 @@ export function NewChatModal({
             )}
           </div>
         </div>
+
+        {createError && (
+          <p className="mx-4 mt-3 text-sm text-red-400 bg-red-500/10 rounded-xl px-4 py-2">{createError}</p>
+        )}
 
         {/* Lista de usuarios */}
         <div className="flex-1 overflow-y-auto p-2">

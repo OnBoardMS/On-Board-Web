@@ -35,7 +35,7 @@ export function NotificationHost() {
         const msg = payload.new as { sender_id: string; content: string };
         if (msg.sender_id === userId) return;
 
-        // 👇 Buscamos los datos del remitente
+        // Buscamos los datos del remitente
         const { data: profile } = await supabase
           .from('profiles')
           .select('first_name, last_name, full_name, avatar_url')
@@ -49,9 +49,9 @@ export function NotificationHost() {
 
         const newToast = {
           id: crypto.randomUUID(),
-          title: senderName, // 👈 El título ahora es el nombre
+          title: senderName,
           body: msg.content.slice(0, 80),
-          avatar: senderAvatar, // 👈 Guardamos la foto en el Toast
+          avatar: senderAvatar,
         };
 
         setToasts((prev) => [...prev, newToast]);
@@ -76,7 +76,7 @@ export function NotificationHost() {
       {toasts.map((toast) => (
         <div key={toast.id} className="flex w-72 items-start gap-3 rounded-xl border border-white/10 bg-[#19212f] p-4 shadow-lg animate-in slide-in-from-right-4 fade-in">
           
-          {/* 👇 Foto del usuario en lugar del icono genérico */}
+          {/* Foto del usuario en lugar del icono genérico */}
           <img 
             src={toast.avatar} 
             alt={toast.title} 

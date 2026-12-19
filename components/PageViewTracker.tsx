@@ -23,7 +23,8 @@ export default function PageViewTracker() {
     sessionStorage.setItem(key, "1");
 
     supabase.from("page_views").insert({
-      pathname,
+      // Mismo límite que la BD (sql/t7_paso7_limites_logs.sql)
+      pathname: pathname.slice(0, 500),
       user_id: userIdRef.current,
     }).then(() => {});
   }, [pathname, supabase]);

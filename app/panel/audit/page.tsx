@@ -4,6 +4,8 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import { createClient } from "@/utils/supabase/client";
+import { useSession } from "@/components/SessionProvider";
+import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
 import { formatDateTimeMDY } from "@/utils/formatDate";
 import { 
   History, Loader2, User, Filter, PlusCircle, Pencil, Trash2, 
@@ -31,6 +33,9 @@ const PAGE_SIZE = 25;
 
 export default function AuditPage() {
   const supabase = useMemo(() => createClient(), []);
+  const { profile } = useSession();
+  // Solo el developer borra registros (la BD también lo exige: policy de DELETE en audit_logs)
+  const canDelete = profile?.role === 'developer';
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
@@ -43,6 +48,7 @@ export default function AuditPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const fetchLogs = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -59,8 +65,19 @@ export default function AuditPage() {
       .range(from, to);
 
     if (!error && data) {
+      // Si se borraron registros y esta página quedó vacía, ir a la última que tenga datos
+      if (data.length === 0 && page > 1 && count !== null && count > 0) {
+        setPage(Math.ceil(count / PAGE_SIZE));
+        return;
+      }
       setLogs(data as AuditLog[]);
       if (count !== null) setTotal(count);
+      // Quitar de la selección los registros que ya no están en la página
+      const visible = new Set((data as AuditLog[]).map(l => l.id));
+      setSelectedIds(prev => {
+        const next = new Set(Array.from(prev).filter(id => visible.has(id)));
+        return next.size === prev.size ? prev : next;
+      });
     }
     setLoading(false);
   }, [supabase, page, filterAction, filterEntity, searchUser]);
@@ -69,15 +86,15 @@ export default function AuditPage() {
   useEffect(() => { setPage(1); setSelectedIds(new Set()); }, [filterAction, filterEntity, searchUser]);
   useEffect(() => { setSelectedIds(new Set()); }, [page]);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`audit-rt-${Math.random().toString(36).substring(7)}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'audit_logs' }, () => {
-        if (page === 1) fetchLogs(false);
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [supabase, page, fetchLogs]);
+  // Tiempo real: los registros nuevos solo recargan la página 1 (en las demás moverían las filas
+  // mientras se leen); un borrado recarga cualquier página para que no queden filas fantasma.
+  useRealtimeRefetch(
+    'audit-rt',
+    [{ table: 'audit_logs', event: 'INSERT' }, { table: 'audit_logs', event: 'DELETE' }],
+    (change) => {
+      if (change.eventType === 'DELETE' || page === 1) fetchLogs(false);
+    }
+  );
 
   const toggleSelect = (id: string) => {
     setSelectedIds(prev => {
@@ -93,16 +110,20 @@ export default function AuditPage() {
   };
 
   const handleDeleteSelected = async () => {
-    if (selectedIds.size === 0) return;
+    if (selectedIds.size === 0 || !canDelete) return;
     setIsDeleting(true);
+    setDeleteError(null);
     const ids = Array.from(selectedIds);
-    const { error } = await supabase.from('audit_logs').delete().in('id', ids);
+    // .select() devuelve las filas borradas: si la policy no lo permite no hay error, solo 0 filas
+    const { data, error } = await supabase.from('audit_logs').delete().in('id', ids).select('id');
     setIsDeleting(false);
-    setConfirmDelete(false);
-    if (!error) {
-      setSelectedIds(new Set());
-      fetchLogs(false);
+    if (error || !data || data.length === 0) {
+      setDeleteError(error ? 'No se pudo eliminar: ' + error.message : 'No tienes permiso para eliminar estos registros.');
+      return;
     }
+    setConfirmDelete(false);
+    setSelectedIds(new Set());
+    fetchLogs(false);
   };
 
   const actionIcon = (action: string) => {
@@ -140,9 +161,9 @@ export default function AuditPage() {
           </div>
 
           <div className="flex gap-2">
-            {selectedIds.size > 0 && (
+            {canDelete && selectedIds.size > 0 && (
               <button
-                onClick={() => setConfirmDelete(true)}
+                onClick={() => { setDeleteError(null); setConfirmDelete(true); }}
                 className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
               >
                 <Trash2 className="h-4 w-4" /> Eliminar ({selectedIds.size})
@@ -205,7 +226,7 @@ export default function AuditPage() {
             <table className="w-full text-left border-collapse min-w-[900px]">
               <thead>
                 <tr className="border-b border-white/5 bg-[#0f1520]">
-                  <th className="px-4 py-3 w-10">
+                  {canDelete && <th className="px-4 py-3 w-10">
                     <input
                       type="checkbox"
                       checked={allSelected}
@@ -213,7 +234,7 @@ export default function AuditPage() {
                       className="w-4 h-4 accent-blue-600 cursor-pointer"
                       title="Seleccionar todo"
                     />
-                  </th>
+                  </th>}
                   <th className="px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Fecha</th>
                   <th className="px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Usuario</th>
                   <th className="px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Rol</th>
@@ -223,10 +244,10 @@ export default function AuditPage() {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={6} className="text-center py-20"><Loader2 className="w-8 h-8 text-blue-500 animate-spin mx-auto" /></td></tr>
+                  <tr><td colSpan={canDelete ? 6 : 5} className="text-center py-20"><Loader2 className="w-8 h-8 text-blue-500 animate-spin mx-auto" /></td></tr>
                 ) : logs.length === 0 ? (
                   <tr>
-                    <td colSpan={6}>
+                    <td colSpan={canDelete ? 6 : 5}>
                       <div className="flex flex-col items-center justify-center py-20 text-gray-500">
                         <History className="h-10 w-10 mb-3 text-gray-600" />
                         <p className="text-sm">No hay registros que coincidan.</p>
@@ -236,14 +257,14 @@ export default function AuditPage() {
                 ) : (
                   logs.map(log => (
                     <tr key={log.id} className={`border-b border-white/5 hover:bg-white/[0.03] transition-colors ${selectedIds.has(log.id) ? 'bg-blue-500/5' : ''}`}>
-                      <td className="px-4 py-3">
+                      {canDelete && <td className="px-4 py-3">
                         <input
                           type="checkbox"
                           checked={selectedIds.has(log.id)}
                           onChange={() => toggleSelect(log.id)}
                           className="w-4 h-4 accent-blue-600 cursor-pointer"
                         />
-                      </td>
+                      </td>}
                       <td className="px-4 py-3 text-xs text-gray-400 font-mono whitespace-nowrap">{formatDateTimeMDY(log.created_at)}</td>
                       <td className="px-4 py-3 text-sm text-brand-cream font-medium">{log.user_name || 'Sistema'}</td>
                       <td className="px-4 py-3">
@@ -290,7 +311,7 @@ export default function AuditPage() {
         )}
       </div>
 
-      {confirmDelete && (
+      {confirmDelete && canDelete && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-[#19212f] w-full max-w-sm rounded-3xl border border-white/10 shadow-2xl p-8 text-center animate-in zoom-in-95">
             <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -298,6 +319,7 @@ export default function AuditPage() {
             </div>
             <h3 className="text-xl font-bold text-brand-cream mb-2">¿Eliminar registros?</h3>
             <p className="text-sm text-gray-400 mb-6">Se eliminarán {selectedIds.size} registro(s) de auditoría permanentemente.</p>
+            {deleteError && <p className="text-sm text-red-400 bg-red-500/10 rounded-xl px-4 py-2 mb-4 -mt-2">{deleteError}</p>}
             <div className="flex gap-3">
               <button onClick={() => setConfirmDelete(false)} className="flex-1 py-3 bg-white/5 hover:bg-white/10 text-brand-cream text-sm font-medium rounded-xl">Cancelar</button>
               <button

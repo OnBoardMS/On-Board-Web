@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, Briefcase, FolderOpen, LogOut, ChevronDown, ChevronRight,
   Users, UsersRound, Calendar, DollarSign, ShieldAlert, Image as ImageIcon,
-  ShieldCheck, History, Terminal,
+  ShieldCheck, History, Terminal, Code2,
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { useMemo, useState, useEffect } from "react";
@@ -19,6 +19,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   const supabase = useMemo(() => createClient(), []);
   const { profile } = useSession();
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isDevOpen, setIsDevOpen] = useState(false);
 
   const role = profile?.role;
   const isDeveloper = role === 'developer';
@@ -30,6 +31,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   useEffect(() => {
     const adminRoutes = ['/panel/users', '/panel/clients', '/panel/calendar', '/panel/payments', '/panel/portfolio', '/panel/permissions', '/panel/audit'];
     if (adminRoutes.some(route => pathname.startsWith(route))) setIsAdminOpen(true);
+    if (pathname.startsWith('/panel/dev')) setIsDevOpen(true);
   }, [pathname]);
 
   const handleLogout = async () => {
@@ -110,19 +112,33 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
 
         {isDeveloper && (
           <div className="pt-5">
-            <Link
-              href="/panel/dev"
-              onClick={onClose}
-              aria-current={pathname.startsWith('/panel/dev') ? "page" : undefined}
-              className={`group flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${
-                pathname.startsWith('/panel/dev')
-                  ? "bg-panel-raised text-brand-cream ring-1 ring-panel-line2"
-                  : "text-panel-muted hover:bg-white/[0.04] hover:text-brand-cream"
-              }`}
-            >
-              <Terminal className={`h-[18px] w-[18px] shrink-0 ${pathname.startsWith('/panel/dev') ? "text-blue-400" : "text-panel-dim group-hover:text-panel-muted"}`} strokeWidth={1.8} />
-              <span>Consola Dev</span>
-            </Link>
+            <button onClick={() => setIsDevOpen(!isDevOpen)}
+              aria-expanded={isDevOpen}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${pathname.startsWith('/panel/dev') ? 'text-brand-cream' : 'text-panel-dim hover:text-panel-muted'}`}>
+              <div className="flex items-center gap-2">
+                <Code2 className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>Desarrolladores</span>
+              </div>
+              {isDevOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            </button>
+
+            <div className={`overflow-hidden -mx-1 px-1 transition-all duration-200 ease-out ${isDevOpen ? 'max-h-96 opacity-100 mt-0.5 py-0.5' : 'max-h-0 opacity-0'}`}>
+              <div className="space-y-1">
+                <Link
+                  href="/panel/dev"
+                  onClick={onClose}
+                  aria-current={pathname.startsWith('/panel/dev') ? "page" : undefined}
+                  className={`group flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${
+                    pathname.startsWith('/panel/dev')
+                      ? "bg-panel-raised text-brand-cream ring-1 ring-panel-line2"
+                      : "text-panel-muted hover:bg-white/[0.04] hover:text-brand-cream"
+                  }`}
+                >
+                  <Terminal className={`h-[18px] w-[18px] shrink-0 ${pathname.startsWith('/panel/dev') ? "text-blue-400" : "text-panel-dim group-hover:text-panel-muted"}`} strokeWidth={1.8} />
+                  <span>Consola</span>
+                </Link>
+              </div>
+            </div>
           </div>
         )}
       </nav>

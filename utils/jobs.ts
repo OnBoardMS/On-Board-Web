@@ -20,6 +20,9 @@ export type JobPayload = {
   estado: string; prioridad: string; due_date: string | null; detalle: string | null;
 };
 
+// OJO: estos valores (etapas, tipos y prioridad Normal/Alta) también están fijados en la BD con
+// restricciones CHECK (sql/t7_paso6_jobs_valores_validos.sql). Si agregas o renombras uno, actualiza también la BD.
+
 /** Etapas del tablero, en orden. */
 export const JOB_STAGES = ['Por hacer', 'En diseño', 'En revisión', 'Entregado'];
 

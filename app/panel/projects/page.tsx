@@ -1,7 +1,7 @@
 // app/panel/projects/page.tsx
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
@@ -16,6 +16,7 @@ import JobCard from "@/components/projects/JobCard";
 import JobFormModal from "@/components/projects/JobFormModal";
 import DeleteJobDialog from "@/components/projects/DeleteJobDialog";
 import { Plus, Loader2, Briefcase } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 
 // Solo presentación: color del punto de cada columna, en el orden de JOB_STAGES (del azul oscuro al crema)
 const STAGE_COLORS = ["#7d93b5", "#346595", "#5a8dbf", "#edeae1"];
@@ -27,6 +28,8 @@ export default function ProjectsPage() {
   const [loading, setLoading] = useState(true);
   const supabase = useMemo(() => createClient(), []);
   const { user, profile } = useSession();
+  const { t } = usePanelT();
+  const p = t.projects;
 
   const isAdminOrCommunity = profile?.role === 'admin' || profile?.role === 'community' || profile?.role === 'supervisor' || profile?.role === 'developer';
   const isDesigner = profile?.role === 'designer' || profile?.role === 'filmmaker';
@@ -40,9 +43,17 @@ export default function ProjectsPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [toast, setToast] = useState<{ message: string, type: "success" | "error" } | null>(null);
 
+  // Evita que la tarjeta "salte" a la columna anterior: si llega una respuesta vieja del servidor
+  // (pedida antes de que se guardara el último movimiento, o mientras se está guardando), se descarta.
+  const syncVersion = useRef<Record<string, number>>({});
+  const pendingMoves = useRef<Record<string, number>>({});
+  const bumpVersion = (id: string) => (syncVersion.current[id] = (syncVersion.current[id] ?? 0) + 1);
+
   // Trae SOLO un proyecto (con encargado, cliente, etc.) y lo inserta/actualiza/quita en la lista
   const syncJob = async (id: string) => {
+    const version = bumpVersion(id);
     const data = await getJob(supabase, id);
+    if (syncVersion.current[id] !== version || (pendingMoves.current[id] ?? 0) > 0) return;
     const visible = data && !(isDesigner && profile?.id && data.assigned_to !== profile.id);
     setJobs(prev => {
       const rest = prev.filter(j => j.id !== id);
@@ -79,9 +90,14 @@ export default function ProjectsPage() {
   }, 0);
 
   const updateJobState = async (job: Job, newState: string) => {
+    bumpVersion(job.id);
+    pendingMoves.current[job.id] = (pendingMoves.current[job.id] ?? 0) + 1;
     setJobs(prev => prev.map(j => j.id === job.id ? { ...j, estado: newState } : j));
     const { error } = await updateJob(supabase, job.id, { estado: newState });
+    pendingMoves.current[job.id] -= 1;
     if (!error) {
+      // Ya guardado: se trae la versión final una sola vez (si hubo otro movimiento encima, ese manda)
+      if (pendingMoves.current[job.id] === 0) syncJob(job.id);
       const link = `/panel/projects/${job.id}`;
       if (newState === 'En revisión' && job.estado !== 'En revisión') {
         notifyAdmins(supabase, "Proyecto en revisión", `El diseñador terminó "${job.titulo}" y requiere tu aprobación.`, link);
@@ -91,7 +107,7 @@ export default function ProjectsPage() {
         await notifyUser(supabase, job.assigned_to, "Proyecto devuelto", `El proyecto "${job.titulo}" fue devuelto a diseño. Revisa los detalles.`, link);
       }
     } else {
-      setToast({ message: "Error al mover", type: "error" });
+      setToast({ message: p.moveError, type: "error" });
       fetchData(false);
     }
   };
@@ -106,7 +122,7 @@ export default function ProjectsPage() {
       const link = `/panel/projects/${editingJob.id}`;
       const { error } = await updateJob(supabase, editingJob.id, payload);
       if (!error) {
-        setToast({ message: "Proyecto actualizado", type: "success" });
+        setToast({ message: p.updated, type: "success" });
         setIsModalOpen(false);
         syncJob(editingJob.id);
         if (assignedTo && assignedTo !== oldAssigned) {
@@ -120,17 +136,17 @@ export default function ProjectsPage() {
             await notifyUser(supabase, assignedTo, "Proyecto devuelto", `"${titulo}" requiere cambios.`, link);
           }
         }
-      } else setToast({ message: "Error: " + error.message, type: "error" });
+      } else setToast({ message: t.common.errorPrefix + error.message, type: "error" });
     } else {
       const { data, error } = await createJob(supabase, payload);
       if (!error && data) {
-        setToast({ message: "Proyecto creado", type: "success" });
+        setToast({ message: p.created, type: "success" });
         setIsModalOpen(false);
         syncJob(data.id);
         if (assignedTo) {
           await notifyUser(supabase, assignedTo, "Nuevo proyecto asignado", `Tienes un nuevo trabajo: "${titulo}".`, `/panel/projects/${data.id}`);
         }
-      } else setToast({ message: "Error: " + (error?.message || 'desconocido'), type: "error" });
+      } else setToast({ message: t.common.errorPrefix + (error?.message || t.common.unknown), type: "error" });
     }
     setIsSaving(false);
   };
@@ -142,7 +158,7 @@ export default function ProjectsPage() {
     setJobs(prev => prev.filter(j => j.id !== deleteTarget));
     setIsDeleting(false);
     setDeleteTarget(null);
-    setToast({ message: "Proyecto eliminado", type: "success" });
+    setToast({ message: p.deleted, type: "success" });
   };
 
   const openCreateModal = (status = "Por hacer") => {
@@ -163,11 +179,11 @@ export default function ProjectsPage() {
       <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1440px] mx-auto w-full overflow-x-hidden">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8">
           <p className="text-panel-muted text-[15px] max-w-prose">
-            {isDesigner ? 'Tus tareas asignadas. Actualiza tu progreso aquí.' : 'Gestiona el flujo de trabajo del equipo.'}
+            {isDesigner ? p.designerIntro : p.teamIntro}
           </p>
           {isAdminOrCommunity && (
             <button onClick={() => openCreateModal()} className="panel-btn-primary">
-              <Plus className="h-4 w-4" /> Nuevo Proyecto
+              <Plus className="h-4 w-4" /> {p.newProject}
             </button>
           )}
         </div>
@@ -179,7 +195,7 @@ export default function ProjectsPage() {
             <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-panel-raised ring-1 ring-panel-line2">
               <Briefcase className="h-6 w-6 text-blue-400" strokeWidth={1.8} />
             </div>
-            <p className="text-brand-cream text-lg font-display font-semibold">No hay proyectos</p>
+            <p className="text-brand-cream text-lg font-display font-semibold">{p.noProjects}</p>
           </div>
         ) : (
           <div className="flex gap-5 overflow-x-auto -mx-1 px-1 pt-1 pb-6 snap-x scroll-px-1">
@@ -189,7 +205,7 @@ export default function ProjectsPage() {
                 <div key={col} className="w-[300px] shrink-0 xl:w-auto xl:flex-1 xl:min-w-[256px] flex flex-col gap-4 snap-start">
                   <div className="flex items-center gap-2.5 px-1 pb-3 border-b border-panel-line2">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: STAGE_COLORS[colIndex] }} />
-                    <h3 className="font-display text-[15px] font-semibold text-brand-cream">{col}</h3>
+                    <h3 className="font-display text-[15px] font-semibold text-brand-cream">{t.jobStages[col] ?? col}</h3>
                     <span className="ml-auto min-w-[26px] text-center bg-panel-raised text-brand-cream text-xs font-semibold tabular-nums py-0.5 px-2 rounded-full ring-1 ring-panel-line">{colJobs.length}</span>
                   </div>
 
@@ -209,7 +225,7 @@ export default function ProjectsPage() {
                     ))}
                     {isAdminOrCommunity && (
                       <button onClick={() => openCreateModal(col)} className="w-full py-3 border border-dashed border-panel-line2 hover:border-blue-400/60 hover:text-brand-cream hover:bg-white/[0.02] rounded-2xl text-panel-dim text-sm font-medium flex items-center justify-center gap-2 transition-colors duration-150">
-                        <Plus className="h-4 w-4" /> Agregar aquí
+                        <Plus className="h-4 w-4" /> {p.addHere}
                       </button>
                     )}
                   </div>

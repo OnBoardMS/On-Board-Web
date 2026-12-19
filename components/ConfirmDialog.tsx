@@ -2,6 +2,7 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type Props = {
   title: string;
@@ -18,9 +19,10 @@ type Props = {
 
 /** Confirmación de una acción destructiva, con el estilo de los modales del panel (en lugar de confirm()). */
 export default function ConfirmDialog({
-  title, message, confirmLabel = "Sí, eliminar", busyLabel = "Eliminando...",
+  title, message, confirmLabel, busyLabel,
   isProcessing = false, error, onCancel, onConfirm,
 }: Props) {
+  const { t } = usePanelT();
   return (
     <div className="panel-overlay z-[110]">
       <div className="panel-modal w-full max-w-sm p-7 text-center">
@@ -29,8 +31,8 @@ export default function ConfirmDialog({
         <p className="text-sm text-panel-muted mb-6 [overflow-wrap:anywhere]">{message}</p>
         {error && <p className="text-sm text-state-danger bg-state-danger/10 rounded-xl px-4 py-2.5 mb-4 -mt-2">{error}</p>}
         <div className="flex gap-3">
-          <button onClick={onCancel} disabled={isProcessing} className="panel-btn-secondary flex-1 py-3">Cancelar</button>
-          <button onClick={onConfirm} disabled={isProcessing} className="panel-btn-danger flex-1 py-3">{isProcessing ? busyLabel : confirmLabel}</button>
+          <button onClick={onCancel} disabled={isProcessing} className="panel-btn-secondary flex-1 py-3">{t.common.cancel}</button>
+          <button onClick={onConfirm} disabled={isProcessing} className="panel-btn-danger flex-1 py-3">{isProcessing ? (busyLabel ?? t.common.deleting) : (confirmLabel ?? t.common.yesDelete)}</button>
         </div>
       </div>
     </div>

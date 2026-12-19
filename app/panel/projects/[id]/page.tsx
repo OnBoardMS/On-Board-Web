@@ -1,7 +1,7 @@
 // app/panel/projects/[id]/page.tsx
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
@@ -12,6 +12,7 @@ import { ProjectResources } from "@/components/ProjectResources";
 import { formatDateMDY, toNashvilleDateKey, todayNashville } from "@/utils/formatDate";
 import { DatePickerMDY } from "@/components/DatePickerMDY";
 import { JOB_STAGES } from "@/utils/jobs";
+import { usePanelT } from "@/hooks/usePanelT";
 import { 
   ArrowLeft, Loader2, Calendar, User, Clock, CheckCircle2, 
   ChevronRight, Edit3, Shield, Save, X 
@@ -25,6 +26,8 @@ export default function ProjectDetailPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const { user, profile } = useSession();
+  const { t } = usePanelT();
+  const p = t.projects;
   
   const isAdminOrCommunity = profile?.role === 'admin' || profile?.role === 'supervisor' || profile?.role === 'developer' || profile?.role === 'community';
   const isDesigner = profile?.role === 'designer' || profile?.role === 'filmmaker';
@@ -43,6 +46,10 @@ export default function ProjectDetailPage() {
   const [profiles, setProfiles] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
 
+  // Cambios de etapa en curso: mientras se guardan, no se aplica lo que llega por tiempo real
+  // (evita que la etapa "salte" a la anterior y vuelva).
+  const pendingStatus = useRef(0);
+
   const fetchJob = async () => {
     const { data, error } = await supabase
       .from("jobs")
@@ -56,7 +63,7 @@ export default function ProjectDetailPage() {
       .single();
 
     if (error) {
-      setToast({ message: "No se pudo cargar el proyecto", type: "error" });
+      setToast({ message: p.loadError, type: "error" });
       router.push("/panel/projects");
     } else {
       setJob(data);
@@ -82,7 +89,7 @@ export default function ProjectDetailPage() {
 
     const channel = supabase
       .channel(`job-detail-${id}-${Math.random().toString(36).substring(7)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jobs', filter: `id=eq.${id}` }, () => fetchJob())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'jobs', filter: `id=eq.${id}` }, () => { if (pendingStatus.current === 0) fetchJob(); })
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
@@ -91,13 +98,15 @@ export default function ProjectDetailPage() {
   const changeStatus = async (newStatus: string) => {
     if (!job) return;
     setIsUpdating(true);
+    pendingStatus.current += 1;
     setJob({ ...job, estado: newStatus });
     const { error } = await supabase.from("jobs").update({ estado: newStatus }).eq("id", id);
+    pendingStatus.current -= 1;
     if (error) {
-      setToast({ message: "Error al cambiar estado", type: "error" });
+      setToast({ message: p.statusError, type: "error" });
       setJob({ ...job });
     } else {
-      setToast({ message: "Estado actualizado", type: "success" });
+      setToast({ message: p.statusUpdated, type: "success" });
     }
     setIsUpdating(false);
   };
@@ -111,9 +120,9 @@ export default function ProjectDetailPage() {
       due_date: dueDate || null,
       detalle: detalle || null,
     }).eq("id", id);
-    if (error) setToast({ message: "Error: " + error.message, type: 'error' });
+    if (error) setToast({ message: t.common.errorPrefix + error.message, type: 'error' });
     else {
-      setToast({ message: "Proyecto actualizado", type: 'success' });
+      setToast({ message: p.updated, type: 'success' });
       setEditing(false);
       fetchJob();
     }
@@ -153,7 +162,7 @@ export default function ProjectDetailPage() {
           onClick={() => router.push("/panel/projects")}
           className="inline-flex items-center gap-2 text-sm font-medium text-panel-muted hover:text-brand-cream transition-colors mb-6 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70"
         >
-          <ArrowLeft className="h-4 w-4" /> Volver al tablero
+          <ArrowLeft className="h-4 w-4" /> {p.backToBoard}
         </button>
 
         <div 
@@ -166,11 +175,11 @@ export default function ProjectDetailPage() {
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-3 flex-wrap">
                   <span className="bg-blue-400/[0.12] text-blue-400 text-xs font-semibold px-3 py-1 rounded-full ring-1 ring-blue-400/25">
-                    {job.tipo}
+                    {t.jobTypes[job.tipo] ?? job.tipo}
                   </span>
                   {job.prioridad === 'Alta' && (
                     <span className="bg-state-warn/15 text-state-warn text-xs font-semibold px-3 py-1 rounded-full">
-                      Prioridad Alta
+                      {p.highPriority}
                     </span>
                   )}
                 </div>
@@ -181,7 +190,7 @@ export default function ProjectDetailPage() {
                   onClick={() => setEditing(true)}
                   className="panel-btn-secondary shrink-0"
                 >
-                  <Edit3 className="h-4 w-4" /> Editar
+                  <Edit3 className="h-4 w-4" /> {p.edit}
                 </button>
               )}
             </div>
@@ -191,25 +200,25 @@ export default function ProjectDetailPage() {
             
             <div className="space-y-6">
               <div>
-                <h3 className="text-[13px] font-semibold text-panel-muted mb-2.5">Descripción</h3>
+                <h3 className="text-[13px] font-semibold text-panel-muted mb-2.5">{p.description}</h3>
                 {editing ? (
                   <textarea rows={4} value={detalle} onChange={e => setDetalle(e.target.value)} className="panel-input p-4 resize-none" />
                 ) : (
                   <div className="bg-panel-bg/70 rounded-2xl p-5 ring-1 ring-panel-line">
-                    <p className="text-[14.5px] leading-relaxed text-brand-cream/85 whitespace-pre-wrap">{job.detalle || "Sin descripción."}</p>
+                    <p className="text-[14.5px] leading-relaxed text-brand-cream/85 whitespace-pre-wrap">{job.detalle || p.noDescription}</p>
                   </div>
                 )}
               </div>
 
               <div>
-                <h3 className="text-[13px] font-semibold text-panel-muted mb-2.5">Cliente</h3>
+                <h3 className="text-[13px] font-semibold text-panel-muted mb-2.5">{p.client}</h3>
                 <div className="flex items-center gap-3 bg-panel-raised/70 p-4 rounded-2xl ring-1 ring-panel-line">
                   <div className="h-10 w-10 bg-blue-400/15 text-blue-400 rounded-full flex items-center justify-center font-display font-bold">
                     {job.client?.nombre?.charAt(0) || 'C'}
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-brand-cream">{job.client?.nombre || "Sin cliente"}</p>
-                    <p className="text-xs text-panel-muted mt-0.5">{job.client?.contacto || job.client?.telefono || "Sin contacto"}</p>
+                    <p className="text-sm font-semibold text-brand-cream">{job.client?.nombre || t.common.noClient}</p>
+                    <p className="text-xs text-panel-muted mt-0.5">{job.client?.contacto || job.client?.telefono || p.noContact}</p>
                   </div>
                 </div>
               </div>
@@ -217,7 +226,7 @@ export default function ProjectDetailPage() {
 
             <div className="space-y-6">
               <div>
-                <h3 className="text-[13px] font-semibold text-panel-muted mb-2.5">Responsable</h3>
+                <h3 className="text-[13px] font-semibold text-panel-muted mb-2.5">{p.responsible}</h3>
                 <div className="flex items-center gap-3 bg-panel-raised/70 p-4 rounded-2xl ring-1 ring-panel-line">
                   {job.assigned ? (
                     <>
@@ -230,14 +239,14 @@ export default function ProjectDetailPage() {
                       </div>
                     </>
                   ) : (
-                    <p className="text-sm text-panel-dim">Aún no tiene diseñador asignado.</p>
+                    <p className="text-sm text-panel-dim">{p.noDesigner}</p>
                   )}
                 </div>
               </div>
 
               <div>
                 <h3 className="text-[13px] font-semibold text-panel-muted mb-2.5 flex items-center gap-1.5">
-                  <Shield className="h-3.5 w-3.5" /> Encargado
+                  <Shield className="h-3.5 w-3.5" /> {p.supervisor}
                 </h3>
                 {editing ? (
                   <select 
@@ -245,7 +254,7 @@ export default function ProjectDetailPage() {
                     onChange={e => setEncargadoId(e.target.value)}
                     className="panel-input"
                   >
-                    <option value="">Sin encargado</option>
+                    <option value="">{p.noSupervisorOption}</option>
                     {profiles.map(p => (
                       <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>
                     ))}
@@ -263,23 +272,23 @@ export default function ProjectDetailPage() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-brand-cream">{job.encargado.first_name} {job.encargado.last_name}</p>
-                      <p className="text-xs text-panel-muted mt-0.5">Supervisa este proyecto</p>
+                      <p className="text-xs text-panel-muted mt-0.5">{p.supervises}</p>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-sm text-panel-dim">Sin encargado asignado.</p>
+                  <p className="text-sm text-panel-dim">{p.noSupervisor}</p>
                 )}
               </div>
 
               <div>
-                <h3 className="text-[13px] font-semibold text-panel-muted mb-2.5">Entrega</h3>
+                <h3 className="text-[13px] font-semibold text-panel-muted mb-2.5">{p.delivery}</h3>
                 {editing ? (
                   <DatePickerMDY value={dueDate} onChange={setDueDate} />
                 ) : (
                   <div className={`flex items-center gap-2 p-4 rounded-2xl ring-1 ${isLate ? 'bg-state-danger/10 ring-state-danger/25 text-state-danger' : 'bg-panel-raised/70 ring-panel-line text-brand-cream'}`}>
                     <Calendar className="h-4 w-4" />
                     <span className="text-sm font-semibold tabular-nums">
-                      {job.due_date ? formatDateMDY(job.due_date) : "Sin fecha"}
+                      {job.due_date ? formatDateMDY(job.due_date) : t.common.noDate}
                     </span>
                   </div>
                 )}
@@ -293,7 +302,7 @@ export default function ProjectDetailPage() {
                 onClick={() => { setEditing(false); fetchJob(); }}
                 className="panel-btn-secondary"
               >
-                Cancelar
+                {t.common.cancel}
               </button>
               <button 
                 onClick={handleSave}
@@ -301,13 +310,13 @@ export default function ProjectDetailPage() {
                 className="panel-btn-primary"
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                {saving ? "Guardando..." : "Guardar cambios"}
+                {saving ? t.common.saving : p.saveChangesLower}
               </button>
             </div>
           )}
 
           <div className="p-6 sm:p-8 bg-panel-bg/40 border-t border-panel-line">
-            <h3 className="font-display text-[15px] font-semibold text-brand-cream mb-4">Etapa actual del proyecto</h3>
+            <h3 className="font-display text-[15px] font-semibold text-brand-cream mb-4">{p.currentStage}</h3>
             <div className="flex flex-wrap items-center gap-2 md:gap-4">
               {COLUMNS.map((col, idx) => {
                 const isActive = job.estado === col;
@@ -328,7 +337,7 @@ export default function ProjectDetailPage() {
                       } ${!canChange && 'cursor-not-allowed opacity-50'}`}
                     >
                       {isPast ? <CheckCircle2 className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
-                      {col}
+                      {t.jobStages[col] ?? col}
                     </button>
                     {idx < COLUMNS.length - 1 && (
                       <ChevronRight className="h-4 w-4 text-panel-dim mx-1 md:mx-2" />

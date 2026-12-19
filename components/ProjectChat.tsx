@@ -5,6 +5,7 @@ import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { Send, Loader2, MessageSquare } from "lucide-react";
 import { formatTimeNashville } from "@/utils/formatDate";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type Message = {
   id: string;
@@ -17,6 +18,7 @@ type Message = {
 
 export function ProjectChat({ projectId, currentUserId }: { projectId: string; currentUserId: string }) {
   const supabase = useMemo(() => createClient(), []);
+  const { t } = usePanelT();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
@@ -83,20 +85,20 @@ export function ProjectChat({ projectId, currentUserId }: { projectId: string; c
     <div className="flex flex-col h-96 bg-panel-bg/60 rounded-2xl ring-1 ring-panel-line2 overflow-hidden">
       <div className="px-5 py-3.5 border-b border-panel-line flex items-center gap-2.5 bg-panel-raised/50">
         <MessageSquare className="h-4 w-4 text-blue-400" />
-        <h4 className="font-display text-[15px] font-semibold text-brand-cream">Chat del proyecto</h4>
+        <h4 className="font-display text-[15px] font-semibold text-brand-cream">{t.chat.title}</h4>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {loading ? (
           <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 text-blue-400 animate-spin" /></div>
         ) : messages.length === 0 ? (
-          <p className="text-center text-sm text-panel-dim py-10">No hay mensajes aún. Inicia la conversación.</p>
+          <p className="text-center text-sm text-panel-dim py-10">{t.chat.empty}</p>
         ) : (
           messages.map(msg => {
             const isMine = msg.sender_id === currentUserId;
             const senderName = msg.sender
               ? `${msg.sender.first_name} ${msg.sender.last_name || ''}`.trim()
-              : 'Usuario';
+              : t.chat.user;
             const senderColor = msg.sender?.color || '#3b82f6';
             return (
               <div key={msg.id} className={`flex gap-2 ${isMine ? 'justify-end' : 'justify-start'}`}>
@@ -144,13 +146,13 @@ export function ProjectChat({ projectId, currentUserId }: { projectId: string; c
             }
           }}
           rows={1}
-          placeholder="Escribe un mensaje..."
+          placeholder={t.chat.placeholder}
           className="panel-input flex-1 resize-none py-2.5"
         />
         <button
           onClick={handleSend}
           disabled={!text.trim() || sending}
-          aria-label="Enviar" className="panel-btn-primary px-3.5"
+          aria-label={t.chat.send} className="panel-btn-primary px-3.5"
         >
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </button>

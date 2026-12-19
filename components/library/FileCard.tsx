@@ -7,6 +7,8 @@ import type { LibraryFile } from "@/utils/library";
 
 type Props = {
   file: LibraryFile;
+  /** URL firmada de la miniatura (o del original, para quien gestiona la biblioteca). */
+  previewUrl?: string;
   canManage: boolean;
   onDragStart: (e: React.DragEvent) => void;
   onView: () => void;
@@ -16,7 +18,7 @@ type Props = {
 };
 
 /** Tarjeta de archivo: vista previa, datos y acciones (compartir, descargar, eliminar). */
-export default function FileCard({ file, canManage, onDragStart, onView, onShare, onDownload, onDelete }: Props) {
+export default function FileCard({ file, previewUrl, canManage, onDragStart, onView, onShare, onDownload, onDelete }: Props) {
   const isImage = file.file_type?.includes('image');
 
   return (
@@ -26,8 +28,11 @@ export default function FileCard({ file, canManage, onDragStart, onView, onShare
       className="bg-[#19212f] rounded-2xl border border-white/5 shadow-lg overflow-hidden flex flex-col group hover:border-blue-500/50 transition-all cursor-pointer"
     >
       <div className="relative aspect-video bg-[#0f1520] flex items-center justify-center overflow-hidden" onClick={() => canManage && onView()}>
-        {isImage ? (
-          <img src={file.file_url} alt={file.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none" />
+        {isImage && previewUrl ? (
+          <img src={previewUrl} alt={file.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none" />
+        ) : isImage ? (
+          // Aún sin miniatura (o formato que el navegador no puede reducir)
+          <ImageIcon className="h-12 w-12 text-gray-600 pointer-events-none" />
         ) : (
           <FileText className="h-12 w-12 text-gray-600 pointer-events-none" />
         )}

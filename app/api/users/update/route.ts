@@ -32,14 +32,14 @@ export async function POST(request: Request) {
 
   const actorRole = auth.profile.role;
 
-  // 🔒 No puedes tocar a alguien por encima de tu nivel (ej. supervisor editando a un admin)
+  // No puedes tocar a alguien por encima de tu nivel (ej. supervisor editando a un admin)
   if (userId !== auth.user.id && !canManageUser(actorRole, target.role)) {
     return NextResponse.json({ error: 'No tienes permiso para modificar a este usuario' }, { status: 403 });
   }
 
   const newRole = cleanStr(body.role, 30) ?? target.role;
   if (newRole !== target.role) {
-    // 🔒 Nadie se cambia su propio rol, y solo se asignan roles permitidos
+    // Nadie se cambia su propio rol, y solo se asignan roles permitidos
     if (userId === auth.user.id) {
       return NextResponse.json({ error: 'No puedes cambiar tu propio rol' }, { status: 403 });
     }

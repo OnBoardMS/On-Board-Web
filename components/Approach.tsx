@@ -14,7 +14,6 @@ export default function Approach() {
               <span className="h-px w-8 bg-blue-500/60" />
               {t.approach.label}
             </span>
-            {/* SOLO CAMBIADO text-white AQUÍ 👇 */}
             <h2 className="mt-5 text-balance font-display text-[clamp(1.9rem,5vw,3.4rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-brand-cream">
               {t.approach.title}
             </h2>
@@ -30,7 +29,6 @@ export default function Approach() {
                     0{i + 1}
                   </span>
                 </div>
-                {/* SOLO CAMBIADO text-white AQUÍ 👇 */}
                 <h3 className="font-display text-[1.25rem] font-medium tracking-tight text-brand-cream transition-transform duration-500 group-hover:translate-x-1 sm:text-[1.5rem] md:col-span-4">
                   {step.title}
                 </h3>

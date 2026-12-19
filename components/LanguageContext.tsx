@@ -17,7 +17,7 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  // 👇 Inicialización síncrona: leemos localStorage en el primer render
+  // Inicialización síncrona: leemos localStorage en el primer render
   const [language, setLanguage] = useState<Language>(() => {
     if (typeof window === "undefined") return "es";
     const saved = localStorage.getItem("onboard-lang") as Language;

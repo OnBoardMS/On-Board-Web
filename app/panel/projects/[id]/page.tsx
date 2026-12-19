@@ -128,7 +128,7 @@ export default function ProjectDetailPage() {
   const encargadoColor = job.encargado?.color || '#3b82f6';
   const showColor = isAdminOrCommunity && job.encargado;
 
-  // 👇 Restricción de etapa: diseñador solo hasta "En revisión" (índice 2)
+  // Restricción de etapa: diseñador solo hasta "En revisión" (índice 2)
   const canChangeStatus = (col: string) => {
     if (isAdminOrCommunity) return true;
     if (job.assigned_to !== user?.id) return false;

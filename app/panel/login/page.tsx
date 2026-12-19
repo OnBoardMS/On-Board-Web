@@ -29,7 +29,7 @@ export default function LoginPage() {
     setError("Credenciales incorrectas. Por favor, verifica tu email y contraseña.");
     setLoading(false);
     } else {
-      // 👇 Registrar el login en auditoría
+      // Registrar el login en auditoría
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         const { data: prof } = await supabase
@@ -121,7 +121,7 @@ export default function LoginPage() {
         </form>
         
         <div className="text-center mt-8">
-          {/* 👇 CAMBIO AQUÍ: Botón con recarga completa para mostrar el Preloader 👇 */}
+          {/* Botón con recarga completa para mostrar el Preloader */}
           <button 
             onClick={() => window.location.href = "/"} 
             className="text-xs text-gray-500 hover:text-brand-cream transition-colors"

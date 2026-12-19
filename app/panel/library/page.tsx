@@ -541,7 +541,7 @@ export default function LibraryPage() {
               <div>
                 <label className="block text-sm text-gray-400 mb-1">Nombre de la carpeta</label>
                 <input required type="text" value={folderName} onChange={e => setFolderName(e.target.value)} placeholder="Ej: Manuales de Marca" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
-                {currentFolder && <p className="text-xs text-gray-500 mt-1">Se creará dentro de "{currentFolder.name}"</p>}
+                {currentFolder && <p className="text-xs text-gray-500 mt-1">Se creará dentro de &quot;{currentFolder.name}&quot;</p>}
               </div>
               <button disabled={uploading} type="submit" className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-colors disabled:opacity-50">
                 {uploading ? "Creando..." : "Crear Carpeta"}

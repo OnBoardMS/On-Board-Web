@@ -5,7 +5,7 @@ import path from "path";
 import { requireRole } from "@/utils/supabase/api-auth";
 
 export async function GET() {
-  // 🔒 Solo desarrolladores (antes era público)
+  // Solo desarrolladores (antes era público)
   const auth = await requireRole(["developer"]);
   if (!auth.ok) return auth.response;
 

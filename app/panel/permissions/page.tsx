@@ -40,7 +40,7 @@ export default function PermissionsPage() {
   const fetchRequests = async (showLoading = true) => {
     if (showLoading) setLoading(true);
 
-    // 👇 FK EXPLÍCITO para desambiguar: user_id (no resolved_by)
+    // FK explícito para desambiguar: user_id (no resolved_by)
     const { data, error } = await supabase
       .from('download_requests')
       .select(`
@@ -52,7 +52,7 @@ export default function PermissionsPage() {
       .limit(100);
 
     if (error) {
-      console.error('❌ Error cargando solicitudes:', error);
+      console.error('Error cargando solicitudes:', error);
       setToast({ message: 'Error al cargar: ' + error.message, type: 'error' });
     }
 

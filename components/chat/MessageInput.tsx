@@ -10,7 +10,7 @@ export function MessageInput({
   isBlocked,
   otherIsBlocked,
   onMessageSent,
-  onMessageFailed, // 👈 Recibimos la función para borrar el mensaje
+  onMessageFailed,
   onFocus 
 }: { 
   conversationId: string; 
@@ -18,7 +18,7 @@ export function MessageInput({
   isBlocked: boolean;
   otherIsBlocked: boolean;
   onMessageSent?: (msg: Message) => void;
-  onMessageFailed?: (id: string) => void; // 👈 Tipado
+  onMessageFailed?: (id: string) => void;
   onFocus?: () => void; 
 }) {
   const [text, setText] = useState('');
@@ -56,7 +56,7 @@ export function MessageInput({
     } catch (error: any) {
       console.error('Error enviando mensaje:', error);
       
-      // 👇 Si la base de datos rechaza el mensaje (porque nos bloquearon)
+      // Si la base de datos rechaza el mensaje (porque nos bloquearon)
       if (onMessageFailed) onMessageFailed(tempId);
 
       if (error.code === '42501' || error.message?.includes('policy')) {
@@ -94,7 +94,7 @@ export function MessageInput({
 
   return (
     <div className="flex flex-col border-t border-white/5 bg-[#19212f]">
-      {/* 👇 AVISO ARRIBA DEL INPUT */}
+      {/* Aviso arriba del input */}
       {sendError && (
         <div className="bg-red-500/10 text-red-400 text-xs py-2 px-4 text-center border-b border-red-500/20">
           {sendError}

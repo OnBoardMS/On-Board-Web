@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (!EMAIL_RE.test(email)) return NextResponse.json({ error: 'Correo inválido' }, { status: 400 });
   if (password.length < 6) return NextResponse.json({ error: 'La contraseña debe tener al menos 6 caracteres' }, { status: 400 });
 
-  // 🔒 Un usuario solo puede asignar roles que su propio rol le permite
+  // Un usuario solo puede asignar roles que su propio rol le permite
   if (!canAssignRole(auth.profile.role, role)) {
     return NextResponse.json({ error: 'No tienes permiso para asignar ese rol' }, { status: 403 });
   }

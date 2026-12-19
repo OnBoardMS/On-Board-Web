@@ -18,7 +18,6 @@ export function ChatWindow({
   currentUserId: string;
   onBack: () => void;
 }) {
-  // 👇 Extraemos removeOptimisticMessage
   const { messages, loading, addOptimisticMessage, removeOptimisticMessage, refetch } = useMessages(conversation.conversation_id, currentUserId);
   const { refresh, onlineUsers, clearUnread, setActiveId } = useChat();
   
@@ -115,9 +114,9 @@ export function ChatWindow({
         conversationId={conversation.conversation_id}
         currentUserId={currentUserId}
         isBlocked={conversation.is_blocked}
-        otherIsBlocked={conversation.other_is_blocked} // 👈 Pasamos si él me bloqueó
+        otherIsBlocked={conversation.other_is_blocked}
         onMessageSent={addOptimisticMessage} 
-        onMessageFailed={removeOptimisticMessage} // 👈 Pasamos la función de borrar
+        onMessageFailed={removeOptimisticMessage}
         onFocus={handleInputFocus} 
       />
 

@@ -52,7 +52,7 @@ export function useMessages(conversationId: string | null, currentUserId: string
     setMessages((prev) => [...prev, newMsg]);
   }, []);
 
-  // 👇 NUEVA FUNCIÓN: Quita el mensaje de la pantalla si falla el envío
+  // Quita el mensaje de la pantalla si falla el envío
   const removeOptimisticMessage = useCallback((id: string) => {
     setMessages((prev) => prev.filter(m => m.id !== id));
   }, []);

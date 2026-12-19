@@ -40,7 +40,6 @@ export default function Services() {
             <span className="text-[0.7rem] font-medium uppercase tracking-[0.2em] text-blue-500 mb-3">
               {t.services.title1}
             </span>
-            {/* SOLO CAMBIADO AQUÍ 👇 */}
             <h2 className="font-display text-4xl md:text-5xl font-semibold text-brand-cream tracking-tight">
               {t.services.title2}
             </h2>
@@ -75,7 +74,6 @@ export default function Services() {
                       <div className="absolute bottom-0 left-8 right-8 block lg:hidden h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent shadow-[0_0_10px_rgba(59,130,246,0.5)]" />
                     )}
 
-                    {/* ICONO: SOLO CAMBIADO text-white AQUÍ 👇 */}
                     <div 
                       className={`mb-8 flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-500 ${
                         isActive 
@@ -86,7 +84,6 @@ export default function Services() {
                       <Icon className="h-6 w-6" strokeWidth={1.5} />
                     </div>
 
-                    {/* TÍTULO: SOLO CAMBIADO text-white y #edeae1 AQUÍ 👇 */}
                     <h3 className={`text-xl font-semibold mb-3 transition-colors duration-500 ${isActive ? "text-brand-cream" : "text-brand-cream"}`}>
                       {service.title}
                     </h3>
@@ -98,7 +95,6 @@ export default function Services() {
                     <ul className="mt-auto space-y-3">
                       {service.items.map((item: string, i: number) => (
                         <li key={i} className="flex items-start gap-3 text-[0.9rem] text-gray-300">
-                          {/* SOLO CAMBIADO text-white AQUÍ 👇 */}
                           <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full mt-0.5 transition-colors duration-500 ${isActive ? "bg-blue-500 text-brand-cream" : "bg-blue-500/10 text-blue-500"}`}>
                             <Check className="h-3 w-3" strokeWidth={3} />
                           </span>

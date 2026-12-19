@@ -26,7 +26,7 @@ export default function DeleteClientDialog({ clientName, mode, paymentsCount, is
       <div className="panel-modal w-full max-w-sm p-7 text-center">
         {isPause ? (
           <>
-            <div className="w-14 h-14 bg-state-warn/12 rounded-2xl ring-1 ring-state-warn/25 flex items-center justify-center mx-auto mb-4"><PauseCircle className="h-6 w-6 text-state-warn" /></div>
+            <div className="w-14 h-14 bg-state-warn/[0.12] rounded-2xl ring-1 ring-state-warn/25 flex items-center justify-center mx-auto mb-4"><PauseCircle className="h-6 w-6 text-state-warn" /></div>
             <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream mb-2">No se puede eliminar</h3>
             <p className="text-sm text-panel-muted mb-6">
               <span className="text-brand-cream">{clientName}</span> tiene {pagos}. Cámbialo a Pausado para conservar su historial; ya no se le generarán cuotas mensuales.
@@ -34,7 +34,7 @@ export default function DeleteClientDialog({ clientName, mode, paymentsCount, is
           </>
         ) : (
           <>
-            <div className="w-14 h-14 bg-state-danger/12 rounded-2xl ring-1 ring-state-danger/25 flex items-center justify-center mx-auto mb-4"><AlertTriangle className="h-6 w-6 text-state-danger" /></div>
+            <div className="w-14 h-14 bg-state-danger/[0.12] rounded-2xl ring-1 ring-state-danger/25 flex items-center justify-center mx-auto mb-4"><AlertTriangle className="h-6 w-6 text-state-danger" /></div>
             <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream mb-2">¿Eliminar cliente?</h3>
             <p className="text-sm text-panel-muted mb-6">
               Se borrará <span className="text-brand-cream">{clientName}</span> junto con sus trabajos y visitas. Esta acción no se puede deshacer.

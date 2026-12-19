@@ -193,8 +193,8 @@ export default function ClientsPage() {
                       <p className="text-[12.5px] text-panel-dim">{client.tipo}</p>
                     </div>
                     <span className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                            isActive ? 'bg-state-ok/12 text-state-ok' :
-                            isPaused ? 'bg-state-warn/12 text-state-warn' :
+                            isActive ? 'bg-state-ok/[0.12] text-state-ok' :
+                            isPaused ? 'bg-state-warn/[0.12] text-state-warn' :
                             'bg-white/[0.06] text-panel-muted'
                           }`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{client.estado}</span>
                   </div>
@@ -272,8 +272,8 @@ export default function ClientsPage() {
                         </td>
                         <td className="px-6 py-4">
                           <span className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                            isActive ? 'bg-state-ok/12 text-state-ok' :
-                            isPaused ? 'bg-state-warn/12 text-state-warn' :
+                            isActive ? 'bg-state-ok/[0.12] text-state-ok' :
+                            isPaused ? 'bg-state-warn/[0.12] text-state-warn' :
                             'bg-white/[0.06] text-panel-muted'
                           }`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{client.estado}</span>
                         </td>

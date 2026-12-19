@@ -160,7 +160,7 @@ export function ShareLinkModal({
                   </button>
                   <button
                     onClick={() => deleteLink(link.id)}
-                    aria-label="Eliminar enlace" className="p-2 bg-state-danger/12 hover:bg-state-danger/20 text-state-danger rounded-lg transition-colors"
+                    aria-label="Eliminar enlace" className="p-2 bg-state-danger/[0.12] hover:bg-state-danger/20 text-state-danger rounded-lg transition-colors"
                     title="Eliminar enlace"
                   >
                     <Trash2 className="h-4 w-4" />

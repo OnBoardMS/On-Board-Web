@@ -9,7 +9,7 @@ export default function DeleteJobDialog({ isDeleting, onCancel, onConfirm }: Pro
   return (
     <div className="panel-overlay z-[60]">
       <div className="panel-modal w-full max-w-sm p-7 text-center">
-        <div className="w-14 h-14 bg-state-danger/12 rounded-2xl ring-1 ring-state-danger/25 flex items-center justify-center mx-auto mb-4"><AlertTriangle className="h-6 w-6 text-state-danger" /></div>
+        <div className="w-14 h-14 bg-state-danger/[0.12] rounded-2xl ring-1 ring-state-danger/25 flex items-center justify-center mx-auto mb-4"><AlertTriangle className="h-6 w-6 text-state-danger" /></div>
         <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream mb-2">¿Eliminar proyecto?</h3>
         <p className="text-sm text-panel-muted mb-6">Esta acción no se puede deshacer. También se borrarán los recursos y el chat del proyecto.</p>
         <div className="flex gap-3">

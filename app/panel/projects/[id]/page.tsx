@@ -165,7 +165,7 @@ export default function ProjectDetailPage() {
             <div className="flex justify-between items-start gap-4">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-3 flex-wrap">
-                  <span className="bg-blue-400/12 text-blue-400 text-xs font-semibold px-3 py-1 rounded-full ring-1 ring-blue-400/25">
+                  <span className="bg-blue-400/[0.12] text-blue-400 text-xs font-semibold px-3 py-1 rounded-full ring-1 ring-blue-400/25">
                     {job.tipo}
                   </span>
                   {job.prioridad === 'Alta' && (
@@ -323,7 +323,7 @@ export default function ProjectDetailPage() {
                         isActive 
                           ? 'bg-blue-500 text-white shadow-cta' 
                           : isPast
-                            ? 'bg-blue-400/12 text-blue-400 ring-1 ring-blue-400/25'
+                            ? 'bg-blue-400/[0.12] text-blue-400 ring-1 ring-blue-400/25'
                             : 'bg-white/[0.04] text-panel-muted ring-1 ring-panel-line hover:bg-white/[0.08] hover:text-brand-cream'
                       } ${!canChange && 'cursor-not-allowed opacity-50'}`}
                     >

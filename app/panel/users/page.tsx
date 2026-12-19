@@ -195,7 +195,7 @@ export default function UsersPage() {
                               {user.avatar_url ? (
                                 <img src={user.avatar_url} alt="Avatar" className="h-11 w-11 rounded-full object-cover ring-1 ring-panel-line2" />
                               ) : (
-                                <div className="h-11 w-11 rounded-full bg-blue-500/12 flex items-center justify-center text-blue-400 font-display font-bold text-base ring-1 ring-blue-400/20">
+                                <div className="h-11 w-11 rounded-full bg-blue-500/[0.12] flex items-center justify-center text-blue-400 font-display font-bold text-base ring-1 ring-blue-400/20">
                                   {user.first_name?.[0] || <User className="h-5 w-5" />}
                                 </div>
                               )}
@@ -256,7 +256,7 @@ export default function UsersPage() {
                               {user.avatar_url ? (
                                 <img src={user.avatar_url} alt="Avatar" className="h-10 w-10 rounded-full object-cover ring-1 ring-panel-line2" />
                               ) : (
-                                <div className="h-10 w-10 rounded-full bg-blue-500/12 flex items-center justify-center text-blue-400 font-display font-bold text-base ring-1 ring-blue-400/20">
+                                <div className="h-10 w-10 rounded-full bg-blue-500/[0.12] flex items-center justify-center text-blue-400 font-display font-bold text-base ring-1 ring-blue-400/20">
                                   {user.first_name?.[0] || <User className="h-5 w-5" />}
                                 </div>
                               )}
@@ -404,7 +404,7 @@ export default function UsersPage() {
       {deleteTarget && (
         <div className="panel-overlay z-[70]">
           <div className="panel-modal w-full max-w-md p-7 text-center">
-            <div className="w-14 h-14 bg-state-danger/12 rounded-2xl ring-1 ring-state-danger/25 flex items-center justify-center mx-auto mb-4">
+            <div className="w-14 h-14 bg-state-danger/[0.12] rounded-2xl ring-1 ring-state-danger/25 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="h-6 w-6 text-state-danger" />
             </div>
             <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream mb-2">¿Eliminar usuario?</h3>

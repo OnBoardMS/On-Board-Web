@@ -18,7 +18,7 @@ type Props = {
 function StatusBadge({ payment, isLate }: { payment: Payment; isLate: boolean }) {
   if (payment.estado === 'Pagado') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-ok/12 text-state-ok">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-ok/[0.12] text-state-ok">
         <CheckCircle2 className="h-3 w-3" /> Pagado
         {payment.metodo && <span className="font-medium text-state-ok/75">· {payment.metodo}</span>}
       </span>
@@ -26,13 +26,13 @@ function StatusBadge({ payment, isLate }: { payment: Payment; isLate: boolean })
   }
   if (isLate) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-danger/12 text-state-danger">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-danger/[0.12] text-state-danger">
         <AlertTriangle className="h-3 w-3" /> Vencido
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-warn/12 text-state-warn">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-warn/[0.12] text-state-warn">
       <Clock className="h-3 w-3" /> Pendiente
     </span>
   );
@@ -66,7 +66,7 @@ export default function PaymentsTable({ payments, loading, todayStr, isAdminOrSu
               </div>
               <div className="mt-3 pt-3 border-t border-panel-line flex items-center justify-end gap-2">
                 {payment.estado !== 'Pagado' && isAdminOrSupervisor && (
-                  <button onClick={() => onMarkPaid(payment)} className="panel-btn mr-auto py-2 px-3 text-[13px] bg-state-ok/12 text-state-ok hover:bg-state-ok/20">
+                  <button onClick={() => onMarkPaid(payment)} className="panel-btn mr-auto py-2 px-3 text-[13px] bg-state-ok/[0.12] text-state-ok hover:bg-state-ok/20">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Marcar Pagado
                   </button>
                 )}
@@ -118,7 +118,7 @@ export default function PaymentsTable({ payments, loading, todayStr, isAdminOrSu
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         {payment.estado !== 'Pagado' && isAdminOrSupervisor && (
-                          <button onClick={() => onMarkPaid(payment)} className="mr-1 px-3 py-1.5 bg-state-ok/12 text-state-ok hover:bg-state-ok/20 rounded-lg text-xs font-semibold transition-colors">
+                          <button onClick={() => onMarkPaid(payment)} className="mr-1 px-3 py-1.5 bg-state-ok/[0.12] text-state-ok hover:bg-state-ok/20 rounded-lg text-xs font-semibold transition-colors">
                             Marcar Pagado
                           </button>
                         )}

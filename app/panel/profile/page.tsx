@@ -54,7 +54,10 @@ export default function ProfilePage() {
 
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random()}.${fileExt}`;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');
+      // Carpeta con el id del usuario: Storage solo deja subir a la carpeta propia (sql/t7_paso2_storage_permisos.sql)
+      const fileName = `${user.id}/${Math.random()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, { upsert: true });
       if (uploadError) throw uploadError;
@@ -63,11 +66,8 @@ export default function ProfilePage() {
       setAvatarUrl(data.publicUrl);
       
       // Guardar en la tabla inmediatamente
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
-        await refreshProfile(); // actualiza el Navbar al instante
-      }
+      await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
+      await refreshProfile(); // actualiza el Navbar al instante
       
       setToast({ message: "Foto de perfil actualizada", type: "success" });
     } catch (error: any) {

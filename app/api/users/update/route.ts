@@ -5,6 +5,12 @@ import {
   requireRole, getSupabaseAdmin, canAssignRole, canManageUser, cleanStr, EMAIL_RE,
 } from '@/utils/supabase/api-auth';
 
+// Mismos nombres que muestra la página de auditoría
+const ROLE_LABELS: Record<string, string> = {
+  developer: 'Desarrollador', admin: 'Administrador', supervisor: 'Supervisor',
+  community: 'Community Manager', filmmaker: 'Filmmaker', designer: 'Diseñador', pending: 'Pendiente',
+};
+
 export async function POST(request: Request) {
   const auth = await requireRole(['admin', 'developer', 'supervisor']);
   if (!auth.ok) return auth.response;
@@ -27,7 +33,7 @@ export async function POST(request: Request) {
 
   // Rol ACTUAL del usuario que se quiere editar
   const { data: target } = await supabaseAdmin
-    .from('profiles').select('role').eq('id', userId).single();
+    .from('profiles').select('role, first_name, last_name').eq('id', userId).single();
   if (!target) return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 });
 
   const actorRole = auth.profile.role;
@@ -66,6 +72,25 @@ export async function POST(request: Request) {
   }).eq('id', userId);
 
   if (profileError) return NextResponse.json({ error: profileError.message }, { status: 400 });
+
+  // Auditoría del cambio de rol. Se registra aquí porque esta ruta es el único camino para cambiar
+  // un rol (el trigger prevent_role_change bloquea el cambio desde el cliente) y aquí se sabe quién lo hizo.
+  if (newRole !== target.role) {
+    const fullName = (first: string | null, last: string | null) => `${first ?? ''} ${last ?? ''}`.trim();
+    const targetName = fullName(target.first_name, target.last_name) || email;
+    const { error: auditError } = await supabaseAdmin.from('audit_logs').insert({
+      user_id: auth.user.id,
+      user_name: fullName(auth.profile.first_name, auth.profile.last_name) || auth.user.email,
+      user_role: actorRole,
+      action: 'update',
+      entity_type: 'profiles',
+      entity_id: userId,
+      description: `Cambió el rol de ${targetName}: ${ROLE_LABELS[target.role] ?? target.role} → ${ROLE_LABELS[newRole] ?? newRole}`,
+      metadata: { old_role: target.role, new_role: newRole },
+    });
+    // El cambio ya se guardó: si falla el registro no se revierte, solo se deja constancia en el log del servidor
+    if (auditError) console.error('No se pudo registrar el cambio de rol en auditoría:', auditError.message);
+  }
 
   return NextResponse.json({ success: true });
 }

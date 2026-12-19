@@ -15,17 +15,21 @@ import FileCard from "@/components/library/FileCard";
 import FolderFormModal from "@/components/library/FolderFormModal";
 import UploadModal, { type UploadItem } from "@/components/library/UploadModal";
 import DeleteLibraryDialog from "@/components/library/DeleteLibraryDialog";
+import { useTouchFolderDrop, type TouchDragItem } from "@/hooks/useTouchFolderDrop";
 import {
   canManageLibrary, getFolder, listLibrary, uploadLibraryFile, createFolder,
   deleteLibraryFile, deleteFolderTree, moveFile, moveFolder, triggerDownload, requestDownload,
   fetchSignedUrls, fetchDownloadUrl, backfillThumbnail, type SignedFileUrls,
   type LibraryFile, type LibraryFolder, type LibraryTarget,
 } from "@/utils/library";
-import { Plus, FolderPlus, Search, ArrowLeft, Loader2 } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
+import { Plus, FolderPlus, Search, ArrowLeft, Loader2, Folder, FileText } from "lucide-react";
 
 export default function LibraryPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, profile } = useSession();
+  const { t } = usePanelT();
+  const L = t.library;
   const searchParams = useSearchParams();
   const folderParam = searchParams.get('folder');
 
@@ -127,13 +131,13 @@ export default function LibraryPage() {
         setUploadProgress(Math.round((successCount / items.length) * 100));
       }
       setTimeout(() => {
-        setToast({ message: `${successCount} archivo(s) subido(s)`, type: 'success' });
+        setToast({ message: L.uploadedCount(successCount), type: 'success' });
         setIsUploadOpen(false);
         setUploadProgress(0);
         fetchData(false);
       }, 500);
     } catch (error: any) {
-      setToast({ message: 'Error: ' + error.message, type: 'error' });
+      setToast({ message: t.common.errorPrefix + error.message, type: 'error' });
     } finally {
       setUploading(false);
     }
@@ -143,7 +147,7 @@ export default function LibraryPage() {
     setIsCreatingFolder(true);
     const { error } = await createFolder(supabase, name, currentFolder?.id ?? null, user?.id);
     if (!error) {
-      setToast({ message: 'Carpeta creada', type: 'success' });
+      setToast({ message: L.folderCreated, type: 'success' });
       setIsFolderOpen(false);
       fetchData(false);
     } else setToast({ message: error.message, type: 'error' });
@@ -155,12 +159,12 @@ export default function LibraryPage() {
     if (canManage) {
       const result = await fetchDownloadUrl(file.id);
       if ('url' in result) triggerDownload(result.url);
-      else setToast({ message: 'Error: ' + ('error' in result ? result.error : 'No se pudo descargar'), type: 'error' });
+      else setToast({ message: t.common.errorPrefix + ('error' in result ? result.error : L.downloadFailed), type: 'error' });
       return;
     }
 
     setToast({
-      message: 'Tu descarga está siendo verificada por los administradores. Espera la respuesta, será enviada a notificaciones.',
+      message: L.downloadVerifying,
       type: 'success'
     });
 
@@ -168,20 +172,20 @@ export default function LibraryPage() {
     const result = await fetchDownloadUrl(file.id);
     if ('url' in result) {
       triggerDownload(result.url);
-      setToast({ message: 'Descarga iniciada', type: 'success' });
+      setToast({ message: L.downloadStarted, type: 'success' });
       return;
     }
     if ('error' in result) {
-      setToast({ message: 'Error: ' + result.error, type: 'error' });
+      setToast({ message: t.common.errorPrefix + result.error, type: 'error' });
       return;
     }
 
     requestDownload(supabase, file, user.id, profile?.first_name || 'Un usuario')
       .then(result => {
         if (result === 'pending') {
-          setToast({ message: 'Ya tienes una solicitud pendiente para este archivo', type: 'error' });
+          setToast({ message: L.requestPending, type: 'error' });
         } else if (typeof result === 'object') {
-          setToast({ message: 'Error al crear solicitud: ' + result.error, type: 'error' });
+          setToast({ message: L.requestError + result.error, type: 'error' });
         }
       })
       .catch(err => console.error('Error en flujo de descarga:', err));
@@ -196,10 +200,10 @@ export default function LibraryPage() {
       } else {
         await deleteFolderTree(supabase, deleteTarget.id);
       }
-      setToast({ message: 'Eliminado', type: 'success' });
+      setToast({ message: L.deleted, type: 'success' });
       fetchData(false);
     } catch (error: any) {
-      setToast({ message: 'Error: ' + error.message, type: 'error' });
+      setToast({ message: t.common.errorPrefix + error.message, type: 'error' });
     } finally {
       setIsDeleting(false);
       setDeleteTarget(null);
@@ -207,7 +211,8 @@ export default function LibraryPage() {
   };
 
   const handleDragStart = (e: React.DragEvent, type: 'file' | 'folder', id: string) => {
-    if (!canManage) { e.preventDefault(); return; }
+    // Sin permiso, o si ya se está arrastrando con el dedo, se cancela el arrastre nativo
+    if (!canManage || touchDrag.isTouchDragging()) { e.preventDefault(); return; }
     e.dataTransfer.setData('type', type);
     e.dataTransfer.setData('id', id);
   };
@@ -218,15 +223,20 @@ export default function LibraryPage() {
     const type = e.dataTransfer.getData('type');
     const id = e.dataTransfer.getData('id');
     setHoverFolder(null);
+    await moveItem(type, id, targetFolderId);
+  };
 
+  /** Mueve un archivo o una carpeta a otra carpeta (null = raíz). Lo usan el arrastre con mouse y con el dedo. */
+  const moveItem = async (type: string, id: string, targetFolderId: string | null) => {
+    if (!canManage) return;
     if (type === 'file' && id) {
       if (!currentFolder && !targetFolderId) return;
       if (currentFolder?.id === targetFolderId) return;
       setIsMoving(true);
       const { error } = await moveFile(supabase, id, targetFolderId);
       setIsMoving(false);
-      if (error) { setToast({ message: 'Error: ' + error.message, type: 'error' }); return; }
-      setToast({ message: 'Archivo movido', type: 'success' });
+      if (error) { setToast({ message: t.common.errorPrefix + error.message, type: 'error' }); return; }
+      setToast({ message: L.fileMoved, type: 'success' });
       fetchData(false);
     } else if (type === 'folder' && id) {
       if (id === targetFolderId) return;
@@ -238,7 +248,7 @@ export default function LibraryPage() {
         return isDescendant(parent.parent_folder_id, target);
       };
       if (targetFolderId && isDescendant(targetFolderId, id)) {
-        setToast({ message: 'No puedes mover una carpeta dentro de sí misma', type: 'error' });
+        setToast({ message: L.folderIntoItself, type: 'error' });
         return;
       }
       const folder = folders.find(f => f.id === id);
@@ -246,11 +256,17 @@ export default function LibraryPage() {
       setIsMoving(true);
       const { error } = await moveFolder(supabase, id, targetFolderId);
       setIsMoving(false);
-      if (error) { setToast({ message: 'Error: ' + error.message, type: 'error' }); return; }
-      setToast({ message: 'Carpeta movida', type: 'success' });
+      if (error) { setToast({ message: t.common.errorPrefix + error.message, type: 'error' }); return; }
+      setToast({ message: L.folderMoved, type: 'success' });
       fetchData(false);
     }
   };
+
+  // Arrastre con el dedo (celular): mantener presionado y soltar sobre una carpeta o sobre la ruta
+  const touchDrag = useTouchFolderDrop(canManage, (item: TouchDragItem, targetFolderId) => {
+    moveItem(item.type, item.id, targetFolderId);
+  });
+  const dropHover = touchDrag.hoverTarget ?? hoverFolder;
 
   const viewerResources: ViewerResource[] = files.map(f => ({
     id: f.id, name: f.name, file_url: signedUrls[f.id]?.url ?? '', file_type: f.file_type,
@@ -260,36 +276,49 @@ export default function LibraryPage() {
     <>
       <PanelNavbar title="Biblioteca de Recursos" />
 
-      <div className="p-8 max-w-7xl mx-auto w-full relative">
+      {/* Lo que se arrastra con el dedo: va un poco arriba del dedo para que se vea */}
+      {touchDrag.active && (
+        <div
+          className="fixed z-[60] pointer-events-none -translate-x-1/2 -translate-y-[140%] flex items-center gap-2 max-w-[70vw] rounded-xl bg-panel-raised px-3 py-2 text-sm font-semibold text-brand-cream shadow-pop ring-1 ring-blue-400/60"
+          style={{ left: touchDrag.active.x, top: touchDrag.active.y }}
+        >
+          {touchDrag.active.type === 'folder'
+            ? <Folder className="h-4 w-4 shrink-0 text-blue-400 fill-blue-400/25" />
+            : <FileText className="h-4 w-4 shrink-0 text-blue-400" />}
+          <span className="truncate">{touchDrag.active.name}</span>
+        </div>
+      )}
+
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full relative">
         {isMoving && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#070a12]/60 backdrop-blur-md">
-            <div className="bg-[#19212f] p-8 rounded-3xl border border-white/10 flex flex-col items-center gap-4 shadow-2xl">
-              <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
-              <p className="text-brand-cream font-medium text-lg">Moviendo...</p>
+          <div className="panel-overlay z-[100]">
+            <div className="panel-modal px-10 py-8 flex flex-col items-center gap-3">
+              <Loader2 className="w-7 h-7 text-blue-400 animate-spin" />
+              <p className="text-brand-cream font-semibold">{L.moving}</p>
             </div>
           </div>
         )}
 
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-          <div className="flex items-center gap-4 flex-1">
+        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4 mb-6">
+          <div className="flex items-center gap-3 flex-1">
             {currentFolder && (
-              <button onClick={handleBack} className="p-2 bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
-                <ArrowLeft className="h-5 w-5 text-gray-400" />
+              <button onClick={handleBack} aria-label={L.backFolder} className="panel-btn-secondary h-[46px] w-[46px] p-0 shrink-0">
+                <ArrowLeft className="h-5 w-5" />
               </button>
             )}
-            <div className="relative w-full max-w-md">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-              <input type="text" placeholder="Buscar archivos o carpetas..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-[#19212f] border border-white/5 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:outline-none focus:border-blue-500" />
+            <div className="relative w-full md:max-w-md">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
+              <input type="text" placeholder={L.search} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="panel-input pl-11 bg-panel-surface" />
             </div>
           </div>
 
           {canManage && (
             <div className="flex gap-3">
-              <button onClick={() => setIsFolderOpen(true)} className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-brand-cream px-4 py-2.5 rounded-xl text-sm font-medium transition-colors">
-                <FolderPlus className="h-4 w-4" /> Nueva Carpeta
+              <button onClick={() => setIsFolderOpen(true)} className="panel-btn-secondary flex-1 md:flex-none">
+                <FolderPlus className="h-4 w-4" /> {L.newFolder}
               </button>
-              <button onClick={() => setIsUploadOpen(true)} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20">
-                <Plus className="h-4 w-4" /> Subir Archivos
+              <button onClick={() => setIsUploadOpen(true)} className="panel-btn-primary flex-1 md:flex-none">
+                <Plus className="h-4 w-4" /> {L.uploadFiles}
               </button>
             </div>
           )}
@@ -297,37 +326,40 @@ export default function LibraryPage() {
 
         {/* Ruta: soltar aquí mueve a la raíz */}
         <div
-          className={`mb-6 flex items-center gap-2 text-sm text-gray-400 h-8 p-1 rounded-lg transition-all relative overflow-hidden ${hoverFolder === 'root' && canManage ? 'bg-blue-500/10 ring-1 ring-blue-500' : ''}`}
+          data-drop-folder="root"
+          className={`mb-8 flex items-center gap-1 text-sm text-panel-muted h-9 p-1 rounded-xl transition-all relative overflow-hidden ${dropHover === 'root' && canManage ? 'bg-blue-500/10 ring-1 ring-blue-400' : ''}`}
           onDragEnter={(e) => { if (canManage) { e.preventDefault(); setHoverFolder('root'); } }}
           onDragLeave={(e) => { e.preventDefault(); setHoverFolder(null); }}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => handleDrop(e, null)}
         >
-          <span className={`cursor-pointer hover:text-white transition-colors px-2 py-1 rounded ${!currentFolder ? 'text-brand-cream font-medium bg-white/5' : ''}`} onClick={() => setCurrentFolder(null)}>
-            Biblioteca
+          <span className={`cursor-pointer hover:text-brand-cream transition-colors px-2.5 py-1 rounded-lg ${!currentFolder ? 'text-brand-cream font-semibold bg-white/[0.06]' : ''}`} onClick={() => setCurrentFolder(null)}>
+            {L.root}
           </span>
           {currentFolder && (
             <>
-              <span>/</span>
-              <span className="text-brand-cream font-medium px-2 py-1">{currentFolder.name}</span>
+              <span className="text-panel-dim">/</span>
+              <span className="text-brand-cream font-semibold px-2.5 py-1 rounded-lg bg-white/[0.06]">{currentFolder.name}</span>
             </>
           )}
         </div>
 
         {loading ? (
-          <div className="flex justify-center items-center py-20"><Loader2 className="w-8 h-8 text-blue-500 animate-spin" /></div>
+          <div className="flex justify-center items-center py-20"><Loader2 className="w-6 h-6 text-blue-400 animate-spin" /></div>
         ) : (
           <div className="space-y-8">
             {folders.length > 0 && (
               <div>
-                <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4 select-none">Carpetas</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <h2 className="font-display text-[17px] font-bold tracking-[-0.01em] text-brand-cream mb-4 select-none">{L.folders}</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
                   {folders.map(folder => (
                     <FolderCard
                       key={folder.id}
                       folder={folder}
                       canManage={canManage}
-                      isHover={hoverFolder === folder.id}
+                      isHover={dropHover === folder.id}
+                      isDragging={touchDrag.active?.id === folder.id}
+                      onTouchStart={touchDrag.start({ type: 'folder', id: folder.id, name: folder.name })}
                       onOpen={() => setCurrentFolder(folder)}
                       onDragStart={(e) => handleDragStart(e, 'folder', folder.id)}
                       onDragEnter={() => setHoverFolder(folder.id)}
@@ -342,15 +374,15 @@ export default function LibraryPage() {
             )}
 
             <div>
-              <h2 className="text-sm font-medium text-gray-400 uppercase tracking-wider mb-4 select-none">
-                Archivos {searchQuery && `(Resultados para "${searchQuery}")`}
+              <h2 className="font-display text-[17px] font-bold tracking-[-0.01em] text-brand-cream mb-4 select-none">
+                {L.files} {searchQuery && <span className="font-sans text-sm font-normal text-panel-muted">{L.resultsFor(searchQuery)}</span>}
               </h2>
               {files.length === 0 ? (
-                <div className="text-center py-20 bg-[#19212f]/30 rounded-3xl border border-white/5">
-                  <p className="text-gray-400 select-none">No hay archivos aquí.</p>
+                <div className="text-center py-16 rounded-2xl border border-dashed border-panel-line2">
+                  <p className="text-sm text-panel-dim select-none">{L.noFiles}</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
                   {files.map((file, index) => (
                     <FileCard
                       key={file.id}
@@ -358,6 +390,8 @@ export default function LibraryPage() {
                       previewUrl={signedUrls[file.id]?.thumb_url ?? (canManage ? signedUrls[file.id]?.url : undefined)}
                       canManage={canManage}
                       onDragStart={(e) => handleDragStart(e, 'file', file.id)}
+                      isDragging={touchDrag.active?.id === file.id}
+                      onTouchStart={touchDrag.start({ type: 'file', id: file.id, name: file.name })}
                       onView={() => setViewerIndex(index)}
                       onShare={() => setShareTarget({ type: 'file', id: file.id, name: file.name })}
                       onDownload={() => handleDownload(file)}

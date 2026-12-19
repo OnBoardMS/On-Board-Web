@@ -12,8 +12,10 @@ import { formatDateTimeMDY } from "@/utils/formatDate";
 import {
   Terminal, Activity, Wrench, Megaphone, BarChart3, Loader2,
   RefreshCw, AlertTriangle, Trash2, Cpu, HardDrive,
-  MemoryStick, Send, ShieldAlert, Info
+  MemoryStick, Send, Info, MapPin
 } from "lucide-react";
+import PanelSelect from "@/components/PanelSelect";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type DevLog = {
   id: string; level: string; message: string; stack: string | null;
@@ -27,30 +29,16 @@ type SystemSettings = {
 
 type VersionInfo = { next: string; react: string; supabase: string; node: string };
 
-const TABS = [
-  { id: "logs", label: "Logs", icon: Terminal },
-  { id: "perf", label: "Rendimiento", icon: Activity },
-  { id: "maint", label: "Mantenimiento", icon: Wrench },
-  { id: "broadcast", label: "Notificaciones", icon: Megaphone },
-  { id: "usage", label: "Uso de páginas", icon: BarChart3 },
-];
-
-const ROLES = [
-  { value: "all", label: "Todos los usuarios" },
-  { value: "developer", label: "Desarrolladores" },
-  { value: "admin", label: "Administradores" },
-  { value: "supervisor", label: "Supervisores" },
-  { value: "community", label: "Community Managers" },
-  { value: "filmmaker", label: "Filmmakers" },
-  { value: "designer", label: "Diseñadores" },
-];
+const ROLE_VALUES = ["all", "developer", "admin", "supervisor", "community", "filmmaker", "designer"];
 
 export default function DevConsolePage() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const { profile, loading: sessionLoading } = useSession();
+  const { t } = usePanelT();
+  const D = t.dev;
+  const ROLES = ROLE_VALUES.map(value => ({ value, label: D.roles[value] }));
 
-  const [tab, setTab] = useState("logs");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
@@ -156,9 +144,9 @@ export default function DevConsolePage() {
 
     if (!error) {
       setSettings({ ...settings, maintenance_mode: newMode, maintenance_message: maintMsg });
-      setToast({ message: newMode ? "Modo mantenimiento activado" : "Modo mantenimiento desactivado", type: "success" });
+      setToast({ message: newMode ? D.maintOn : D.maintOff, type: "success" });
     } else {
-      setToast({ message: "Error: " + error.message, type: "error" });
+      setToast({ message: t.common.errorPrefix + error.message, type: "error" });
     }
     setSavingMaint(false);
   };
@@ -180,29 +168,36 @@ export default function DevConsolePage() {
         link: bcLink || null,
       }));
       const { error } = await supabase.from("notifications").insert(notifs);
-      if (error) setToast({ message: "Error: " + error.message, type: "error" });
+      if (error) setToast({ message: t.common.errorPrefix + error.message, type: "error" });
       else {
-        setToast({ message: `Notificación enviada a ${users.length} usuario(s)`, type: "success" });
+        setToast({ message: D.sentTo(users.length), type: "success" });
         setBcTitle(""); setBcMessage(""); setBcLink("");
       }
     } else {
-      setToast({ message: "No se encontraron usuarios con ese rol", type: "error" });
+      setToast({ message: D.noUsersForRole, type: "error" });
     }
     setSendingBc(false);
   };
 
   const clearLogs = async () => {
     setIsClearing(true);
-    const { error } = await supabase.from("dev_logs").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+    // .select() devuelve las filas borradas: si la policy no deja borrar no hay error, solo 0 filas
+    const { data, error } = await supabase.from("dev_logs").delete().neq("id", "00000000-0000-0000-0000-000000000000").select("id");
     setIsClearing(false);
     setConfirmClear(false);
-    if (error) { setToast({ message: "Error al limpiar los logs: " + error.message, type: "error" }); return; }
-    setLogs([]);
-    setToast({ message: "Logs limpiados", type: "success" });
+    if (error) { setToast({ message: D.clearError + error.message, type: "error" }); return; }
+    if (!data || data.length === 0) {
+      setToast({ message: D.clearNoPermission, type: "error" });
+      return;
+    }
+    // Recargar desde la base: muestra lo que realmente quedó
+    const { data: rest } = await supabase.from("dev_logs").select("*").order("created_at", { ascending: false }).limit(100);
+    setLogs((rest as DevLog[]) || []);
+    setToast({ message: D.cleared(data.length), type: "success" });
   };
 
   if (sessionLoading || !profile || profile.role !== "developer") {
-    return <div className="p-8 text-gray-400">Verificando permisos...</div>;
+    return <div className="px-4 py-8 md:px-10 md:py-10 text-sm text-panel-muted">{D.checking}</div>;
   }
 
   const formatBytes = (bytes: number) => {
@@ -212,207 +207,229 @@ export default function DevConsolePage() {
     return (bytes / 1024 / 1024 / 1024).toFixed(2) + " GB";
   };
 
+  const totalViews = pageUsage.reduce((acc, p) => acc + p.count, 0);
+  const errorCount = logs.filter(l => l.level === "error").length;
+  const maintOn = !!settings?.maintenance_mode;
+
+  const stats = [
+    { label: D.recentErrors, value: loadingLogs ? "—" : String(errorCount), icon: AlertTriangle, tone: errorCount > 0 ? "text-state-danger" : "text-state-ok", href: "#consola-logs" },
+    { label: D.maintenance, value: settings ? (maintOn ? D.active : D.normal) : "—", icon: Wrench, tone: maintOn ? "text-state-danger" : "text-state-ok", href: "#consola-mantenimiento" },
+    { label: D.visits30, value: loadingUsage ? "—" : String(totalViews), icon: BarChart3, tone: "text-blue-400", href: "#consola-uso" },
+    { label: D.library, value: formatBytes(libStats.totalSize), icon: HardDrive, tone: "text-blue-400", href: "#consola-sistema", sub: D.files(libStats.count) },
+  ];
+
+  const statRow = (label: string, value: React.ReactNode, mono = false) => (
+    <li className="flex items-center justify-between gap-4 py-2 border-b border-panel-line last:border-0">
+      <span className="text-[13px] text-panel-muted">{label}</span>
+      <span className={`text-[13px] font-semibold text-brand-cream text-right tabular-nums ${mono ? 'font-mono font-medium' : ''}`}>{value}</span>
+    </li>
+  );
+
+  const sectionTitle = (Icon: React.ElementType, text: string) => (
+    <h3 className="flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.01em] text-brand-cream">
+      <Icon className="h-4 w-4 text-blue-400" /> {text}
+    </h3>
+  );
+
+  const groupTitle = (Icon: React.ElementType, text: string) => (
+    <p className="mt-5 first:mt-0 mb-1 flex items-center gap-2 text-[12px] font-semibold text-panel-dim">
+      <Icon className="h-3.5 w-3.5" /> {text}
+    </p>
+  );
+
   return (
     <>
-      <PanelNavbar title="Consola de Desarrollador" />
-      <div className="p-8 max-w-[1400px] mx-auto w-full">
-        <div className="flex items-center gap-3 mb-6">
-          <ShieldAlert className="h-6 w-6 text-blue-400" />
-          <div>
-            <h2 className="text-xl font-bold text-brand-cream">Consola de Desarrollador</h2>
-            <p className="text-gray-400 text-sm">Solo accesible para el rol Desarrollador.</p>
-          </div>
-        </div>
+      <PanelNavbar title="Consola" />
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
+        <p className="mb-6 text-sm text-panel-muted">{D.devOnly}</p>
 
-        <div className="flex flex-wrap gap-2 mb-6">
-          {TABS.map(t => {
-            const Icon = t.icon;
-            return (
-              <button key={t.id} onClick={() => setTab(t.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                  tab === t.id ? "bg-blue-600 text-white" : "bg-[#19212f] text-gray-400 hover:text-white border border-white/5"
-                }`}>
-                <Icon className="h-4 w-4" /> {t.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {tab === "logs" && (
-          <div className="bg-[#19212f] rounded-3xl border border-white/5 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-brand-cream font-semibold flex items-center gap-2"><Terminal className="h-4 w-4" /> Últimos 100 errores</h3>
-              <div className="flex gap-2">
-                <button onClick={() => supabase.from("dev_logs").select("*").order("created_at", { ascending: false }).limit(100).then(({ data }) => data && setLogs(data as DevLog[]))} className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-gray-400"><RefreshCw className="h-4 w-4" /></button>
-                <button onClick={() => setConfirmClear(true)} className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400"><Trash2 className="h-4 w-4" /></button>
+        {/* Cifras */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          {stats.map(s => (
+            <a key={s.label} href={s.href}
+              className="group bg-panel-surface rounded-2xl p-4 sm:p-5 shadow-card transition-[box-shadow,transform] duration-200 ease-out hover:shadow-card-hover hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-medium text-panel-muted">{s.label}</span>
+                <s.icon className={`h-4 w-4 ${s.tone}`} />
               </div>
-            </div>
+              <p className="mt-3 font-display text-[28px] sm:text-[34px] leading-none font-bold tracking-[-0.03em] text-brand-cream tabular-nums">{s.value}</p>
+              {s.sub && <p className="mt-1.5 text-[12px] text-panel-dim tabular-nums">{s.sub}</p>}
+            </a>
+          ))}
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-5">
+          {/* Logs */}
+          <section id="consola-logs" className="lg:col-span-2 panel-card scroll-mt-6 flex flex-col">
+            <header className="flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-panel-line">
+              {sectionTitle(Terminal, D.last100)}
+              <div className="flex gap-1.5">
+                <button onClick={() => supabase.from("dev_logs").select("*").order("created_at", { ascending: false }).limit(100).then(({ data }) => data && setLogs(data as DevLog[]))} aria-label={D.refreshLogs} title={D.refresh} className="panel-icon-btn h-9 w-9"><RefreshCw className="h-4 w-4" /></button>
+                <button onClick={() => setConfirmClear(true)} disabled={logs.length === 0} aria-label={D.clearAllAria} title={D.clearAll} className="panel-icon-btn h-9 w-9 hover:bg-state-danger/15 hover:text-state-danger disabled:opacity-30 disabled:pointer-events-none"><Trash2 className="h-4 w-4" /></button>
+              </div>
+            </header>
             {loadingLogs ? (
-              <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 text-blue-500 animate-spin" /></div>
+              <div className="p-5 sm:p-6 space-y-2">{[1, 2, 3].map(i => <div key={i} className="h-20 rounded-xl bg-white/[0.03] animate-pulse" />)}</div>
             ) : logs.length === 0 ? (
-              <p className="text-center text-gray-500 py-10">No hay errores registrados.</p>
+              <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
+                <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-state-ok/15 text-state-ok"><Terminal className="h-6 w-6" /></span>
+                <p className="text-sm text-panel-muted">{D.noErrors}</p>
+              </div>
             ) : (
-              <div className="space-y-2 max-h-[600px] overflow-y-auto">
+              <div className="p-4 sm:p-5 space-y-2 max-h-[640px] overflow-y-auto">
                 {logs.map(log => (
-                  <div key={log.id} className="bg-[#070a12] rounded-xl p-4 border border-white/5">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded ${
-                        log.level === "error" ? "bg-red-500/20 text-red-400" : "bg-yellow-500/20 text-yellow-400"
-                      }`}>{log.level}</span>
-                      <span className="text-xs text-gray-500 font-mono">{formatDateTimeMDY(log.created_at)}</span>
+                  <div key={log.id} className="rounded-xl bg-panel-bg p-4 ring-1 ring-panel-line">
+                    <div className="flex items-center justify-between gap-3 mb-2">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        log.level === "error" ? "bg-state-danger/15 text-state-danger" : "bg-state-warn/15 text-state-warn"
+                      }`}><AlertTriangle className="h-3 w-3" /> {log.level}</span>
+                      <span className="text-xs text-panel-dim tabular-nums whitespace-nowrap">{formatDateTimeMDY(log.created_at)}</span>
                     </div>
-                    <p className="text-sm text-brand-cream break-words">{log.message}</p>
-                    {log.pathname && <p className="text-xs text-gray-500 mt-1">📍 {log.pathname}</p>}
-                    {log.stack && <pre className="text-[10px] text-gray-600 mt-2 overflow-x-auto whitespace-pre-wrap">{log.stack.slice(0, 400)}</pre>}
+                    <p className="text-sm text-brand-cream [overflow-wrap:anywhere]">{log.message}</p>
+                    {log.pathname && <p className="mt-1.5 flex items-center gap-1.5 text-xs text-panel-muted font-mono"><MapPin className="h-3 w-3 shrink-0" /> {log.pathname}</p>}
+                    {log.stack && <pre className="mt-2.5 rounded-lg bg-black/25 p-2.5 text-[11px] leading-relaxed text-panel-dim overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{log.stack.slice(0, 400)}</pre>}
                   </div>
                 ))}
               </div>
             )}
-          </div>
-        )}
+          </section>
 
-        {tab === "perf" && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-[#19212f] rounded-3xl border border-white/5 p-6">
-              <h3 className="text-brand-cream font-semibold flex items-center gap-2 mb-4"><Cpu className="h-4 w-4" /> Dispositivo</h3>
-              <ul className="space-y-2 text-sm">
-                <li className="flex justify-between"><span className="text-gray-400">Memoria del dispositivo</span><span className="text-brand-cream">{perf.deviceMemory ? perf.deviceMemory + " GB" : "N/D"}</span></li>
-                <li className="flex justify-between"><span className="text-gray-400">Núcleos CPU</span><span className="text-brand-cream">{perf.cores || "N/D"}</span></li>
-                <li className="flex justify-between"><span className="text-gray-400">Conexión</span><span className="text-brand-cream">{perf.connection || "N/D"}</span></li>
-              </ul>
-            </div>
-            <div className="bg-[#19212f] rounded-3xl border border-white/5 p-6">
-              <h3 className="text-brand-cream font-semibold flex items-center gap-2 mb-4"><MemoryStick className="h-4 w-4" /> Memoria JS</h3>
-              {perf.memory ? (
-                <ul className="space-y-2 text-sm">
-                  <li className="flex justify-between"><span className="text-gray-400">Usada</span><span className="text-brand-cream">{formatBytes(perf.memory.usedJSHeapSize)}</span></li>
-                  <li className="flex justify-between"><span className="text-gray-400">Total asignada</span><span className="text-brand-cream">{formatBytes(perf.memory.totalJSHeapSize)}</span></li>
-                  <li className="flex justify-between"><span className="text-gray-400">Límite</span><span className="text-brand-cream">{formatBytes(perf.memory.jsHeapSizeLimit)}</span></li>
-                </ul>
-              ) : <p className="text-sm text-gray-500">Disponible solo en Chrome/Edge.</p>}
-            </div>
-            <div className="bg-[#19212f] rounded-3xl border border-white/5 p-6">
-              <h3 className="text-brand-cream font-semibold flex items-center gap-2 mb-4"><HardDrive className="h-4 w-4" /> Biblioteca</h3>
-              <ul className="space-y-2 text-sm">
-                <li className="flex justify-between"><span className="text-gray-400">Archivos totales</span><span className="text-brand-cream">{libStats.count}</span></li>
-                <li className="flex justify-between"><span className="text-gray-400">Tamaño total</span><span className="text-brand-cream">{formatBytes(libStats.totalSize)}</span></li>
-              </ul>
-            </div>
-            <div className="bg-[#19212f] rounded-3xl border border-white/5 p-6">
-              <h3 className="text-brand-cream font-semibold flex items-center gap-2 mb-4"><Info className="h-4 w-4" /> Versiones</h3>
-              {version ? (
-                <ul className="space-y-2 text-sm">
-                  <li className="flex justify-between"><span className="text-gray-400">Next.js</span><span className="text-brand-cream font-mono">{version.next}</span></li>
-                  <li className="flex justify-between"><span className="text-gray-400">React</span><span className="text-brand-cream font-mono">{version.react}</span></li>
-                  <li className="flex justify-between"><span className="text-gray-400">Supabase JS</span><span className="text-brand-cream font-mono">{version.supabase}</span></li>
-                  <li className="flex justify-between"><span className="text-gray-400">Node</span><span className="text-brand-cream font-mono">{version.node}</span></li>
-                </ul>
-              ) : <Loader2 className="h-5 w-5 animate-spin text-gray-500" />}
-            </div>
-            {storageEstimate && (
-              <div className="bg-[#19212f] rounded-3xl border border-white/5 p-6 md:col-span-2">
-                <h3 className="text-brand-cream font-semibold mb-4">Almacenamiento del navegador</h3>
-                <ul className="space-y-2 text-sm">
-                  <li className="flex justify-between"><span className="text-gray-400">Usado</span><span className="text-brand-cream">{storageEstimate.usage ? formatBytes(storageEstimate.usage) : "N/D"}</span></li>
-                  <li className="flex justify-between"><span className="text-gray-400">Cuota</span><span className="text-brand-cream">{storageEstimate.quota ? formatBytes(storageEstimate.quota) : "N/D"}</span></li>
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
-
-        {tab === "maint" && (
-          <div className="bg-[#19212f] rounded-3xl border border-white/5 p-6 max-w-2xl">
-            <h3 className="text-brand-cream font-semibold mb-4 flex items-center gap-2"><Wrench className="h-4 w-4" /> Modo mantenimiento</h3>
-            <p className="text-sm text-gray-400 mb-4">
-              Cuando se activa, todos los usuarios (excepto Desarrollador y la página de login) verán una pantalla de mantenimiento.
-            </p>
-            <label className="block text-sm text-gray-400 mb-1">Mensaje para mostrar</label>
-            <textarea value={maintMsg} onChange={e => setMaintMsg(e.target.value)} rows={3}
-              className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream mb-4 resize-none" />
-            <div className="flex items-center justify-between">
-              <span className={`text-sm font-medium ${settings?.maintenance_mode ? "text-red-400" : "text-green-400"}`}>
-                {settings?.maintenance_mode ? "🔴 Mantenimiento ACTIVO" : "🟢 Servicio normal"}
-              </span>
+          {/* Columna derecha */}
+          <div className="flex flex-col gap-4 md:gap-5">
+            <section id="consola-mantenimiento" className="panel-card p-5 sm:p-6 scroll-mt-6">
+              <header className="flex items-center justify-between gap-3">
+                {sectionTitle(Wrench, D.maintenance)}
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${maintOn ? "bg-state-danger/15 text-state-danger" : "bg-state-ok/15 text-state-ok"}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${maintOn ? "bg-state-danger animate-pulse" : "bg-state-ok"}`} />
+                  {maintOn ? D.activeUpper : D.normal}
+                </span>
+              </header>
+              <p className="mt-3 mb-4 text-[13px] text-panel-muted">
+                {D.maintHint}
+              </p>
+              <label className="panel-label">{D.maintMessage}</label>
+              <textarea value={maintMsg} onChange={e => setMaintMsg(e.target.value)} rows={3}
+                className="panel-input mb-4 resize-none" />
               <button onClick={toggleMaintenance} disabled={savingMaint}
-                className={`px-5 py-2.5 rounded-xl text-sm font-medium text-white transition-colors ${
-                  settings?.maintenance_mode ? "bg-green-600 hover:bg-green-500" : "bg-red-600 hover:bg-red-500"
-                }`}>
-                {savingMaint ? "Guardando..." : settings?.maintenance_mode ? "Desactivar mantenimiento" : "Activar mantenimiento"}
+                className={maintOn ? "panel-btn bg-state-ok text-[#0c2418] hover:bg-state-ok/90 w-full" : "panel-btn-danger w-full"}>
+                {savingMaint ? t.common.saving : maintOn ? D.disableMaint : D.enableMaint}
               </button>
-            </div>
-          </div>
-        )}
+            </section>
 
-        {tab === "broadcast" && (
-          <div className="bg-[#19212f] rounded-3xl border border-white/5 p-6 max-w-2xl">
-            <h3 className="text-brand-cream font-semibold mb-4 flex items-center gap-2"><Megaphone className="h-4 w-4" /> Enviar notificación masiva</h3>
-            <form onSubmit={sendBroadcast} className="space-y-4">
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Destinatarios</label>
-                <select value={bcRole} onChange={e => setBcRole(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream">
-                  {ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Título *</label>
-                <input required value={bcTitle} onChange={e => setBcTitle(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream" />
-              </div>
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Mensaje *</label>
-                <textarea required rows={3} value={bcMessage} onChange={e => setBcMessage(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream resize-none" />
-              </div>
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Link (opcional)</label>
-                <input value={bcLink} onChange={e => setBcLink(e.target.value)} placeholder="/panel/dashboard" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream" />
-              </div>
-              <button disabled={sendingBc} type="submit" className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50">
-                {sendingBc ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                {sendingBc ? "Enviando..." : "Enviar notificación"}
-              </button>
-            </form>
+            <section id="consola-notificaciones" className="panel-card p-5 sm:p-6 scroll-mt-6">
+              {sectionTitle(Megaphone, D.broadcast)}
+              <form onSubmit={sendBroadcast} className="space-y-3.5 mt-4">
+                <div>
+                  <label className="panel-label">{D.recipients}</label>
+                  <PanelSelect value={bcRole} onChange={setBcRole} ariaLabel={D.recipients} options={ROLES} />
+                </div>
+                <div>
+                  <label className="panel-label">{D.titleReq}</label>
+                  <input required value={bcTitle} onChange={e => setBcTitle(e.target.value)} className="panel-input" />
+                </div>
+                <div>
+                  <label className="panel-label">{D.messageReq}</label>
+                  <textarea required rows={3} value={bcMessage} onChange={e => setBcMessage(e.target.value)} className="panel-input resize-none" />
+                </div>
+                <div>
+                  <label className="panel-label">{D.linkOptional}</label>
+                  <input value={bcLink} onChange={e => setBcLink(e.target.value)} placeholder="/panel/dashboard" className="panel-input" />
+                </div>
+                <button disabled={sendingBc} type="submit" className="panel-btn-primary w-full py-3">
+                  {sendingBc ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  {sendingBc ? D.sending : D.send}
+                </button>
+              </form>
+            </section>
           </div>
-        )}
 
-        {tab === "usage" && (
-          <div className="bg-[#19212f] rounded-3xl border border-white/5 p-6 max-w-2xl">
-            <h3 className="text-brand-cream font-semibold mb-4 flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Páginas más usadas (últimos 30 días)</h3>
+          {/* Uso de páginas */}
+          <section id="consola-uso" className="lg:col-span-2 panel-card p-5 sm:p-6 scroll-mt-6">
+            {sectionTitle(BarChart3, D.topPages)}
             {loadingUsage ? (
-              <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
+              <div className="space-y-3 mt-5">{[1, 2, 3, 4].map(i => <div key={i} className="h-8 rounded-lg bg-white/[0.03] animate-pulse" />)}</div>
             ) : pageUsage.length === 0 ? (
-              <p className="text-gray-500 text-sm">No hay datos de uso todavía.</p>
+              <p className="mt-4 text-panel-dim text-sm">{D.noUsage}</p>
             ) : (
-              <div className="space-y-2">
+              <ol className="space-y-3.5 mt-5">
                 {pageUsage.slice(0, 15).map((p, i) => {
                   const max = pageUsage[0].count;
                   const pct = (p.count / max) * 100;
                   return (
-                    <div key={p.pathname} className="flex items-center gap-3">
-                      <span className="text-xs text-gray-500 w-6">#{i + 1}</span>
-                      <div className="flex-1">
-                        <div className="flex justify-between text-xs mb-1">
-                          <span className="text-brand-cream font-mono">{p.pathname}</span>
-                          <span className="text-gray-400">{p.count}</span>
+                    <li key={p.pathname} className="flex items-center gap-3">
+                      <span className="w-6 shrink-0 text-xs font-semibold text-panel-dim tabular-nums">{i + 1}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex justify-between gap-3 text-[13px] mb-1.5">
+                          <span className="text-brand-cream font-mono truncate">{p.pathname}</span>
+                          <span className="text-panel-muted font-semibold tabular-nums">{p.count}</span>
                         </div>
-                        <div className="w-full h-1.5 bg-[#070a12] rounded-full overflow-hidden">
-                          <div className="h-full bg-blue-500 rounded-full" style={{ width: `${pct}%` }} />
+                        <div className="w-full h-1.5 bg-panel-bg rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full ${i === 0 ? 'bg-blue-400' : 'bg-blue-500/80'}`} style={{ width: `${pct}%` }} />
                         </div>
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ol>
             )}
-          </div>
-        )}
+          </section>
+
+          {/* Sistema */}
+          <section id="consola-sistema" className="panel-card p-5 sm:p-6 scroll-mt-6">
+            {sectionTitle(Activity, D.system)}
+            <div className="mt-4">
+              {groupTitle(Cpu, D.device)}
+              <ul>
+                {statRow(D.deviceMemory, perf.deviceMemory ? perf.deviceMemory + " GB" : D.na)}
+                {statRow(D.cores, perf.cores || D.na)}
+                {statRow(D.connection, perf.connection || D.na)}
+              </ul>
+
+              {groupTitle(MemoryStick, D.jsMemory)}
+              {perf.memory ? (
+                <ul>
+                  {statRow(D.used, formatBytes(perf.memory.usedJSHeapSize))}
+                  {statRow(D.totalAllocated, formatBytes(perf.memory.totalJSHeapSize))}
+                  {statRow(D.limit, formatBytes(perf.memory.jsHeapSizeLimit))}
+                </ul>
+              ) : <p className="py-2 text-[13px] text-panel-dim">{D.chromeOnly}</p>}
+
+              {groupTitle(HardDrive, D.library)}
+              <ul>
+                {statRow(D.totalFiles, libStats.count)}
+                {statRow(D.totalSize, formatBytes(libStats.totalSize))}
+              </ul>
+
+              {storageEstimate && (
+                <>
+                  {groupTitle(HardDrive, D.browserStorage)}
+                  <ul>
+                    {statRow(D.storageUsed, storageEstimate.usage ? formatBytes(storageEstimate.usage) : D.na)}
+                    {statRow(D.quota, storageEstimate.quota ? formatBytes(storageEstimate.quota) : D.na)}
+                  </ul>
+                </>
+              )}
+
+              {groupTitle(Info, D.versions)}
+              {version ? (
+                <ul>
+                  {statRow("Next.js", version.next, true)}
+                  {statRow("React", version.react, true)}
+                  {statRow("Supabase JS", version.supabase, true)}
+                  {statRow("Node", version.node, true)}
+                </ul>
+              ) : <Loader2 className="my-2 h-4 w-4 animate-spin text-panel-dim" />}
+            </div>
+          </section>
+        </div>
       </div>
 
       {confirmClear && (
         <ConfirmDialog
-          title="¿Borrar todos los logs?"
-          message="Se eliminarán todos los registros de errores. Esta acción no se puede deshacer."
-          confirmLabel="Sí, borrar todo"
-          busyLabel="Borrando..."
+          title={D.clearTitle}
+          message={D.clearMsg}
+          confirmLabel={D.clearConfirm}
+          busyLabel={D.clearing}
           isProcessing={isClearing}
           onCancel={() => setConfirmClear(false)}
           onConfirm={clearLogs}

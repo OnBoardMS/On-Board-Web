@@ -5,7 +5,8 @@ import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
-import { Camera, Save, Lock, User, AtSign } from "lucide-react";
+import { Camera, Save, Lock, AtSign, Mail } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 
 export default function ProfilePage() {
   const supabase = createClient();
@@ -26,6 +27,8 @@ export default function ProfilePage() {
   // Estados de contraseña
   const [newPassword, setNewPassword] = useState("");
   const [isChangingPass, setIsChangingPass] = useState(false);
+  const { t } = usePanelT();
+  const P = t.profile;
 
   const [toast, setToast] = useState<{ message: string, type: "success" | "error" } | null>(null);
 
@@ -55,7 +58,7 @@ export default function ProfilePage() {
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');
+      if (!user) throw new Error(P.sessionExpired);
       // Carpeta con el id del usuario: Storage solo deja subir a la carpeta propia (sql/t7_paso2_storage_permisos.sql)
       const fileName = `${user.id}/${Math.random()}.${fileExt}`;
 
@@ -69,7 +72,7 @@ export default function ProfilePage() {
       await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
       await refreshProfile(); // actualiza el Navbar al instante
       
-      setToast({ message: "Foto de perfil actualizada", type: "success" });
+      setToast({ message: P.photoUpdated, type: "success" });
     } catch (error: any) {
       setToast({ message: error.message, type: "error" });
     } finally {
@@ -90,10 +93,10 @@ export default function ProfilePage() {
       }).eq("id", user.id);
 
       if (error) {
-        setToast({ message: "Error al actualizar: " + error.message, type: "error" });
+        setToast({ message: P.updateError + error.message, type: "error" });
       } else {
         await refreshProfile(); // actualiza el Navbar al instante
-        setToast({ message: "Perfil actualizado correctamente", type: "success" });
+        setToast({ message: P.updated, type: "success" });
       }
     }
     setIsSaving(false);
@@ -102,7 +105,7 @@ export default function ProfilePage() {
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 6) {
-      setToast({ message: "La contraseña debe tener al menos 6 caracteres", type: "error" });
+      setToast({ message: P.passwordShort, type: "error" });
       return;
     }
     
@@ -112,101 +115,131 @@ export default function ProfilePage() {
     if (error) {
       setToast({ message: error.message, type: "error" });
     } else {
-      setToast({ message: "Contraseña actualizada con éxito", type: "success" });
+      setToast({ message: P.passwordUpdated, type: "success" });
       setNewPassword("");
     }
     setIsChangingPass(false);
   };
 
-  if (loading) return <div className="h-screen bg-[#070a12] flex items-center justify-center text-brand-cream">Cargando...</div>;
+  if (loading) return (
+    <>
+      <PanelNavbar title="Mi Perfil" />
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-4xl mx-auto w-full space-y-6">
+        <div className="h-[340px] rounded-2xl bg-panel-surface shadow-card animate-pulse" />
+        <div className="h-[220px] rounded-2xl bg-panel-surface shadow-card animate-pulse" />
+      </div>
+    </>
+  );
+
+  const initial = (firstName || username || email || '?').charAt(0).toUpperCase();
 
   return (
-    <div className="flex h-screen bg-[#070a12] overflow-hidden">
+    <>
+      <PanelNavbar title="Mi Perfil" />
 
-      <main className="flex-1 flex flex-col h-full overflow-y-auto">
-        <PanelNavbar title="Mi Perfil" />
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-4xl mx-auto w-full space-y-6">
 
-        <div className="p-8 max-w-4xl mx-auto w-full space-y-8">
+        {/* SECCIÓN 1: DATOS PERSONALES */}
+        <section className="panel-card p-6 md:p-8">
+          <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-cream mb-6">{P.personalInfo}</h2>
           
-          {/* SECCIÓN 1: DATOS PERSONALES */}
-          <div className="bg-[#19212f] rounded-3xl p-8 border border-white/5 shadow-lg">
-            <h2 className="text-xl font-display font-semibold text-brand-cream mb-6">Información Personal</h2>
-            
-            <div className="flex flex-col md:flex-row gap-8">
-              
-              {/* Foto de perfil */}
-              <div className="flex flex-col items-center gap-3">
-                <div 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="relative group cursor-pointer w-32 h-32 rounded-full border-2 border-dashed border-white/20 hover:border-blue-500 transition-colors flex items-center justify-center overflow-hidden bg-[#070a12]"
-                >
+
+          <div className="flex flex-col md:flex-row gap-8">
+
+            {/* Foto de perfil */}
+            <div className="flex flex-col items-center gap-3 md:pt-1">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                aria-label={P.changePhoto}
+                className="relative group w-32 h-32 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70 focus-visible:ring-offset-4 focus-visible:ring-offset-panel-surface"
+              >
+                <span className="absolute inset-0 rounded-full overflow-hidden bg-panel-raised ring-1 ring-panel-line2 flex items-center justify-center">
                   {avatarUrl ? (
-                    <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <Camera className="h-10 w-10 text-gray-500 group-hover:text-blue-500 transition-colors" />
+                    <span className="font-display text-4xl font-bold text-blue-400">{initial}</span>
                   )}
-                  {uploading && <div className="absolute inset-0 bg-black/60 flex items-center justify-center"><span className="text-xs text-white">Subiendo...</span></div>}
-                </div>
-                <input type="file" accept="image/*" ref={fileInputRef} onChange={handleUploadAvatar} className="hidden" />
-                <p className="text-xs text-gray-500 text-center">Clic para cambiar foto</p>
-              </div>
-
-              {/* Formulario */}
-              <form onSubmit={handleUpdateProfile} className="flex-1 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-1">Nombre</label>
-                    <input required type="text" value={firstName} onChange={e => setFirstName(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
-                  </div>
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-1">Apellido</label>
-                    <input required type="text" value={lastName} onChange={e => setLastName(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">Nombre de Usuario</label>
-                  <div className="relative">
-                    <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-                    <input required type="text" value={username} onChange={e => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))} className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">Correo (No editable)</label>
-                  <input disabled type="email" value={email} className="w-full bg-[#070a12]/50 border border-white/5 rounded-xl px-4 py-3 text-sm text-gray-500 cursor-not-allowed" />
-                </div>
-
-                <button disabled={isSaving} type="submit" className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-6 rounded-xl transition-colors disabled:opacity-50">
-                  <Save className="h-4 w-4" /> {isSaving ? "Guardando..." : "Guardar Datos"}
-                </button>
-              </form>
-            </div>
-          </div>
-
-          {/* SECCIÓN 2: CONTRASEÑA */}
-          <div className="bg-[#19212f] rounded-3xl p-8 border border-white/5 shadow-lg">
-            <h2 className="text-xl font-display font-semibold text-brand-cream mb-6">Seguridad</h2>
-            
-            <form onSubmit={handleUpdatePassword} className="max-w-md space-y-4">
-              <div>
-                <label className="block text-sm text-gray-400 mb-1">Nueva Contraseña</label>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-                  <input required type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="••••••••" className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
-                </div>
-              </div>
-              
-              <button disabled={isChangingPass} type="submit" className="bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-6 rounded-xl transition-colors disabled:opacity-50">
-                {isChangingPass ? "Actualizando..." : "Cambiar Contraseña"}
+                  <span className="absolute inset-0 flex items-center justify-center bg-panel-bg/55 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                    <Camera className="h-7 w-7 text-brand-cream" />
+                  </span>
+                  {uploading && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-panel-bg/75">
+                      <span className="text-xs font-medium text-brand-cream">{P.uploading}</span>
+                    </span>
+                  )}
+                </span>
+                <span className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full bg-blue-500 text-white shadow-cta ring-4 ring-panel-surface">
+                  <Camera className="h-4 w-4" />
+                </span>
               </button>
+              <input type="file" accept="image/*" ref={fileInputRef} onChange={handleUploadAvatar} className="hidden" />
+              <p className="text-xs text-panel-dim text-center">{P.clickToChange}</p>
+            </div>
+
+            {/* Formulario */}
+            <form onSubmit={handleUpdateProfile} className="flex-1 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="panel-label">{t.users.firstName}</label>
+                  <input required type="text" value={firstName} onChange={e => setFirstName(e.target.value)} className="panel-input" />
+                </div>
+                <div>
+                  <label className="panel-label">{t.users.lastName}</label>
+                  <input required type="text" value={lastName} onChange={e => setLastName(e.target.value)} className="panel-input" />
+                </div>
+              </div>
+
+              <div>
+                <label className="panel-label">{t.users.username}</label>
+                <div className="relative">
+                  <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
+                  <input required type="text" value={username} onChange={e => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))} className="panel-input pl-11" />
+                </div>
+              </div>
+
+              <div>
+                <label className="panel-label">{P.emailReadOnly}</label>
+                <div className="relative">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
+                  <input disabled type="email" value={email} className="panel-input pl-11 bg-white/[0.02] text-panel-muted cursor-not-allowed disabled:opacity-100" />
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button disabled={isSaving} type="submit" className="panel-btn-primary w-full sm:w-auto px-6">
+                  <Save className="h-4 w-4" /> {isSaving ? t.common.saving : P.saveData}
+                </button>
+              </div>
             </form>
           </div>
+        </section>
 
-        </div>
-      </main>
+        {/* SECCIÓN 2: CONTRASEÑA */}
+        <section className="panel-card p-6 md:p-8">
+          <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-cream">{P.security}</h2>
+          <p className="mt-1 mb-6 text-sm text-panel-muted">{P.securityHint}</p>
+
+          <form onSubmit={handleUpdatePassword} className="max-w-md space-y-4">
+            <div>
+              <label className="panel-label">{P.newPassword}</label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
+                <input required type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="••••••••" className="panel-input pl-11" />
+              </div>
+            </div>
+
+            <button disabled={isChangingPass} type="submit" className="panel-btn-secondary w-full sm:w-auto px-6">
+              {isChangingPass ? P.updating : P.changePassword}
+            </button>
+          </form>
+        </section>
+
+      </div>
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-    </div>
+    </>
   );
 }

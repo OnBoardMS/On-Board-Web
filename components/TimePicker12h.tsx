@@ -40,14 +40,14 @@ export function TimePicker12h({ value, onChange, disabled }: Props) {
           handleHour(parseInt(e.target.value, 10));
         }}
         disabled={disabled}
-        className="flex-1 bg-[#070a12] border border-white/10 rounded-xl px-3 py-3 text-sm text-brand-cream focus:border-blue-500 disabled:opacity-50"
+        className="panel-input flex-1 min-w-0 px-3 tabular-nums disabled:opacity-50"
       >
         <option value="">--</option>
         {Array.from({ length: 12 }, (_, i) => i + 1).map(h => (
           <option key={h} value={h}>{h}</option>
         ))}
       </select>
-      <span className="text-gray-500 self-center font-medium">:</span>
+      <span className="text-panel-dim self-center font-medium">:</span>
       <select
         value={hasValue ? minute : ''}
         onChange={e => {
@@ -55,7 +55,7 @@ export function TimePicker12h({ value, onChange, disabled }: Props) {
           handleMinute(parseInt(e.target.value, 10));
         }}
         disabled={disabled}
-        className="flex-1 bg-[#070a12] border border-white/10 rounded-xl px-3 py-3 text-sm text-brand-cream focus:border-blue-500 disabled:opacity-50"
+        className="panel-input flex-1 min-w-0 px-3 tabular-nums disabled:opacity-50"
       >
         <option value="">--</option>
         {Array.from({ length: 60 }, (_, i) => i).map(m => (
@@ -69,7 +69,7 @@ export function TimePicker12h({ value, onChange, disabled }: Props) {
           handlePeriod(e.target.value as 'AM' | 'PM');
         }}
         disabled={disabled}
-        className="bg-[#070a12] border border-white/10 rounded-xl px-3 py-3 text-sm text-brand-cream focus:border-blue-500 disabled:opacity-50"
+        className="panel-input w-auto px-3 disabled:opacity-50"
       >
         <option value="AM">AM</option>
         <option value="PM">PM</option>

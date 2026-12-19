@@ -3,15 +3,29 @@
 
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { User, LogOut, Settings, ChevronDown, Menu, Bell, Globe, Check } from "lucide-react";
 import { useSession } from "./SessionProvider";
 import { useNotifications } from "./NotificationContext";
 import { useLanguage } from "./LanguageContext";
 import { formatTimeNashville } from "@/utils/formatDate";
+import { usePanelT } from "@/hooks/usePanelT";
+import type { PanelDictionary } from "@/data/panelTranslations";
+
+// Título de la barra según la ruta (así cada página no tiene que traducirlo)
+const TITLE_BY_PATH: [prefix: string, key: keyof PanelDictionary["titles"]][] = [
+  ["/panel/dashboard", "dashboard"], ["/panel/projects/", "projectDetail"], ["/panel/projects", "projects"],
+  ["/panel/library", "library"], ["/panel/portfolio", "portfolio"], ["/panel/users", "users"],
+  ["/panel/clients", "clients"], ["/panel/calendar", "calendar"], ["/panel/payments", "payments"],
+  ["/panel/permissions", "permissions"], ["/panel/audit", "audit"], ["/panel/dev", "dev"], ["/panel/profile", "profile"],
+];
 
 export default function PanelNavbar({ title }: { title: string }) {
+  const { t } = usePanelT();
+  const pathname = usePathname();
+  const titleKey = TITLE_BY_PATH.find(([prefix]) => pathname?.startsWith(prefix))?.[1];
+  const shownTitle = titleKey ? t.titles[titleKey] : title;
   const { user, profile } = useSession();
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const { language, setLanguage } = useLanguage();
@@ -43,66 +57,70 @@ export default function PanelNavbar({ title }: { title: string }) {
   };
 
   return (
-    <header className="h-20 flex items-center justify-between px-4 md:px-8 border-b border-white/5 bg-[#070a12]/80 backdrop-blur-md sticky top-0 z-50">
+    <header className="h-16 flex items-center justify-between px-4 md:px-10 border-b border-panel-line bg-panel-bg/85 backdrop-blur-md sticky top-0 z-50">
       
-      <div className="flex items-center gap-4">
-        <button onClick={() => window.dispatchEvent(new Event('toggle-mobile-sidebar'))} className="md:hidden p-2 -ml-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
-          <Menu className="h-6 w-6" />
+      <div className="flex items-center gap-3 min-w-0">
+        <button onClick={() => window.dispatchEvent(new Event('toggle-mobile-sidebar'))} aria-label={t.navbar.openMenu} className="md:hidden h-10 w-10 -ml-1 grid place-items-center text-panel-muted hover:text-brand-cream hover:bg-white/[0.05] rounded-[10px] transition-colors">
+          <Menu className="h-5 w-5" />
         </button>
-        <h1 className="text-xl font-display font-semibold text-brand-cream hidden sm:block">{title}</h1>
+        <h1 className="text-[15px] sm:text-[17px] font-display font-semibold tracking-[-0.01em] text-brand-cream truncate">{shownTitle}</h1>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-4">
+      <div className="flex items-center gap-2 sm:gap-3">
         
         <button 
           onClick={() => setLanguage(language === 'es' ? 'en' : 'es')}
-          className="p-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-full transition-colors"
-          title="Cambiar idioma"
+          className="h-10 px-3 flex items-center gap-1.5 rounded-[10px] text-panel-muted ring-1 ring-panel-line2 hover:text-brand-cream hover:bg-white/[0.04] transition-colors"
+          title={t.navbar.changeLanguage}
+          aria-label={t.navbar.changeLanguage}
         >
-          <Globe className="h-5 w-5" />
+          <Globe className="h-[18px] w-[18px]" strokeWidth={1.8} />
+          <span className="hidden sm:inline text-xs font-semibold uppercase">{language}</span>
         </button>
 
         <div className="relative" ref={notifRef}>
           <button 
             onClick={() => setIsNotifOpen(!isNotifOpen)} 
-            className="relative p-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-full transition-colors"
+            aria-label={t.navbar.notifications}
+            aria-expanded={isNotifOpen}
+            className={`relative h-10 w-10 grid place-items-center rounded-[10px] ring-1 ring-panel-line2 transition-colors ${isNotifOpen ? 'bg-panel-raised text-brand-cream' : 'text-panel-muted hover:text-brand-cream hover:bg-white/[0.04]'}`}
           >
-            <Bell className="h-5 w-5" />
+            <Bell className="h-[18px] w-[18px]" strokeWidth={1.8} />
             {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-2 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
-              </span>
+              <span className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-state-danger ring-2 ring-panel-bg" />
             )}
           </button>
 
           {isNotifOpen && (
-            <div className="fixed sm:absolute top-[80px] sm:top-auto left-4 right-4 sm:left-auto sm:right-0 sm:w-80 bg-[#19212f] border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 z-[100]">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-[#0f1520]">
-                <h3 className="text-sm font-semibold text-brand-cream">Notificaciones</h3>
+            <div className="fixed sm:absolute top-[72px] sm:top-auto sm:mt-2 left-4 right-4 sm:left-auto sm:right-0 sm:w-96 bg-panel-raised rounded-2xl shadow-pop overflow-hidden animate-pop-in origin-top-right z-[100]">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-panel-line">
+                <h3 className="text-sm font-display font-semibold text-brand-cream">{t.navbar.notifications}</h3>
                 {unreadCount > 0 && (
-                  <button onClick={markAllAsRead} className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1">
-                    <Check className="h-3 w-3" /> Marcar leídas
+                  <button onClick={markAllAsRead} className="text-xs font-medium text-blue-400 hover:text-brand-cream flex items-center gap-1 transition-colors">
+                    <Check className="h-3.5 w-3.5" /> {t.navbar.markAllRead}
                   </button>
                 )}
               </div>
-              <div className="max-h-[60vh] sm:max-h-72 overflow-y-auto">
+              <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto">
                 {notifications.length === 0 ? (
-                  <div className="p-6 text-center text-sm text-gray-500">No tienes notificaciones.</div>
+                  <div className="px-6 py-10 text-center">
+                    <Bell className="h-6 w-6 text-panel-dim mx-auto mb-2" strokeWidth={1.6} />
+                    <p className="text-sm text-panel-muted">{t.navbar.noNotifications}</p>
+                  </div>
                 ) : (
                   notifications.map((n) => (
                     <Link 
                       key={n.id} 
                       href={n.link || "#"}
                       onClick={() => markAsRead(n.id)}
-                      className={`block px-4 py-3 border-b border-white/5 transition-colors hover:bg-white/5 ${!n.is_read ? 'bg-blue-500/5' : ''}`}
+                      className={`block px-5 py-3.5 border-b border-panel-line last:border-0 transition-colors hover:bg-white/[0.04] ${!n.is_read ? 'bg-blue-400/[0.06]' : ''}`}
                     >
                       <div className="flex gap-3">
-                        {!n.is_read && <div className="w-2 h-2 mt-1.5 rounded-full bg-blue-500 shrink-0"></div>}
+                        <div className={`w-2 h-2 mt-1.5 rounded-full shrink-0 ${!n.is_read ? 'bg-blue-400' : 'bg-transparent'}`}></div>
                         <div className="min-w-0 flex-1">
-                          <p className={`text-sm ${!n.is_read ? 'text-brand-cream font-medium' : 'text-gray-300'}`}>{n.title}</p>
-                          <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{n.message}</p>
-                          <p className="text-[10px] text-gray-500 mt-1">
+                          <p className={`text-sm leading-snug ${!n.is_read ? 'text-brand-cream font-semibold' : 'text-panel-muted'}`}>{n.title}</p>
+                          <p className="text-[13px] text-panel-muted mt-0.5 line-clamp-2">{n.message}</p>
+                          <p className="text-[11px] text-panel-dim mt-1.5 tabular-nums">
                             {formatTimeNashville(n.created_at)} (Nashville)
                           </p>
                         </div>
@@ -115,30 +133,30 @@ export default function PanelNavbar({ title }: { title: string }) {
           )}
         </div>
 
-        <div className="relative ml-1 sm:ml-2" ref={menuRef}>
-          <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="flex items-center gap-2 sm:gap-3 hover:bg-white/5 py-1.5 px-2 rounded-full transition-colors">
+        <div className="relative" ref={menuRef}>
+          <button onClick={() => setIsMenuOpen(!isMenuOpen)} aria-expanded={isMenuOpen} className={`flex items-center gap-2.5 h-10 pl-1 pr-1 sm:pr-3 rounded-full transition-colors ${isMenuOpen ? 'bg-panel-raised' : 'hover:bg-white/[0.04]'}`}>
             {profile?.avatar_url ? (
-              <img src={profile.avatar_url} alt="Profile" className="h-9 w-9 rounded-full object-cover border border-white/10" />
+              <img src={profile.avatar_url} alt="Profile" className="h-8 w-8 rounded-full object-cover ring-2 ring-panel-line2" />
             ) : (
-              <div className="h-9 w-9 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 font-bold border border-white/10">
+              <div className="h-8 w-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-display font-bold ring-2 ring-panel-line2">
                 {profile?.first_name?.[0] || <User className="h-4 w-4" />}
               </div>
             )}
-            <span className="hidden md:block text-sm text-brand-cream font-medium">{profile?.first_name || "Mi Cuenta"}</span>
-            <ChevronDown className={`hidden sm:block h-4 w-4 text-gray-500 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`} />
+            <span className="hidden md:block text-sm text-brand-cream font-medium">{profile?.first_name || t.navbar.myAccount}</span>
+            <ChevronDown className={`hidden sm:block h-4 w-4 text-panel-dim transition-transform duration-200 ${isMenuOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {isMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 bg-[#19212f] border border-white/10 rounded-2xl shadow-2xl py-2 animate-in fade-in slide-in-from-top-2 duration-200 z-[100]">
-              <div className="px-4 py-2 border-b border-white/5 mb-2">
-                <p className="text-sm font-medium text-brand-cream truncate">{profile?.first_name} {profile?.last_name}</p>
-                <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+            <div className="absolute right-0 mt-2 w-64 bg-panel-raised rounded-2xl shadow-pop p-1.5 animate-pop-in origin-top-right z-[100]">
+              <div className="px-3.5 py-3 mb-1 border-b border-panel-line">
+                <p className="text-sm font-semibold text-brand-cream truncate">{profile?.first_name} {profile?.last_name}</p>
+                <p className="text-xs text-panel-muted truncate mt-0.5">{user?.email}</p>
               </div>
-              <Link href="/panel/profile" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition-colors">
-                <Settings className="h-4 w-4" /> Editar Perfil
+              <Link href="/panel/profile" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-panel-muted hover:text-brand-cream hover:bg-white/[0.05] transition-colors">
+                <Settings className="h-4 w-4" /> {t.navbar.editProfile}
               </Link>
-              <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition-colors mt-1">
-                <LogOut className="h-4 w-4" /> Cerrar Sesión
+              <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-state-danger hover:bg-state-danger/10 transition-colors">
+                <LogOut className="h-4 w-4" /> {t.navbar.logout}
               </button>
             </div>
           )}

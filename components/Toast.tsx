@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, XCircle, X } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 
 export type ToastProps = {
   message: string;
@@ -11,6 +12,7 @@ export type ToastProps = {
 
 export default function Toast({ message, type, onClose }: ToastProps) {
   const [isVisible, setIsVisible] = useState(false);
+  const { t } = usePanelT();
 
   useEffect(() => {
     // Animación de entrada
@@ -31,23 +33,24 @@ export default function Toast({ message, type, onClose }: ToastProps) {
 
   return (
     <div
-      className={`fixed bottom-6 right-6 z-[100] flex items-center gap-3 rounded-2xl border px-6 py-4 shadow-2xl backdrop-blur-xl transition-all duration-300 ${
+      role={type === "error" ? "alert" : "status"}
+      className={`fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-[100] flex items-start gap-3 rounded-2xl bg-panel-raised/95 px-4 py-3.5 sm:px-5 shadow-pop ring-1 backdrop-blur-xl transition-[opacity,transform] duration-300 ease-out ${
         isVisible ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"
       } ${
-        type === "success" 
-          ? "bg-[#19212f]/90 border-green-500/30 text-green-400" 
-          : "bg-[#19212f]/90 border-red-500/30 text-red-400"
+        type === "success"
+          ? "ring-state-ok/30 text-state-ok"
+          : "ring-state-danger/30 text-state-danger"
       }`}
     >
       {type === "success" ? (
-        <CheckCircle2 className="h-5 w-5 shrink-0" />
+        <CheckCircle2 className="h-5 w-5 shrink-0 mt-px" />
       ) : (
-        <XCircle className="h-5 w-5 shrink-0" />
+        <XCircle className="h-5 w-5 shrink-0 mt-px" />
       )}
-      
-      <p className="text-sm font-medium text-brand-cream">{message}</p>
-      
-      <button onClick={handleClose} className="ml-2 text-gray-500 hover:text-white transition-colors">
+
+      <p className="flex-1 min-w-0 text-sm font-medium text-brand-cream [overflow-wrap:anywhere]">{message}</p>
+
+      <button onClick={handleClose} aria-label={t.messenger.closeNotice} className="-mr-1 -mt-0.5 panel-icon-btn h-7 w-7 shrink-0">
         <X className="h-4 w-4" />
       </button>
     </div>

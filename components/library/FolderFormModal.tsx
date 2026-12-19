@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type Props = {
   /** Carpeta donde se creará, o null si es la raíz. */
@@ -15,6 +16,8 @@ type Props = {
 /** Modal "Nueva Carpeta". Se monta al abrirse, así el nombre empieza vacío cada vez. */
 export default function FolderFormModal({ parentName, isSaving, onClose, onSubmit }: Props) {
   const [name, setName] = useState("");
+  const { t } = usePanelT();
+  const L = t.library;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,18 +25,18 @@ export default function FolderFormModal({ parentName, isSaving, onClose, onSubmi
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[#19212f] w-full max-w-sm rounded-3xl border border-white/10 shadow-2xl p-8 relative">
-        <button onClick={onClose} className="absolute top-6 right-6 text-gray-400 hover:text-white"><X className="h-5 w-5" /></button>
-        <h2 className="text-2xl font-display font-semibold text-brand-cream mb-6">Nueva Carpeta</h2>
+    <div className="panel-overlay z-50">
+      <div className="panel-modal w-full max-w-sm p-6 sm:p-7 relative">
+        <button onClick={onClose} aria-label={t.common.close} className="panel-icon-btn absolute top-5 right-5"><X className="h-5 w-5" /></button>
+        <h2 className="text-xl font-display font-bold tracking-[-0.02em] text-brand-cream mb-6">{L.newFolder}</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Nombre de la carpeta</label>
-            <input required type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Ej: Manuales de Marca" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
-            {parentName && <p className="text-xs text-gray-500 mt-1">Se creará dentro de &quot;{parentName}&quot;</p>}
+            <label className="panel-label">{L.folderName}</label>
+            <input required type="text" value={name} onChange={e => setName(e.target.value)} placeholder={L.folderPlaceholder} className="panel-input" />
+            {parentName && <p className="text-xs text-panel-dim mt-2">{L.createdInside(parentName)}</p>}
           </div>
-          <button disabled={isSaving} type="submit" className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-colors disabled:opacity-50">
-            {isSaving ? "Creando..." : "Crear Carpeta"}
+          <button disabled={isSaving} type="submit" className="panel-btn-primary w-full py-3.5">
+            {isSaving ? L.creating : L.createFolder}
           </button>
         </form>
       </div>

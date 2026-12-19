@@ -2,6 +2,7 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { Search, X, Loader2 } from 'lucide-react';
+import { usePanelT } from '@/hooks/usePanelT';
 import { createClient } from '@/utils/supabase/client';
 import { startDirectChat } from './hooks/useChatActions';
 
@@ -12,14 +13,6 @@ type Profile = {
   full_name: string | null;
   avatar_url: string | null;
   role: string | null;
-};
-
-// Diccionario para traducir los roles a un texto amigable
-const ROLE_LABELS: Record<string, string> = {
-  admin: 'Administrador',
-  supervisor: 'Supervisor',
-  designer: 'Diseñador',
-  community: 'Community Manager',
 };
 
 // Diccionario para ordenar jerárquicamente (menor número = más arriba)
@@ -44,6 +37,8 @@ export function NewChatModal({
   const [loading, setLoading] = useState(false);
   const [creatingFor, setCreatingFor] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
+  const { t } = usePanelT();
+  const M = t.messenger;
   const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
@@ -86,62 +81,62 @@ export function NewChatModal({
       onCreated(convId);
     } catch (error) {
       console.error('Error al crear chat:', error);
-      setCreateError('Hubo un error al crear el chat. Inténtalo de nuevo.');
+      setCreateError(M.createError);
     } finally {
       setCreatingFor(null);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="panel-overlay z-[100]">
       <div 
-        className="w-full max-w-md rounded-2xl bg-[#19212f] border border-white/10 shadow-2xl flex flex-col max-h-[80vh] animate-in fade-in zoom-in-95"
+        className="panel-modal w-full max-w-md flex flex-col max-h-[80vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-white/5">
-          <h3 className="text-lg font-bold text-brand-cream">Nuevo chat</h3>
-          <button onClick={onClose} className="p-1 rounded-full hover:bg-white/10 text-gray-400 transition-colors">
+        <div className="flex items-center justify-between px-5 pt-5 pb-4">
+          <h3 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-cream">{M.newChat}</h3>
+          <button onClick={onClose} aria-label={t.common.close} className="panel-icon-btn">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Buscador */}
-        <div className="p-4 border-b border-white/5">
+        <div className="px-5 pb-4 border-b border-panel-line">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
             <input
               type="text"
               autoFocus
-              placeholder="Buscar por nombre..."
+              placeholder={M.searchByName}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full rounded-xl bg-[#070a12] border border-white/10 py-2.5 pl-9 pr-4 text-sm text-brand-cream outline-none focus:border-blue-500 transition-all"
+              className="panel-input py-2.5 pl-10 pr-10"
             />
             {loading && (
-              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-500 animate-spin" />
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-400 animate-spin" />
             )}
           </div>
         </div>
 
         {createError && (
-          <p className="mx-4 mt-3 text-sm text-red-400 bg-red-500/10 rounded-xl px-4 py-2">{createError}</p>
+          <p className="mx-5 mt-3 text-sm text-state-danger bg-state-danger/10 rounded-xl px-4 py-2.5">{createError}</p>
         )}
 
         {/* Lista de usuarios */}
         <div className="flex-1 overflow-y-auto p-2">
           {users.length === 0 && !loading ? (
-            <p className="p-4 text-center text-sm text-gray-500">No se encontraron usuarios</p>
+            <p className="p-6 text-center text-sm text-panel-dim">{M.noUsersFound}</p>
           ) : (
             <ul className="space-y-1">
               {users.map((user) => {
                 // Nombre a mostrar (First + Last, o full_name de respaldo)
                 const displayName = user.first_name 
                   ? `${user.first_name} ${user.last_name || ''}`.trim() 
-                  : user.full_name || 'Usuario sin nombre';
+                  : user.full_name || M.unnamed;
                 
                 // Si el rol no coincide con el diccionario, mostramos el texto tal cual o un fallback
-                const roleLabel = user.role ? (ROLE_LABELS[user.role] || user.role) : 'Miembro del equipo';
+                const roleLabel = user.role ? ((t.roles as Record<string, string>)[user.role] || user.role) : M.teamMember;
                 
                 // Generar iniciales si no tiene foto
                 const initials = displayName.substring(0, 2).toUpperCase();
@@ -151,17 +146,17 @@ export function NewChatModal({
                     <button
                       onClick={() => handlePickUser(user.id)}
                       disabled={creatingFor !== null}
-                      className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5 transition-colors text-left disabled:opacity-50"
+                      className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/[0.05] transition-colors text-left disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                     >
                       {/* Avatar */}
                       {user.avatar_url ? (
                         <img
                           src={user.avatar_url}
                           alt={displayName}
-                          className="h-11 w-11 rounded-full object-cover border border-white/10 shrink-0"
+                          className="h-11 w-11 rounded-full object-cover ring-1 ring-panel-line2 shrink-0"
                         />
                       ) : (
-                        <div className="h-11 w-11 rounded-full bg-blue-500/20 text-blue-400 font-bold flex items-center justify-center border border-white/10 shrink-0">
+                        <div className="h-11 w-11 rounded-full bg-blue-500/15 text-blue-400 font-display font-bold text-sm flex items-center justify-center ring-1 ring-blue-400/25 shrink-0">
                           {initials}
                         </div>
                       )}
@@ -171,14 +166,14 @@ export function NewChatModal({
                         <p className="text-sm font-medium text-brand-cream truncate">
                           {displayName}
                         </p>
-                        <p className="text-xs text-gray-400 truncate mt-0.5">
+                        <p className="text-xs text-panel-muted truncate mt-0.5">
                           {roleLabel}
                         </p>
                       </div>
 
                       {/* Spinner si se está creando el chat con este usuario */}
                       {creatingFor === user.id && (
-                        <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />
+                        <Loader2 className="h-4 w-4 text-blue-400 animate-spin" />
                       )}
                     </button>
                   </li>

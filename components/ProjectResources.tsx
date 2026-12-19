@@ -4,6 +4,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { usePanelT } from "@/hooks/usePanelT";
 import { UploadCloud, X, Loader2, Download, FileText, Image as ImageIcon, Video, Trash2, Eye, Plus } from "lucide-react";
 
 type Resource = {
@@ -29,6 +30,8 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const supabase = useMemo(() => createClient(), []);
+  const { t } = usePanelT();
+  const r = t.resources;
 
   const fetchResources = useCallback(async () => {
     if (!projectId) { setResources([]); return; }
@@ -81,7 +84,7 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
         await supabase.storage.from('project_resources').remove([storagePath]);
       }
     }
-    if (failed.length > 0) setUploadError(`No se pudo subir: ${failed.join(', ')}`);
+    if (failed.length > 0) setUploadError(r.uploadFailed(failed.join(', ')));
 
     e.target.value = '';
     setUploading(false);
@@ -95,7 +98,7 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
     // Primero la fila: si la BD no deja borrar, el archivo de Storage se conserva
     const { error } = await supabase.from('project_resources').delete().eq('id', deleteTarget.id);
     if (error) {
-      setDeleteError("No se pudo eliminar: " + error.message);
+      setDeleteError(r.deleteFailed(error.message));
       setIsDeleting(false);
       return;
     }
@@ -113,7 +116,7 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
     setUploadError(null);
     // Si la subida o el cambio de la fila fallan, se conserva el archivo original
     const { error: storageError } = await supabase.storage.from('project_resources').upload(newPath, file);
-    if (storageError) { setUploadError(`No se pudo reemplazar "${resource.name}": ${storageError.message}`); return; }
+    if (storageError) { setUploadError(r.replaceFailed(resource.name, storageError.message)); return; }
     const { data } = supabase.storage.from('project_resources').getPublicUrl(newPath);
     const { error: dbError } = await supabase.from('project_resources').update({
       name: file.name, file_url: data.publicUrl, file_type: file.type,
@@ -121,7 +124,7 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
     }).eq('id', resource.id);
     if (dbError) {
       await supabase.storage.from('project_resources').remove([newPath]);
-      setUploadError(`No se pudo reemplazar "${resource.name}": ${dbError.message}`);
+      setUploadError(r.replaceFailed(resource.name, dbError.message));
       return;
     }
     await supabase.storage.from('project_resources').remove([resource.storage_path]);
@@ -135,58 +138,58 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
     link.click();
   };
 
-  const sectionTitle = type === 'support' ? 'Recursos de apoyo' : 'Trabajos realizados';
+  const sectionTitle = type === 'support' ? r.support : r.work;
   const emptyMessage = type === 'support'
-    ? (canEdit ? 'Sube imágenes, videos o archivos de apoyo para el equipo.' : 'No hay recursos de apoyo disponibles.')
-    : (canEdit ? 'Sube tu trabajo terminado para revisión.' : 'Aún no hay trabajos realizados.');
+    ? (canEdit ? r.supportEmptyEdit : r.supportEmpty)
+    : (canEdit ? r.workEmptyEdit : r.workEmpty);
 
   if (!projectId) {
     return (
-      <div className="p-4 bg-[#070a12] border border-white/10 rounded-xl text-xs text-gray-500 text-center">
-        Guarda el proyecto primero para poder añadir {sectionTitle.toLowerCase()}.
+      <div className="p-4 bg-panel-bg/60 ring-1 ring-panel-line rounded-xl text-xs text-panel-muted text-center">
+        {r.saveFirst(sectionTitle.toLowerCase())}
       </div>
     );
   }
 
   return (
     <div>
-      <label className="block text-sm text-gray-400 mb-2">{sectionTitle}</label>
+      <label className="block font-display text-[15px] font-semibold text-brand-cream mb-3">{sectionTitle}</label>
       <input type="file" multiple ref={fileInputRef} onChange={handleUpload} className="hidden"
         accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar" />
 
       {loading && resources.length === 0 ? (
-        <div className="flex items-center justify-center py-4 text-gray-500 text-xs">
-          <Loader2 className="h-4 w-4 animate-spin mr-2" /> Cargando...
+        <div className="flex items-center justify-center py-4 text-panel-muted text-xs">
+          <Loader2 className="h-4 w-4 animate-spin mr-2" /> {r.loading}
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           {resources.map(resource => {
             const isImage = resource.file_type?.includes('image');
             const isVideo = resource.file_type?.includes('video');
             return (
-              <div key={resource.id} className="relative w-24 h-24 rounded-lg overflow-hidden bg-[#070a12] border border-white/10 group">
+              <div key={resource.id} className="relative w-28 h-28 rounded-xl overflow-hidden bg-panel-bg ring-1 ring-panel-line2 shadow-card group transition-transform duration-200 ease-out hover:-translate-y-0.5">
                 {isImage ? (
                   <img src={resource.file_url} alt={resource.name} className="w-full h-full object-cover" />
                 ) : isVideo ? (
                   <div className="w-full h-full flex items-center justify-center"><Video className="h-8 w-8 text-blue-400" /></div>
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center"><FileText className="h-8 w-8 text-gray-500" /></div>
+                  <div className="w-full h-full flex items-center justify-center"><FileText className="h-8 w-8 text-panel-dim" /></div>
                 )}
 
-                <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
-                  <button type="button" onClick={() => setPreview(resource)} className="p-1.5 bg-white/10 hover:bg-white/20 rounded-md text-white" title="Ver"><Eye className="h-3.5 w-3.5" /></button>
-                  <button type="button" onClick={() => handleDownload(resource)} className="p-1.5 bg-white/10 hover:bg-white/20 rounded-md text-white" title="Descargar"><Download className="h-3.5 w-3.5" /></button>
+                <div className="absolute inset-0 bg-panel-bg/80 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 flex items-center justify-center gap-1">
+                  <button type="button" onClick={() => setPreview(resource)} className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-white" title={r.view} aria-label={r.view}><Eye className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => handleDownload(resource)} className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-white" title={r.download} aria-label={r.download}><Download className="h-3.5 w-3.5" /></button>
                   {canEdit && (
-                    <button type="button" onClick={() => { const input = document.createElement('input'); input.type = 'file'; input.onchange = (e) => handleReplace(resource, e as any); input.click(); }} className="p-1.5 bg-blue-500/80 hover:bg-blue-500 rounded-md text-white" title="Reemplazar"><UploadCloud className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => { const input = document.createElement('input'); input.type = 'file'; input.onchange = (e) => handleReplace(resource, e as any); input.click(); }} className="p-1.5 bg-blue-500 hover:bg-blue-400 rounded-lg text-white" title={r.replace} aria-label={r.replace}><UploadCloud className="h-3.5 w-3.5" /></button>
                   )}
                 </div>
 
                 {canEdit && (
-                  <button type="button" onClick={() => { setDeleteError(null); setDeleteTarget(resource); }} className="absolute top-1 right-1 p-1 bg-red-500 hover:bg-red-600 rounded-full text-white shadow-lg opacity-0 group-hover:opacity-100 transition-opacity" title="Eliminar"><X className="h-3 w-3" /></button>
+                  <button type="button" onClick={() => { setDeleteError(null); setDeleteTarget(resource); }} className="absolute top-1.5 right-1.5 p-1 bg-state-danger hover:brightness-110 rounded-full text-[#2a0f0a] shadow-lg opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity" title={r.remove} aria-label={r.remove}><X className="h-3 w-3" /></button>
                 )}
 
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-1.5">
-                  <p className="text-[10px] text-white truncate">{resource.name}</p>
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/85 to-transparent px-2 pb-1.5 pt-4">
+                  <p className="text-[11px] font-medium text-white truncate">{resource.name}</p>
                 </div>
               </div>
             );
@@ -196,32 +199,34 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-24 h-24 bg-[#070a12] border-2 border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center hover:border-blue-500 transition-colors"
+              aria-label={r.uploadFiles}
+              className="w-28 h-28 bg-panel-bg/50 border border-dashed border-panel-line2 rounded-xl flex flex-col items-center justify-center gap-1 text-panel-dim hover:border-blue-400/70 hover:text-blue-400 transition-colors duration-150"
             >
-              <Plus className="h-6 w-6 text-gray-500" />
+              <Plus className="h-6 w-6" />
+              <span className="text-[11px] font-medium">{r.upload}</span>
             </button>
           )}
 
           {uploading && (
-            <div className="w-24 h-24 bg-[#070a12] border-2 border-dashed border-blue-500/50 rounded-lg flex flex-col items-center justify-center">
-              <Loader2 className="h-6 w-6 text-blue-500 animate-spin" />
+            <div className="w-28 h-28 bg-panel-bg/50 border border-dashed border-blue-400/60 rounded-xl flex flex-col items-center justify-center">
+              <Loader2 className="h-6 w-6 text-blue-400 animate-spin" />
             </div>
           )}
         </div>
       )}
 
       {uploadError && (
-        <p className="text-xs text-red-400 bg-red-500/10 rounded-lg px-3 py-2 mt-2">{uploadError}</p>
+        <p className="text-xs text-state-danger bg-state-danger/10 rounded-lg px-3 py-2 mt-3">{uploadError}</p>
       )}
 
       {!loading && resources.length === 0 && !canEdit && (
-        <p className="text-xs text-gray-500 mt-2">{emptyMessage}</p>
+        <p className="text-sm text-panel-dim mt-1">{emptyMessage}</p>
       )}
 
       {deleteTarget && (
         <ConfirmDialog
-          title="¿Eliminar archivo?"
-          message={<>Se borrará <span className="text-brand-cream">{deleteTarget.name}</span>. Esta acción no se puede deshacer.</>}
+          title={r.deleteTitle}
+          message={<>{r.deleteWillRemove} <span className="text-brand-cream">{deleteTarget.name}</span>. {r.cannotUndo}</>}
           isProcessing={isDeleting}
           error={deleteError}
           onCancel={() => setDeleteTarget(null)}
@@ -230,18 +235,18 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
       )}
 
       {preview && (
-        <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPreview(null)}>
+        <div className="fixed inset-0 z-[100] bg-panel-bg/95 backdrop-blur-sm flex items-center justify-center p-4" style={{ animation: "panel-fade 180ms ease-out both" }} onClick={() => setPreview(null)}>
           <div className="relative max-w-5xl max-h-[90vh] w-full" onClick={e => e.stopPropagation()}>
-            <button onClick={() => setPreview(null)} className="absolute -top-2 -right-2 z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white"><X className="h-5 w-5" /></button>
+            <button onClick={() => setPreview(null)} aria-label={t.common.close} className="absolute -top-2 -right-2 z-10 p-2 bg-panel-raised ring-1 ring-panel-line2 hover:bg-panel-hover rounded-full text-white"><X className="h-5 w-5" /></button>
             {preview.file_type?.includes('image') ? (
               <img src={preview.file_url} alt={preview.name} className="w-full h-full object-contain rounded-lg" />
             ) : preview.file_type?.includes('video') ? (
               <video src={preview.file_url} controls autoPlay className="w-full h-full max-h-[85vh] rounded-lg" />
             ) : (
-              <div className="bg-[#19212f] rounded-2xl p-12 text-center">
-                <FileText className="h-16 w-16 text-gray-500 mx-auto mb-4" />
+              <div className="panel-modal p-12 text-center">
+                <FileText className="h-14 w-14 text-panel-dim mx-auto mb-4" strokeWidth={1.6} />
                 <p className="text-brand-cream font-medium mb-2">{preview.name}</p>
-                <button onClick={() => handleDownload(preview)} className="mt-4 inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-sm font-medium"><Download className="h-4 w-4" /> Descargar</button>
+                <button onClick={() => handleDownload(preview)} className="panel-btn-primary mt-4"><Download className="h-4 w-4" /> {r.download}</button>
               </div>
             )}
           </div>

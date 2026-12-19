@@ -3,6 +3,7 @@
 
 import { Trash2 } from "lucide-react";
 import type { LibraryTarget } from "@/utils/library";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type Props = {
   target: LibraryTarget;
@@ -14,17 +15,19 @@ type Props = {
 /** Confirmación para borrar un archivo o una carpeta (con todo su contenido). */
 export default function DeleteLibraryDialog({ target, isDeleting, onCancel, onConfirm }: Props) {
   const isFolder = target.type === 'folder';
+  const { t } = usePanelT();
+  const L = t.library;
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[#19212f] w-full max-w-sm rounded-3xl border border-white/10 shadow-2xl p-8 text-center">
-        <Trash2 className="h-12 w-12 text-red-500 mx-auto mb-4" />
-        <h3 className="text-xl font-bold text-brand-cream mb-2">¿Eliminar {isFolder ? 'carpeta' : 'archivo'}?</h3>
-        <p className="text-sm text-gray-400 mb-6">
-          {isFolder ? `Se borrará "${target.name}" y todo su contenido.` : `Se borrará "${target.name}".`}
+    <div className="panel-overlay z-[60]">
+      <div className="panel-modal w-full max-w-sm p-7 text-center">
+        <div className="w-14 h-14 bg-state-danger/[0.12] rounded-2xl ring-1 ring-state-danger/25 flex items-center justify-center mx-auto mb-4"><Trash2 className="h-6 w-6 text-state-danger" /></div>
+        <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream mb-2">{isFolder ? L.deleteFolderTitle : L.deleteFileTitle}</h3>
+        <p className="text-sm text-panel-muted mb-6 [overflow-wrap:anywhere]">
+          {isFolder ? L.deleteFolderMsg(target.name) : L.deleteFileMsg(target.name)}
         </p>
         <div className="flex gap-3">
-          <button onClick={onCancel} className="flex-1 py-3 bg-white/5 hover:bg-white/10 text-brand-cream font-medium rounded-xl">Cancelar</button>
-          <button onClick={onConfirm} disabled={isDeleting} className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white font-medium rounded-xl disabled:opacity-50">{isDeleting ? "Eliminando..." : "Sí, eliminar"}</button>
+          <button onClick={onCancel} className="panel-btn-secondary flex-1 py-3">{t.common.cancel}</button>
+          <button onClick={onConfirm} disabled={isDeleting} className="panel-btn-danger flex-1 py-3">{isDeleting ? t.common.deleting : t.common.yesDelete}</button>
         </div>
       </div>
     </div>

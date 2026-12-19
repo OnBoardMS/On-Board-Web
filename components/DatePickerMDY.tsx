@@ -70,7 +70,7 @@ export function DatePickerMDY({ value, onChange, required, disabled, placeholder
   return (
     <div className="relative" ref={ref}>
       <div className="relative">
-        <CalendarIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+        <CalendarIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
         <input
           type="text"
           value={value ? formatDisplay(value) : ""}
@@ -79,13 +79,13 @@ export function DatePickerMDY({ value, onChange, required, disabled, placeholder
           required={required}
           disabled={disabled}
           onClick={() => !disabled && setIsOpen(!isOpen)}
-          className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-11 pr-10 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors cursor-pointer disabled:opacity-50"
+          className="panel-input pl-11 pr-10 cursor-pointer disabled:opacity-50"
         />
         {value && !disabled && (
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onChange(""); }}
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-red-400"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md text-panel-dim hover:text-state-danger"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -93,13 +93,13 @@ export function DatePickerMDY({ value, onChange, required, disabled, placeholder
       </div>
 
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-[#0f1520] border border-white/10 rounded-xl shadow-2xl p-3 animate-in fade-in slide-in-from-top-1">
+        <div className="absolute z-50 w-full min-w-[264px] mt-1.5 bg-panel-raised rounded-xl shadow-pop p-3 animate-pop-in origin-top">
           {/* Header */}
           <div className="flex items-center justify-between mb-3">
             <button
               type="button"
               onClick={() => setViewDate(new Date(year, month - 1, 1))}
-              className="p-1.5 hover:bg-white/5 rounded-lg text-gray-400 hover:text-white transition-colors"
+              className="p-1.5 hover:bg-white/[0.06] rounded-lg text-panel-muted hover:text-brand-cream transition-colors"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -110,7 +110,7 @@ export function DatePickerMDY({ value, onChange, required, disabled, placeholder
                 className="bg-transparent border-none text-brand-cream text-sm font-medium focus:outline-none cursor-pointer"
               >
                 {monthNames.map((m, i) => (
-                  <option key={m} value={i} className="bg-[#0f1520]">{m}</option>
+                  <option key={m} value={i} className="bg-panel-raised">{m}</option>
                 ))}
               </select>
               <input
@@ -125,7 +125,7 @@ export function DatePickerMDY({ value, onChange, required, disabled, placeholder
             <button
               type="button"
               onClick={() => setViewDate(new Date(year, month + 1, 1))}
-              className="p-1.5 hover:bg-white/5 rounded-lg text-gray-400 hover:text-white transition-colors"
+              className="p-1.5 hover:bg-white/[0.06] rounded-lg text-panel-muted hover:text-brand-cream transition-colors"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -134,7 +134,7 @@ export function DatePickerMDY({ value, onChange, required, disabled, placeholder
           {/* Weekdays */}
           <div className="grid grid-cols-7 gap-1 mb-1">
             {weekDays.map(d => (
-              <div key={d} className="text-center text-[10px] font-medium text-gray-500 py-1">{d}</div>
+              <div key={d} className="text-center text-[10.5px] font-medium text-panel-dim py-1">{d}</div>
             ))}
           </div>
 
@@ -151,12 +151,12 @@ export function DatePickerMDY({ value, onChange, required, disabled, placeholder
                   key={day}
                   type="button"
                   onClick={() => handleSelectDay(day)}
-                  className={`text-xs py-1.5 rounded-lg transition-colors ${
+                  className={`text-xs py-1.5 rounded-lg tabular-nums transition-colors ${
                     isSelected
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-blue-500 text-white font-semibold shadow-cta'
                       : isToday
-                        ? 'bg-white/10 text-brand-cream'
-                        : 'text-gray-300 hover:bg-white/5'
+                        ? 'ring-1 ring-blue-400/60 text-brand-cream'
+                        : 'text-brand-cream/80 hover:bg-white/[0.06]'
                   }`}
                 >
                   {day}

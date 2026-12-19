@@ -9,6 +9,7 @@ import {
   JOB_STAGES, JOB_TYPES, SUPERVISOR_ROLES,
   type Job, type JobPayload, type ClientOption, type ProfileOption,
 } from "@/utils/jobs";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type Props = {
   /** Proyecto a editar, o null para crear uno nuevo. */
@@ -30,6 +31,8 @@ const fullName = (p: { first_name: string; last_name: string }) => `${p.first_na
 export default function JobFormModal({
   editingJob, presetStatus, clients, profiles, isAdminOrCommunity, currentProfileId, isSaving, onClose, onSubmit,
 }: Props) {
+  const { t } = usePanelT();
+  const p = t.projects;
   // Al crear, el encargado por defecto es quien crea el proyecto (si tiene rol para serlo).
   const defaultEncargado = !editingJob && isAdminOrCommunity
     ? profiles.find(p => p.id === currentProfileId)
@@ -68,93 +71,93 @@ export default function JobFormModal({
   const encargadoProfiles = profiles.filter(p => SUPERVISOR_ROLES.includes(p.role));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[#19212f] w-full max-w-2xl rounded-3xl border border-white/10 shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto animate-in zoom-in-95">
-        <button onClick={onClose} className="absolute top-6 right-6 text-gray-400 hover:text-white"><X className="h-5 w-5" /></button>
-        <h2 className="text-2xl font-display font-semibold text-brand-cream mb-6">
-          {editingJob ? "Editar Proyecto" : "Nuevo Proyecto"}
+    <div className="panel-overlay z-50">
+      <div className="panel-modal w-full max-w-2xl p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
+        <button onClick={onClose} aria-label={t.common.close} className="panel-icon-btn absolute top-5 right-5 h-9 w-9"><X className="h-5 w-5" /></button>
+        <h2 className="text-2xl font-display font-bold tracking-[-0.02em] text-brand-cream mb-6 pr-10">
+          {editingJob ? p.editTitle : p.newProject}
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
             <div className="md:col-span-2">
-              <label className="block text-sm text-gray-400 mb-1">Título del proyecto *</label>
-              <input required type="text" value={titulo} onChange={e => setTitulo(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
+              <label className="panel-label">{p.titleLabel}</label>
+              <input required type="text" value={titulo} onChange={e => setTitulo(e.target.value)} className="panel-input" />
             </div>
 
             <SearchSelect
-              label="Cliente"
+              label={p.client}
               icon={Search}
-              placeholder="Buscar cliente..."
+              placeholder={p.searchClient}
               text={searchClient}
               onTextChange={t => { setSearchClient(t); setClientId(""); }}
               onSelect={o => { setClientId(o.id); setSearchClient(o.label); }}
               options={clients.map(c => ({ id: c.id, label: c.nombre }))}
-              emptyText="No encontrado"
+              emptyText={p.notFound}
             />
 
             <SearchSelect
-              label="Responsable (diseñador)"
+              label={p.designer}
               icon={User}
-              placeholder="Buscar diseñador..."
+              placeholder={p.searchDesigner}
               text={searchUser}
               onTextChange={t => { setSearchUser(t); setAssignedTo(""); }}
               onSelect={o => { setAssignedTo(o.id); setSearchUser(o.label); }}
               options={profiles.map(p => ({ id: p.id, label: fullName(p) }))}
-              emptyText="No encontrado"
+              emptyText={p.notFound}
             />
 
             {/* Encargado (solo roles con permiso) */}
             {isAdminOrCommunity && (
               <SearchSelect
-                label={<><Shield className="h-3.5 w-3.5" /> Encargado (supervisa)</>}
-                labelClassName="block text-sm text-gray-400 mb-1 flex items-center gap-1"
+                label={<><Shield className="h-3.5 w-3.5" /> {p.supervisorLabel}</>}
+                labelClassName="panel-label flex items-center gap-1"
                 icon={Shield}
-                placeholder="Buscar encargado..."
+                placeholder={p.searchSupervisor}
                 text={searchEncargado}
                 onTextChange={t => { setSearchEncargado(t); setEncargadoId(""); }}
                 onSelect={o => { setEncargadoId(o.id); setSearchEncargado(o.label); }}
                 options={encargadoProfiles.map(p => ({ id: p.id, label: fullName(p), color: p.color }))}
-                emptyText="No hay encargados disponibles"
+                emptyText={p.noSupervisors}
                 openOnEmpty
                 showColor
               />
             )}
 
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Tipo</label>
-              <select value={tipo} onChange={e => setTipo(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
-                {JOB_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              <label className="panel-label">{p.type}</label>
+              <select value={tipo} onChange={e => setTipo(e.target.value)} className="panel-input">
+                {JOB_TYPES.map(v => <option key={v} value={v}>{t.jobTypes[v] ?? v}</option>)}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Etapa</label>
-              <select value={estado} onChange={e => setEstado(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
-                {JOB_STAGES.map(c => <option key={c} value={c}>{c}</option>)}
+              <label className="panel-label">{p.stage}</label>
+              <select value={estado} onChange={e => setEstado(e.target.value)} className="panel-input">
+                {JOB_STAGES.map(c => <option key={c} value={c}>{t.jobStages[c] ?? c}</option>)}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Prioridad</label>
-              <select value={prioridad} onChange={e => setPrioridad(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
-                <option value="Normal">Normal</option>
-                <option value="Alta">Alta</option>
+              <label className="panel-label">{p.priority}</label>
+              <select value={prioridad} onChange={e => setPrioridad(e.target.value)} className="panel-input">
+                <option value="Normal">{t.priorities.Normal}</option>
+                <option value="Alta">{t.priorities.Alta}</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Fecha de entrega</label>
+              <label className="panel-label">{p.dueDate}</label>
               <DatePickerMDY value={dueDate} onChange={setDueDate} />
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm text-gray-400 mb-1">Detalle</label>
-              <textarea rows={3} value={detalle} onChange={e => setDetalle(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 resize-none" />
+              <label className="panel-label">{p.detail}</label>
+              <textarea rows={3} value={detalle} onChange={e => setDetalle(e.target.value)} className="panel-input resize-none" />
             </div>
           </div>
 
-          <button disabled={isSaving} type="submit" className="w-full mt-6 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-colors disabled:opacity-50">
-            {isSaving ? "Guardando..." : (editingJob ? "Guardar Cambios" : "Crear Proyecto")}
+          <button disabled={isSaving} type="submit" className="panel-btn-primary w-full mt-6 py-3.5">
+            {isSaving ? t.common.saving : (editingJob ? p.saveChanges : p.createProject)}
           </button>
         </form>
       </div>

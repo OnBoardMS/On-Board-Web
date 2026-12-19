@@ -5,6 +5,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { DatePickerMDY } from "@/components/DatePickerMDY";
 import { PAYMENT_METHODS, todayISO, type Payment } from "@/utils/payments";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type Props = {
   payment: Payment;
@@ -17,45 +18,51 @@ type Props = {
 export default function MarkPaidDialog({ payment, isSaving, onCancel, onConfirm }: Props) {
   const [metodo, setMetodo] = useState("");
   const [fecha, setFecha] = useState(todayISO());
+  const { t } = usePanelT();
+  const P = t.payments;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[#19212f] w-full max-w-md rounded-3xl border border-white/10 shadow-2xl p-8 animate-in zoom-in-95">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl font-bold text-brand-cream">Marcar como pagado</h3>
-          <button onClick={onCancel} className="text-gray-400 hover:text-white"><X className="h-5 w-5" /></button>
+    <div className="panel-overlay z-[60]">
+      <div className="panel-modal w-full max-w-md p-6 sm:p-7">
+        <div className="flex items-center justify-between mb-5">
+          <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream">{P.markPaidTitle}</h3>
+          <button onClick={onCancel} aria-label={t.common.close} className="panel-icon-btn"><X className="h-5 w-5" /></button>
         </div>
-        <div className="bg-[#070a12] rounded-xl p-4 mb-4 border border-white/5">
-          <p className="text-sm text-gray-400 mb-1">Cliente</p>
-          <p className="text-brand-cream font-medium mb-3">{payment.client?.nombre}</p>
-          <p className="text-sm text-gray-400 mb-1">Monto</p>
-          <p className="text-2xl font-bold text-green-400">${payment.monto}</p>
+        <div className="bg-panel-bg/60 rounded-xl p-4 mb-5 ring-1 ring-panel-line flex items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[12px] text-panel-muted">{P.client}</p>
+            <p className="text-brand-cream font-semibold truncate">{payment.client?.nombre}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-[12px] text-panel-muted">{P.amount}</p>
+            <p className="font-display text-2xl font-bold text-state-ok tabular-nums">${payment.monto}</p>
+          </div>
         </div>
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Método de pago *</label>
+            <label className="panel-label">{P.method}</label>
             <select
               value={metodo}
               onChange={e => setMetodo(e.target.value)}
-              className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500"
+              className="panel-input"
             >
-              <option value="">Seleccionar...</option>
-              {PAYMENT_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
+              <option value="">{P.select}</option>
+              {PAYMENT_METHODS.map(m => <option key={m} value={m}>{t.paymentMethods[m] ?? m}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Fecha de pago</label>
+            <label className="panel-label">{P.payDate}</label>
             <DatePickerMDY value={fecha} onChange={setFecha} />
           </div>
         </div>
         <div className="flex gap-3 mt-6">
-          <button onClick={onCancel} className="flex-1 py-3 bg-white/5 hover:bg-white/10 text-brand-cream text-sm font-medium rounded-xl transition-colors">Cancelar</button>
+          <button onClick={onCancel} className="panel-btn-secondary flex-1 py-3">{t.common.cancel}</button>
           <button
             onClick={() => onConfirm(metodo, fecha)}
             disabled={isSaving || !metodo}
-            className="flex-1 py-3 bg-green-600 hover:bg-green-500 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50"
+            className="panel-btn flex-1 py-3 bg-state-ok text-[#0b2417] hover:brightness-110"
           >
-            {isSaving ? 'Guardando...' : 'Confirmar pago'}
+            {isSaving ? t.common.saving : P.confirmPayment}
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@
 'use client';
 import { useState, useMemo } from 'react';
 import { Search, Plus, Menu } from 'lucide-react';
+import { usePanelT } from '@/hooks/usePanelT';
 import { useChat } from './ChatContext';
 import { InboxItem } from './InboxItem';
 import { NewChatModal } from './NewChatModal';
@@ -18,6 +19,8 @@ export function InboxList({
   onChatCreated: (id: string) => void;
 }) {
   const { inbox } = useChat();
+  const { t } = usePanelT();
+  const M = t.messenger;
   const [query, setQuery] = useState('');
   const [showNewChat, setShowNewChat] = useState(false);
 
@@ -29,41 +32,41 @@ export function InboxList({
   }, [inbox, query]);
 
   return (
-    <div className="flex h-full flex-col bg-[#070a12] relative">
+    <div className="flex h-full flex-col bg-panel-surface relative">
       
-      <div className="p-4 border-b border-white/5">
+      <div className="p-4 border-b border-panel-line">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-brand-cream">Mensajes</h2>
+          <h2 className="font-display text-[22px] font-bold tracking-[-0.02em] text-brand-cream">{M.messages}</h2>
           
           {/* BOTÓN DE 3 RAYITAS (Solo móvil) */}
           <button
             onClick={() => window.dispatchEvent(new Event('toggle-mobile-sidebar'))}
-            className="md:hidden p-2 -mr-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-xl transition-colors"
-            aria-label="Abrir menú"
+            className="md:hidden panel-icon-btn h-10 w-10 -mr-2"
+            aria-label={M.openMenu}
           >
             <Menu className="h-6 w-6" />
           </button>
         </div>
 
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
           <input
             type="text"
-            placeholder="Buscar chats..."
+            placeholder={M.searchChats}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full rounded-lg bg-[#19212f] py-2.5 pl-9 pr-4 text-sm text-brand-cream outline-none border border-white/5 focus:border-blue-500/50 transition-all"
+            className="panel-input py-2.5 pl-10"
           />
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto p-2 pb-24">
         {filteredInbox.length === 0 ? (
-          <div className="p-8 text-center text-sm text-gray-500">
-            {query ? 'No se encontraron chats' : 'No tienes mensajes aún'}
+          <div className="p-8 text-center text-sm text-panel-dim">
+            {query ? M.noChatsFound : M.noMessagesYet}
           </div>
         ) : (
-          <ul>
+          <ul className="space-y-0.5">
             {filteredInbox.map((item) => (
               <InboxItem
                 key={item.conversation_id}
@@ -78,8 +81,8 @@ export function InboxList({
 
       <button
         onClick={() => setShowNewChat(true)}
-        className="absolute bottom-6 right-6 h-12 w-12 rounded-full bg-blue-600 text-white shadow-lg flex items-center justify-center hover:bg-blue-700 hover:scale-105 transition-all"
-        aria-label="Nuevo chat"
+        className="absolute bottom-5 right-5 h-12 w-12 rounded-full bg-blue-500 text-white shadow-cta ring-1 ring-white/10 flex items-center justify-center hover:bg-blue-400 active:scale-[0.96] transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+        aria-label={M.newChat}
       >
         <Plus className="h-6 w-6" />
       </button>

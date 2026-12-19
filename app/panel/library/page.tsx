@@ -1,7 +1,7 @@
 // app/panel/library/page.tsx
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
@@ -18,6 +18,7 @@ import DeleteLibraryDialog from "@/components/library/DeleteLibraryDialog";
 import {
   canManageLibrary, getFolder, listLibrary, uploadLibraryFile, createFolder,
   deleteLibraryFile, deleteFolderTree, moveFile, moveFolder, triggerDownload, requestDownload,
+  fetchSignedUrls, fetchDownloadUrl, backfillThumbnail, type SignedFileUrls,
   type LibraryFile, type LibraryFolder, type LibraryTarget,
 } from "@/utils/library";
 import { Plus, FolderPlus, Search, ArrowLeft, Loader2 } from "lucide-react";
@@ -50,6 +51,8 @@ export default function LibraryPage() {
   const [isMoving, setIsMoving] = useState(false);
 
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  // El bucket es privado: miniaturas y visor usan URLs firmadas (solo quien gestiona la biblioteca)
+  const [signedUrls, setSignedUrls] = useState<Record<string, SignedFileUrls>>({});
 
   // Enlace directo a una carpeta (?folder=id)
   useEffect(() => {
@@ -66,6 +69,39 @@ export default function LibraryPage() {
   }, [supabase, currentFolder, searchQuery]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // URLs firmadas: todos reciben las miniaturas; quien gestiona, también el original.
+  // Solo se piden las que faltan (así no parpadean con cada cambio en tiempo real); pasados
+  // 50 min, o si cambia el permiso, se vuelven a firmar todas, porque caducan a la hora.
+  const signedAtRef = useRef(0);
+  const signedAsManagerRef = useRef<boolean | null>(null);
+  const requestedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!profile || files.length === 0) return;
+    const stale = Date.now() - signedAtRef.current > 50 * 60 * 1000 || signedAsManagerRef.current !== canManage;
+    if (stale) requestedRef.current = new Set();
+    const ids = files.map(f => f.id).filter(id => !requestedRef.current.has(id));
+    if (ids.length === 0) return;
+    ids.forEach(id => requestedRef.current.add(id));
+    if (stale) { signedAtRef.current = Date.now(); signedAsManagerRef.current = canManage; }
+    // Sin cancelar: los ids ya quedaron marcados como pedidos, la respuesta siempre se guarda
+    fetchSignedUrls(ids).then(urls => setSignedUrls(prev => (stale ? urls : { ...prev, ...urls })));
+  }, [profile, canManage, files]);
+
+  // Imágenes subidas antes de existir las miniaturas: quien gestiona las genera al verlas
+  // (una vez por archivo y sesión). Los demás las verán la próxima vez que carguen la carpeta.
+  const backfilledRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!canManage) return;
+    const missing = files.filter(f =>
+      f.file_type?.includes('image') && signedUrls[f.id]?.url && !signedUrls[f.id]?.thumb_url && !backfilledRef.current.has(f.id)
+    );
+    if (missing.length === 0) return;
+    missing.forEach(f => backfilledRef.current.add(f.id));
+    (async () => {
+      for (const f of missing) await backfillThumbnail(supabase, f, signedUrls[f.id].url as string);
+    })();
+  }, [canManage, files, signedUrls, supabase]);
 
   // Tiempo real: si otro usuario sube, mueve o borra algo, la vista se actualiza.
   useRealtimeRefetch("library", [{ table: "library_files" }, { table: "folders" }], () => fetchData(false));
@@ -114,10 +150,12 @@ export default function LibraryPage() {
     setIsCreatingFolder(false);
   };
 
-  const handleDownload = (file: LibraryFile) => {
+  const handleDownload = async (file: LibraryFile) => {
     if (!user) return;
     if (canManage) {
-      triggerDownload(file);
+      const result = await fetchDownloadUrl(file.id);
+      if ('url' in result) triggerDownload(result.url);
+      else setToast({ message: 'Error: ' + ('error' in result ? result.error : 'No se pudo descargar'), type: 'error' });
       return;
     }
 
@@ -126,12 +164,21 @@ export default function LibraryPage() {
       type: 'success'
     });
 
+    // El servidor comprueba si hay una solicitud aprobada (y la marca como usada)
+    const result = await fetchDownloadUrl(file.id);
+    if ('url' in result) {
+      triggerDownload(result.url);
+      setToast({ message: 'Descarga iniciada', type: 'success' });
+      return;
+    }
+    if ('error' in result) {
+      setToast({ message: 'Error: ' + result.error, type: 'error' });
+      return;
+    }
+
     requestDownload(supabase, file, user.id, profile?.first_name || 'Un usuario')
       .then(result => {
-        if (result === 'used') {
-          triggerDownload(file);
-          setToast({ message: 'Descarga iniciada', type: 'success' });
-        } else if (result === 'pending') {
+        if (result === 'pending') {
           setToast({ message: 'Ya tienes una solicitud pendiente para este archivo', type: 'error' });
         } else if (typeof result === 'object') {
           setToast({ message: 'Error al crear solicitud: ' + result.error, type: 'error' });
@@ -206,7 +253,7 @@ export default function LibraryPage() {
   };
 
   const viewerResources: ViewerResource[] = files.map(f => ({
-    id: f.id, name: f.name, file_url: f.file_url, file_type: f.file_type,
+    id: f.id, name: f.name, file_url: signedUrls[f.id]?.url ?? '', file_type: f.file_type,
   }));
 
   return (
@@ -308,6 +355,7 @@ export default function LibraryPage() {
                     <FileCard
                       key={file.id}
                       file={file}
+                      previewUrl={signedUrls[file.id]?.thumb_url ?? (canManage ? signedUrls[file.id]?.url : undefined)}
                       canManage={canManage}
                       onDragStart={(e) => handleDragStart(e, 'file', file.id)}
                       onView={() => setViewerIndex(index)}

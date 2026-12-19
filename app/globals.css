@@ -133,3 +133,11 @@
 .animate-fill-up {
   animation: fillUp 0.4s ease-out forwards;
 }
+/* Estado de cuenta de Pagos: oculto en pantalla; al imprimir es lo único que sale */
+#payments-report { display: none; }
+@media print {
+  @page { size: letter; margin: 14mm; }
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  body:has(#payments-report) > *:not(#payments-report) { display: none !important; }
+  #payments-report { display: block !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

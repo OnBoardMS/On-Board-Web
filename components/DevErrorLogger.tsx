@@ -4,6 +4,9 @@
 import { useEffect, useRef } from "react";
 import { createClient } from "@/utils/supabase/client";
 
+// Mismos límites que la BD (sql/t7_paso7_limites_logs.sql): se recorta aquí para no perder el error.
+const cut = (value: string | null | undefined, max: number) => (value == null ? null : value.slice(0, max));
+
 export default function DevErrorLogger() {
   const supabase = createClient();
   const userIdRef = useRef<string | null>(null);
@@ -22,12 +25,12 @@ export default function DevErrorLogger() {
       lastSentRef.current.set(key, now);
 
       await supabase.from("dev_logs").insert({
-        level,
-        message,
-        stack: stack || null,
-        pathname: typeof window !== "undefined" ? window.location.pathname : null,
+        level: cut(level, 30),
+        message: cut(message, 2000),
+        stack: cut(stack || null, 10000),
+        pathname: cut(typeof window !== "undefined" ? window.location.pathname : null, 500),
         user_id: userIdRef.current,
-        user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+        user_agent: cut(typeof navigator !== "undefined" ? navigator.userAgent : null, 500),
       });
     };
 

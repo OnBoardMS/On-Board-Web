@@ -74,8 +74,7 @@ export default function PaymentsPage() {
   const generateMonthlyPayments = async () => {
     if (!isAdminOrSupervisor) return;
     setIsGenerating(true);
-    const today = new Date();
-    const currentMonthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+    const currentMonthStr = todayISO().slice(0, 7);
     let createdCount = 0;
     for (const charge of missingMonthlyCharges(clients, payments, currentMonthStr)) {
       const { error } = await createPayment(supabase, charge);

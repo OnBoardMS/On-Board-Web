@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { X, ArrowLeft, ArrowRight, Calendar, User, Pencil, CheckCircle2, Clock, Shield } from "lucide-react";
-import { formatShortMD } from "@/utils/formatDate";
+import { formatShortMD, toNashvilleDateKey, todayNashville } from "@/utils/formatDate";
 import { JOB_STAGES, type Job } from "@/utils/jobs";
 
 type Props = {
@@ -20,7 +20,7 @@ type Props = {
 
 /** Tarjeta de un proyecto en el tablero. */
 export default function JobCard({ job, col, colIndex, isAdminOrCommunity, isDesigner, onEdit, onDelete, onMove }: Props) {
-  const isLate = job.due_date && new Date(job.due_date) < new Date() && col !== 'Entregado';
+  const isLate = job.due_date && toNashvilleDateKey(job.due_date) < todayNashville() && col !== 'Entregado';
   const encargadoColor = job.encargado?.color || '#3b82f6';
   // Solo roles con permiso ven el color del encargado
   const showColor = isAdminOrCommunity && !!job.encargado;

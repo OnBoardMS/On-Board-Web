@@ -3,6 +3,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { todayNashville, todayNashvilleAsDate } from "@/utils/formatDate";
 
 interface Props {
   value: string; // YYYY-MM-DD (formato interno)
@@ -14,7 +15,7 @@ interface Props {
 
 export function DatePickerMDY({ value, onChange, required, disabled, placeholder = "MM/DD/YYYY" }: Props) {
   const [isOpen, setIsOpen] = useState(false);
-  const [viewDate, setViewDate] = useState(value ? new Date(value + 'T00:00:00') : new Date());
+  const [viewDate, setViewDate] = useState(value ? new Date(value + 'T00:00:00') : todayNashvilleAsDate());
   const ref = useRef<HTMLDivElement>(null);
 
   // Sincronizar viewDate cuando cambia value
@@ -48,6 +49,7 @@ export function DatePickerMDY({ value, onChange, required, disabled, placeholder
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDay = new Date(year, month, 1).getDay();
 
+  const todayKey = todayNashville();
   const days: (number | null)[] = [];
   for (let i = 0; i < firstDay; i++) days.push(null);
   for (let i = 1; i <= daysInMonth; i++) days.push(i);
@@ -142,8 +144,7 @@ export function DatePickerMDY({ value, onChange, required, disabled, placeholder
               if (day === null) return <div key={idx} />;
               const isoDay = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
               const isSelected = isoDay === value;
-              const today = new Date();
-              const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
+              const isToday = isoDay === todayKey;
               
               return (
                 <button

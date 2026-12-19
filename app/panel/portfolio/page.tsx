@@ -13,6 +13,7 @@ import PortfolioCard from "@/components/portfolio-admin/PortfolioCard";
 import PortfolioFormModal from "@/components/portfolio-admin/PortfolioFormModal";
 import DeletePortfolioDialog from "@/components/portfolio-admin/DeletePortfolioDialog";
 import { Plus, Image as ImageIcon, Video, GripVertical } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 
 export default function PortfolioAdminPage() {
   const [activeTab, setActiveTab] = useState<'identidad' | 'audiovisual'>('identidad');
@@ -25,6 +26,8 @@ export default function PortfolioAdminPage() {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const { t } = usePanelT();
+  const PF = t.portfolio;
 
   useEffect(() => { fetchItems(); }, []);
 
@@ -71,7 +74,7 @@ export default function PortfolioAdminPage() {
     setDeleteTarget(null);
     setIsDeleting(false);
     fetchItems();
-    setToast({ message: 'Proyecto eliminado', type: 'success' });
+    setToast({ message: PF.deleted, type: 'success' });
   };
 
   const handleItemDrop = async (fromId: string, toId: string) => {
@@ -91,7 +94,7 @@ export default function PortfolioAdminPage() {
     const error = await savePortfolioOrder(supabase, orderMap);
     if (error) {
       console.error('Error al guardar el orden:', error);
-      setToast({ message: 'Error al guardar el orden', type: 'error' });
+      setToast({ message: PF.orderError, type: 'error' });
       fetchItems(); // revierte al estado real
     }
   };
@@ -119,22 +122,22 @@ export default function PortfolioAdminPage() {
 
       <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4 mb-6">
-          <div className="flex w-full md:w-auto bg-panel-surface p-1 rounded-xl shadow-card" role="group" aria-label="Categoría">
+          <div className="flex w-full md:w-auto bg-panel-surface p-1 rounded-xl shadow-card" role="group" aria-label={PF.category}>
             <button onClick={() => setActiveTab('identidad')} className={`flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-3 md:px-5 py-2 text-[13px] md:text-sm font-medium rounded-lg transition-colors duration-150 ${activeTab === 'identidad' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>
-              <ImageIcon className="hidden sm:block h-4 w-4" /> Identidad & Visuales
+              <ImageIcon className="hidden sm:block h-4 w-4" /> {PF.identity}
             </button>
             <button onClick={() => setActiveTab('audiovisual')} className={`flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-3 md:px-5 py-2 text-[13px] md:text-sm font-medium rounded-lg transition-colors duration-150 ${activeTab === 'audiovisual' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>
-              <Video className="hidden sm:block h-4 w-4" /> Producción Audiovisual
+              <Video className="hidden sm:block h-4 w-4" /> {PF.audiovisual}
             </button>
           </div>
 
           <button onClick={openCreateModal} className="panel-btn-primary w-full md:w-auto">
-            <Plus className="h-4 w-4" /> Nuevo Proyecto
+            <Plus className="h-4 w-4" /> {PF.newProject}
           </button>
         </div>
 
         <p className="hidden md:flex text-[13px] text-panel-dim mb-4 items-center gap-2">
-          <GripVertical className="h-3.5 w-3.5" /> Arrastra las tarjetas para reordenar. Los demás se deslizarán al pasar por encima.
+          <GripVertical className="h-3.5 w-3.5" /> {PF.dragHint}
         </p>
 
         {loading ? (
@@ -146,7 +149,7 @@ export default function PortfolioAdminPage() {
             <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-panel-raised text-panel-dim ring-1 ring-panel-line">
               {activeTab === 'identidad' ? <ImageIcon className="h-6 w-6" /> : <Video className="h-6 w-6" />}
             </span>
-            <p className="text-sm text-panel-muted">No hay proyectos en esta categoría.</p>
+            <p className="text-sm text-panel-muted">{PF.empty}</p>
           </div>
         ) : (
           <div

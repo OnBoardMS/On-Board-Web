@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, XCircle, X } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 
 export type ToastProps = {
   message: string;
@@ -11,6 +12,7 @@ export type ToastProps = {
 
 export default function Toast({ message, type, onClose }: ToastProps) {
   const [isVisible, setIsVisible] = useState(false);
+  const { t } = usePanelT();
 
   useEffect(() => {
     // Animación de entrada
@@ -48,7 +50,7 @@ export default function Toast({ message, type, onClose }: ToastProps) {
 
       <p className="flex-1 min-w-0 text-sm font-medium text-brand-cream [overflow-wrap:anywhere]">{message}</p>
 
-      <button onClick={handleClose} aria-label="Cerrar aviso" className="-mr-1 -mt-0.5 panel-icon-btn h-7 w-7 shrink-0">
+      <button onClick={handleClose} aria-label={t.messenger.closeNotice} className="-mr-1 -mt-0.5 panel-icon-btn h-7 w-7 shrink-0">
         <X className="h-4 w-4" />
       </button>
     </div>

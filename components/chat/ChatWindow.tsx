@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { usePanelT } from '@/hooks/usePanelT';
 import { InboxItem, useChat } from './ChatContext';
 import { useMessages } from './hooks/useMessages';
 import { markAsRead } from './hooks/useChatActions';
@@ -21,6 +22,8 @@ export function ChatWindow({
 }) {
   const { messages, loading, addOptimisticMessage, removeOptimisticMessage, refetch } = useMessages(conversation.conversation_id, currentUserId);
   const { refresh, onlineUsers, clearUnread, setActiveId } = useChat();
+  const { t, language } = usePanelT();
+  const M = t.messenger;
   
   const bottomRef = useRef<HTMLDivElement>(null);
   const isOnline = onlineUsers[conversation.other_user_id] || false;
@@ -108,7 +111,7 @@ export function ChatWindow({
       
       <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-panel-surface border-b border-panel-line shrink-0">
         <div className="flex items-center gap-3">
-          <button onClick={onBack} aria-label="Volver a los chats" className="md:hidden panel-icon-btn h-9 w-9 -ml-1">
+          <button onClick={onBack} aria-label={M.back} className="md:hidden panel-icon-btn h-9 w-9 -ml-1">
             <ArrowLeft className="h-5 w-5" />
           </button>
 
@@ -125,10 +128,10 @@ export function ChatWindow({
           
           <div>
             <h3 className="font-display text-[15px] font-bold text-brand-cream">
-              {conversation.other_user_name || 'Usuario'}
+              {conversation.other_user_name || M.user}
             </h3>
             <p className={`text-xs ${isOnline ? 'text-state-ok font-medium' : 'text-panel-dim'}`}>
-              {isOnline ? 'En línea' : formatLastSeen(lastSeenAt, false)} 
+              {isOnline ? M.online : formatLastSeen(lastSeenAt, false, language)} 
             </p>
           </div>
         </div>
@@ -149,8 +152,8 @@ export function ChatWindow({
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col justify-center items-center h-full text-sm text-panel-dim">
-            <p>No hay mensajes aún.</p>
-            <p>¡Di hola! 👋</p>
+            <p>{M.noMessages}</p>
+            <p>{M.sayHi}</p>
           </div>
         ) : (
           messages.map((msg) => (

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Plus, X, Loader2, Trash2, UploadCloud, Link as LinkIcon, GripVertical, Languages } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 import type { PortfolioItem } from "@/utils/portfolio";
 import { createPortfolioItem, updatePortfolioItem, uploadPortfolioImage, type PortfolioPayload } from "@/utils/portfolioAdmin";
 import { useDragReorder, moveItem } from "@/hooks/useDragReorder";
@@ -37,6 +38,8 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
   const [editLang, setEditLang] = useState<'es' | 'en'>('es');
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const { t } = usePanelT();
+  const PF = t.portfolio;
 
   const [pretitle, setPretitle] = useState(editingItem?.pretitle || "");
   const [title, setTitle] = useState(editingItem?.title || "");
@@ -95,7 +98,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
     for (const file of Array.from(files)) {
       const url = await uploadPortfolioImage(supabase, file);
       if (!url) {
-        onToast({ message: `Error al subir ${file.name}`, type: 'error' });
+        onToast({ message: PF.uploadError(file.name), type: 'error' });
         continue;
       }
       uploadedUrls.push(url);
@@ -127,12 +130,12 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
 
     if (editingItem) {
       const { error } = await updatePortfolioItem(supabase, editingItem.id, payload);
-      if (error) onToast({ message: 'Error al actualizar', type: 'error' });
-      else onSaved('Proyecto actualizado');
+      if (error) onToast({ message: PF.updateError, type: 'error' });
+      else onSaved(PF.updated);
     } else {
       const { error } = await createPortfolioItem(supabase, payload, nextSortOrder);
-      if (error) onToast({ message: 'Error al crear', type: 'error' });
-      else onSaved('Proyecto creado');
+      if (error) onToast({ message: PF.createError, type: 'error' });
+      else onSaved(PF.created);
     }
     setIsSaving(false);
   };
@@ -143,20 +146,20 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
         {isUploading && (
           <div className="absolute inset-0 z-50 bg-panel-raised/90 backdrop-blur-sm rounded-[20px] flex flex-col items-center justify-center text-center px-6">
             <Loader2 className="w-10 h-10 text-blue-400 animate-spin mb-4" />
-            <h3 className="font-display text-xl font-bold text-brand-cream mb-1.5">Subiendo imágenes...</h3>
-            <p className="text-sm text-panel-muted">Por favor, no cierres esta ventana.</p>
+            <h3 className="font-display text-xl font-bold text-brand-cream mb-1.5">{PF.uploadingImages}</h3>
+            <p className="text-sm text-panel-muted">{PF.dontClose}</p>
           </div>
         )}
 
-        <button onClick={() => !isUploading && onClose()} aria-label="Cerrar" className="panel-icon-btn absolute top-5 right-5" disabled={isUploading}>
+        <button onClick={() => !isUploading && onClose()} aria-label={t.common.close} className="panel-icon-btn absolute top-5 right-5" disabled={isUploading}>
           <X className="h-5 w-5" />
         </button>
         <h2 className="text-2xl font-display font-bold tracking-[-0.02em] text-brand-cream mb-1 pr-10">
-          {editingItem ? "Editar Proyecto" : "Nuevo Proyecto"}
+          {editingItem ? PF.editProject : PF.newProject}
         </h2>
-        <p className="text-sm text-panel-muted mb-6">{category === 'identidad' ? 'Identidad & Visuales' : 'Producción Audiovisual'}</p>
+        <p className="text-sm text-panel-muted mb-6">{category === 'identidad' ? PF.identity : PF.audiovisual}</p>
 
-        <div className="inline-flex items-center gap-1 mb-6 p-1 bg-panel-bg rounded-xl ring-1 ring-panel-line" role="group" aria-label="Idioma">
+        <div className="inline-flex items-center gap-1 mb-6 p-1 bg-panel-bg rounded-xl ring-1 ring-panel-line" role="group" aria-label={PF.language}>
           <Languages className="h-4 w-4 text-panel-dim mx-2" />
           <button
             type="button"
@@ -179,7 +182,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
         <form onSubmit={handleSave} className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="panel-label">Pretítulo {editLang === 'en' ? '(EN)' : '(ES)'}</label>
+              <label className="panel-label">{PF.pretitle} {editLang === 'en' ? '(EN)' : '(ES)'}</label>
               {editLang === 'es' ? (
                 <input type="text" value={pretitle} onChange={e => setPretitle(e.target.value)} placeholder="Ej: Producción Audiovisual" className="panel-input" disabled={isUploading} />
               ) : (
@@ -187,7 +190,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
               )}
             </div>
             <div>
-              <label className="panel-label">Título {editLang === 'en' ? '(EN)' : '(ES) *'}</label>
+              <label className="panel-label">{PF.title} {editLang === 'en' ? '(EN)' : '(ES) *'}</label>
               {editLang === 'es' ? (
                 <input required type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Ej: Hispanos On The Road" className="panel-input" disabled={isUploading} />
               ) : (
@@ -198,7 +201,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
 
           {category === 'audiovisual' ? (
             <div>
-              <label className="panel-label">Enlace de YouTube *</label>
+              <label className="panel-label">{PF.youtube}</label>
               <div className="relative">
                 <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
                 <input required type="url" value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} placeholder="https://youtube.com/watch?v=..." className="panel-input pl-11" disabled={isUploading} />
@@ -206,7 +209,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
             </div>
           ) : (
             <div>
-              <label className="panel-label">Descripción {editLang === 'en' ? '(EN)' : '(ES)'}</label>
+              <label className="panel-label">{PF.description} {editLang === 'en' ? '(EN)' : '(ES)'}</label>
               {editLang === 'es' ? (
                 <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} className="panel-input resize-none" disabled={isUploading} />
               ) : (
@@ -216,13 +219,13 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
           )}
 
           <div>
-            <label className="panel-label">Portada {editLang === 'en' ? '(EN)' : '(ES)'}</label>
+            <label className="panel-label">{PF.cover} {editLang === 'en' ? '(EN)' : '(ES)'}</label>
             <div className="flex items-center gap-4">
               <button
                 type="button"
                 onClick={() => !isUploading && coverRef.current?.click()}
                 disabled={isUploading}
-                aria-label="Subir portada"
+                aria-label={PF.uploadCover}
                 className={`group relative w-36 aspect-video shrink-0 bg-panel-bg rounded-xl border-2 border-dashed border-panel-line2 flex flex-col items-center justify-center overflow-hidden transition-colors duration-150 ${isUploading ? 'opacity-50 cursor-not-allowed' : 'hover:border-blue-400/70'}`}
               >
                 {currentCover ? (
@@ -234,21 +237,21 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
                     </span>
                   </>
                 ) : (
-                  <><UploadCloud className="h-6 w-6 text-panel-dim mb-1" /><span className="text-[11px] text-panel-dim">Subir</span></>
+                  <><UploadCloud className="h-6 w-6 text-panel-dim mb-1" /><span className="text-[11px] text-panel-dim">{PF.upload}</span></>
                 )}
               </button>
               <input type="file" accept="image/*" ref={coverRef} onChange={(e) => handleImageUpload(e, false)} className="hidden" disabled={isUploading} />
-              {category === 'audiovisual' && <p className="text-xs text-panel-dim max-w-[220px]">Se extrae automáticamente del enlace de YouTube.</p>}
+              {category === 'audiovisual' && <p className="text-xs text-panel-dim max-w-[220px]">{PF.coverFromYoutube}</p>}
             </div>
           </div>
 
           {category === 'identidad' && (
             <div className="pt-5 border-t border-panel-line">
-              <label className="panel-label">Galería de Imágenes {editLang === 'en' ? '(EN)' : '(ES)'}</label>
+              <label className="panel-label">{PF.gallery} {editLang === 'en' ? '(EN)' : '(ES)'}</label>
               <p className="text-xs text-panel-dim mb-3 flex items-center gap-1.5">
                 <GripVertical className="h-3.5 w-3.5 shrink-0" />
-                <span className="md:hidden">Mantén presionada una imagen y arrástrala para reordenar.</span>
-                <span className="hidden md:inline">Arrastra para reordenar. Los demás se deslizarán.</span>
+                <span className="md:hidden">{PF.galleryHintMobile}</span>
+                <span className="hidden md:inline">{PF.galleryHintDesktop}</span>
               </p>
               <div className="flex flex-wrap gap-2 mb-1" onDragLeave={gallery.onContainerDragLeave}>
                 {currentGallery.map((img, i) => (
@@ -273,7 +276,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
                       <button
                         type="button"
                         onClick={() => removeGalleryImage(i)}
-                        aria-label="Quitar imagen"
+                        aria-label={PF.removeImage}
                         className="absolute top-1 right-1 md:inset-0 md:top-0 md:right-0 h-6 w-6 md:h-auto md:w-auto rounded-md md:rounded-none bg-state-danger/90 md:bg-state-danger/75 flex items-center justify-center md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                       >
                         <Trash2 className="h-3.5 w-3.5 md:h-4 md:w-4 text-[#2a0f0a] md:text-white" />
@@ -282,7 +285,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
                   </div>
                 ))}
                 {!isUploading && (
-                  <button type="button" onClick={() => galleryRef.current?.click()} aria-label="Agregar imágenes" className="w-20 h-20 bg-panel-bg rounded-lg border-2 border-dashed border-panel-line2 flex items-center justify-center text-panel-dim hover:border-blue-400/70 hover:text-blue-400 transition-colors">
+                  <button type="button" onClick={() => galleryRef.current?.click()} aria-label={PF.addImages} className="w-20 h-20 bg-panel-bg rounded-lg border-2 border-dashed border-panel-line2 flex items-center justify-center text-panel-dim hover:border-blue-400/70 hover:text-blue-400 transition-colors">
                     <Plus className="h-5 w-5" />
                   </button>
                 )}
@@ -297,7 +300,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
           )}
 
           <button disabled={isSaving || isUploading} type="submit" className="panel-btn-primary w-full mt-2 py-3.5">
-            {isSaving ? <><Loader2 className="h-5 w-5 animate-spin" /> Guardando...</> : isUploading ? "Espera a que suban las imágenes..." : "Guardar Proyecto"}
+            {isSaving ? <><Loader2 className="h-5 w-5 animate-spin" /> {t.common.saving}</> : isUploading ? PF.waitUpload : PF.saveProject}
           </button>
         </form>
       </div>

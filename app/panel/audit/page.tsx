@@ -12,22 +12,12 @@ import {
   RefreshCw, FileText, X, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, LogIn, AlertTriangle 
 } from "lucide-react";
 import PanelSelect from "@/components/PanelSelect";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type AuditLog = {
   id: string; user_id: string | null; user_name: string | null; user_role: string | null;
   action: string; entity_type: string | null; entity_id: string | null;
   description: string | null; metadata: any; created_at: string;
-};
-
-const ROLE_LABELS: Record<string, string> = {
-  developer: 'Desarrollador', admin: 'Administrador', supervisor: 'Supervisor',
-  community: 'Community Manager', filmmaker: 'Filmmaker', designer: 'Diseñador',
-};
-
-const ENTITY_LABELS: Record<string, string> = {
-  jobs: 'Proyectos', clients: 'Clientes', payments: 'Pagos', visits: 'Agenda',
-  profiles: 'Usuarios', portfolio_items: 'Portafolio', library_files: 'Biblioteca',
-  download_requests: 'Solicitudes', folders: 'Carpetas', project_resources: 'Recursos',
 };
 
 const PAGE_SIZE = 25;
@@ -54,6 +44,8 @@ export default function AuditPage() {
   // cutoff = fecha del registro más nuevo al seleccionar, para no borrar los que lleguen después.
   const [selectAllMatching, setSelectAllMatching] = useState<{ count: number; cutoff: string } | null>(null);
   const [isSelectingAll, setIsSelectingAll] = useState(false);
+  const { t } = usePanelT();
+  const A = t.audit;
 
   const fetchLogs = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -166,8 +158,8 @@ export default function AuditPage() {
       setIsDeleting(false);
       if (error || deleted === 0) {
         setDeleteError(error
-          ? `No se pudo terminar de eliminar (${deleted} eliminados): ${error}`
-          : 'No tienes permiso para eliminar estos registros.');
+          ? A.deletePartial(deleted, error)
+          : A.noPermission);
         fetchLogs(false);
         return;
       }
@@ -185,7 +177,7 @@ export default function AuditPage() {
     const { data, error } = await supabase.from('audit_logs').delete().in('id', ids).select('id');
     setIsDeleting(false);
     if (error || !data || data.length === 0) {
-      setDeleteError(error ? 'No se pudo eliminar: ' + error.message : 'No tienes permiso para eliminar estos registros.');
+      setDeleteError(error ? A.deleteFailed + error.message : A.noPermission);
       return;
     }
     setConfirmDelete(false);
@@ -194,10 +186,10 @@ export default function AuditPage() {
   };
 
   const ACTION_STYLES: Record<string, { label: string; cls: string; icon: JSX.Element }> = {
-    create: { label: 'Crear', cls: 'bg-state-ok/[0.12] text-state-ok', icon: <PlusCircle className="h-3.5 w-3.5" /> },
-    update: { label: 'Actualizar', cls: 'bg-blue-400/[0.12] text-blue-400', icon: <Pencil className="h-3.5 w-3.5" /> },
-    delete: { label: 'Eliminar', cls: 'bg-state-danger/[0.12] text-state-danger', icon: <Trash2 className="h-3.5 w-3.5" /> },
-    login: { label: 'Login', cls: 'bg-white/[0.06] text-brand-cream/85', icon: <LogIn className="h-3.5 w-3.5" /> },
+    create: { label: A.actions.create, cls: 'bg-state-ok/[0.12] text-state-ok', icon: <PlusCircle className="h-3.5 w-3.5" /> },
+    update: { label: A.actions.update, cls: 'bg-blue-400/[0.12] text-blue-400', icon: <Pencil className="h-3.5 w-3.5" /> },
+    delete: { label: A.actions.delete, cls: 'bg-state-danger/[0.12] text-state-danger', icon: <Trash2 className="h-3.5 w-3.5" /> },
+    login: { label: A.actions.login, cls: 'bg-white/[0.06] text-brand-cream/85', icon: <LogIn className="h-3.5 w-3.5" /> },
   };
 
   const actionBadge = (action: string) => {
@@ -210,7 +202,7 @@ export default function AuditPage() {
     );
   };
 
-  const roleLabel = (log: AuditLog) => ROLE_LABELS[log.user_role || ''] || log.user_role || '-';
+  const roleLabel = (log: AuditLog) => (t.roles as Record<string, string>)[log.user_role || ''] || log.user_role || '-';
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const goToPage = (p: number) => { if (p >= 1 && p <= totalPages) setPage(p); };
@@ -223,16 +215,16 @@ export default function AuditPage() {
     <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-center gap-1.5 sm:gap-3 rounded-xl bg-blue-500/[0.08] ring-1 ring-blue-400/25 px-4 py-2.5 text-center text-[13px] text-brand-cream/90">
       {selectAllMatching ? (
         <>
-          <span>Están seleccionados los <b className="font-semibold text-brand-cream tabular-nums">{selectAllMatching.count}</b> registros{hasFilters ? ' que cumplen el filtro' : ''}.</span>
+          {(() => { const [a, n, b] = A.allSelected(selectAllMatching.count, hasFilters); return <span>{a}<b className="font-semibold text-brand-cream tabular-nums">{n}</b>{b}</span>; })()}
           <button onClick={() => { setSelectAllMatching(null); setSelectedIds(new Set()); }} className="font-semibold text-blue-400 hover:text-blue-300 transition-colors">
-            Deshacer selección
+            {A.undoSelection}
           </button>
         </>
       ) : (
         <>
-          <span>Seleccionaste los <b className="font-semibold text-brand-cream tabular-nums">{logs.length}</b> registros de esta página.</span>
+          {(() => { const [a, n, b] = A.pageSelected(logs.length); return <span>{a}<b className="font-semibold text-brand-cream tabular-nums">{n}</b>{b}</span>; })()}
           <button onClick={selectAllAcrossPages} disabled={isSelectingAll} className="font-semibold text-blue-400 hover:text-blue-300 disabled:opacity-50 transition-colors">
-            {isSelectingAll ? 'Seleccionando...' : `Seleccionar los ${total} registros${hasFilters ? ' que cumplen el filtro' : ''}`}
+            {isSelectingAll ? A.selecting : A.selectAll(total, hasFilters)}
           </button>
         </>
       )}
@@ -244,7 +236,7 @@ export default function AuditPage() {
       <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-panel-raised text-panel-dim ring-1 ring-panel-line">
         <History className="h-6 w-6" />
       </span>
-      <p className="text-sm text-panel-muted">No hay registros que coincidan.</p>
+      <p className="text-sm text-panel-muted">{A.empty}</p>
     </div>
   );
 
@@ -260,9 +252,9 @@ export default function AuditPage() {
           <div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="rounded-full bg-blue-400/[0.12] px-2.5 py-1 text-xs font-semibold text-blue-400 tabular-nums">
-                {total} registros
+                {A.count(total)}
               </span>
-              <p className="text-sm text-panel-muted">Registro automático de acciones. Se limpia cada 90 días.</p>
+              <p className="text-sm text-panel-muted">{A.intro}</p>
             </div>
           </div>
 
@@ -272,11 +264,11 @@ export default function AuditPage() {
                 onClick={() => { setDeleteError(null); setConfirmDelete(true); }}
                 className="panel-btn-danger flex-1 md:flex-none"
               >
-                <Trash2 className="h-4 w-4" /> Eliminar ({selectedCount})
+                <Trash2 className="h-4 w-4" /> {A.deleteN(selectedCount)}
               </button>
             )}
             <button onClick={() => fetchLogs()} className="panel-btn-secondary flex-1 md:flex-none">
-              <RefreshCw className="h-4 w-4" /> Actualizar
+              <RefreshCw className="h-4 w-4" /> {A.refresh}
             </button>
           </div>
         </div>
@@ -285,27 +277,27 @@ export default function AuditPage() {
         <div className="panel-card p-3 mb-6 grid grid-cols-1 gap-2 md:flex md:flex-wrap md:items-center">
           <div className="flex items-center gap-2 px-1.5 md:pr-2">
             <Filter className="h-4 w-4 text-panel-dim" />
-            <span className="text-[13px] font-medium text-panel-muted">Filtros</span>
+            <span className="text-[13px] font-medium text-panel-muted">{A.filters}</span>
           </div>
           <PanelSelect
             value={filterAction}
             onChange={setFilterAction}
-            ariaLabel="Filtrar por acción"
+            ariaLabel={A.filterAction}
             className="md:w-48"
             options={[
-              { value: '', label: 'Todas las acciones' },
-              { value: 'create', label: 'Crear' },
-              { value: 'update', label: 'Actualizar' },
-              { value: 'delete', label: 'Eliminar' },
-              { value: 'login', label: 'Login' },
+              { value: '', label: A.allActions },
+              { value: 'create', label: A.actions.create },
+              { value: 'update', label: A.actions.update },
+              { value: 'delete', label: A.actions.delete },
+              { value: 'login', label: A.actions.login },
             ]}
           />
           <PanelSelect
             value={filterEntity}
             onChange={setFilterEntity}
-            ariaLabel="Filtrar por sección"
+            ariaLabel={A.filterEntity}
             className="md:w-52"
-            options={[{ value: '', label: 'Todas las entidades' }, ...Object.entries(ENTITY_LABELS).map(([k, v]) => ({ value: k, label: v }))]}
+            options={[{ value: '', label: A.allEntities }, ...Object.entries(A.entities).map(([k, v]) => ({ value: k, label: v }))]}
           />
           <div className="relative md:w-56">
             <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
@@ -313,8 +305,8 @@ export default function AuditPage() {
               type="text"
               value={searchUser}
               onChange={e => setSearchUser(e.target.value)}
-              placeholder="Buscar usuario..."
-              aria-label="Buscar usuario"
+              placeholder={A.searchUser}
+              aria-label={A.searchUser.replace(/\.+$/, "")}
               className="panel-input py-2 pl-9 text-sm"
             />
           </div>
@@ -323,7 +315,7 @@ export default function AuditPage() {
               onClick={() => { setFilterAction(''); setFilterEntity(''); setSearchUser(''); }}
               className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium text-panel-muted hover:text-brand-cream hover:bg-white/[0.06] transition-colors"
             >
-              <X className="h-3.5 w-3.5" /> Limpiar filtros
+              <X className="h-3.5 w-3.5" /> {A.clearFilters}
             </button>
           )}
         </div>
@@ -335,7 +327,7 @@ export default function AuditPage() {
           {canDelete && !loading && logs.length > 0 && (
             <label className="mb-3 flex items-center gap-2.5 px-1 text-[13px] text-panel-muted cursor-pointer">
               <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} className={checkboxCls} />
-              Seleccionar todo
+              {A.selectAllLabel}
             </label>
           )}
           <div className="space-y-3">
@@ -352,7 +344,7 @@ export default function AuditPage() {
                         type="checkbox"
                         checked={selectedIds.has(log.id)}
                         onChange={() => toggleSelect(log.id)}
-                        aria-label="Seleccionar registro"
+                        aria-label={A.selectRow}
                         className={`${checkboxCls} mt-1 shrink-0`}
                       />
                     )}
@@ -363,7 +355,7 @@ export default function AuditPage() {
                       </div>
                       <p className="mt-2.5 text-[14px] text-brand-cream/90 [overflow-wrap:anywhere]">{log.description}</p>
                       <p className="mt-1.5 text-[12.5px] text-panel-dim">
-                        <span className="text-panel-muted font-medium">{log.user_name || 'Sistema'}</span> · {roleLabel(log)}
+                        <span className="text-panel-muted font-medium">{log.user_name || A.system}</span> · {roleLabel(log)}
                       </p>
                     </div>
                   </div>
@@ -385,14 +377,14 @@ export default function AuditPage() {
                       checked={allSelected}
                       onChange={toggleSelectAll}
                       className={checkboxCls}
-                      title="Seleccionar todo"
-                      aria-label="Seleccionar todo"
+                      title={A.selectAllLabel}
+                      aria-label={A.selectAllLabel}
                     />
                   </th>}
-                  <th className={`${canDelete ? 'pl-3' : 'pl-6'} pr-4 py-3.5 text-[13px] font-medium text-panel-muted`}>Fecha</th>
-                  <th className="px-4 py-3.5 text-[13px] font-medium text-panel-muted">Usuario</th>
-                  <th className="px-4 py-3.5 text-[13px] font-medium text-panel-muted">Acción</th>
-                  <th className="pl-4 pr-6 py-3.5 text-[13px] font-medium text-panel-muted">Descripción</th>
+                  <th className={`${canDelete ? 'pl-3' : 'pl-6'} pr-4 py-3.5 text-[13px] font-medium text-panel-muted`}>{A.date}</th>
+                  <th className="px-4 py-3.5 text-[13px] font-medium text-panel-muted">{A.user}</th>
+                  <th className="px-4 py-3.5 text-[13px] font-medium text-panel-muted">{A.action}</th>
+                  <th className="pl-4 pr-6 py-3.5 text-[13px] font-medium text-panel-muted">{A.description}</th>
                 </tr>
               </thead>
               <tbody>
@@ -412,13 +404,13 @@ export default function AuditPage() {
                           type="checkbox"
                           checked={selectedIds.has(log.id)}
                           onChange={() => toggleSelect(log.id)}
-                          aria-label="Seleccionar registro"
+                          aria-label={A.selectRow}
                           className={checkboxCls}
                         />
                       </td>}
                       <td className={`${canDelete ? 'pl-3' : 'pl-6'} pr-4 py-3.5 text-[13px] text-panel-muted tabular-nums whitespace-nowrap`}>{formatDateTimeMDY(log.created_at)}</td>
                       <td className="px-4 py-3.5">
-                        <p className="text-sm font-semibold text-brand-cream whitespace-nowrap">{log.user_name || 'Sistema'}</p>
+                        <p className="text-sm font-semibold text-brand-cream whitespace-nowrap">{log.user_name || A.system}</p>
                         <p className="text-xs text-panel-dim whitespace-nowrap">{roleLabel(log)}</p>
                       </td>
                       <td className="px-4 py-3.5">{actionBadge(log.action)}</td>
@@ -437,8 +429,8 @@ export default function AuditPage() {
             <button
               onClick={() => goToPage(1)}
               disabled={page <= 1}
-              aria-label="Primera página"
-              title="Primera página"
+              aria-label={A.firstPage}
+              title={A.firstPage}
               className="panel-icon-btn h-9 w-9 bg-panel-surface shadow-card text-brand-cream/85 disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <ChevronsLeft className="h-4 w-4" />
@@ -446,18 +438,18 @@ export default function AuditPage() {
             <button
               onClick={() => goToPage(page - 1)}
               disabled={page <= 1}
-              aria-label="Página anterior"
+              aria-label={A.prevPage}
               className="panel-icon-btn h-9 w-9 bg-panel-surface shadow-card text-brand-cream/85 disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="px-1.5 text-sm text-panel-muted tabular-nums">
-              Página <span className="text-brand-cream font-semibold">{page}</span> de <span className="text-brand-cream font-semibold">{totalPages}</span>
+              {(() => { const [a, p, b, n] = A.pageOf(page, totalPages); return <>{a}<span className="text-brand-cream font-semibold">{p}</span>{b}<span className="text-brand-cream font-semibold">{n}</span></>; })()}
             </span>
             <button
               onClick={() => goToPage(page + 1)}
               disabled={page >= totalPages}
-              aria-label="Página siguiente"
+              aria-label={A.nextPage}
               className="panel-icon-btn h-9 w-9 bg-panel-surface shadow-card text-brand-cream/85 disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <ChevronRight className="h-4 w-4" />
@@ -465,8 +457,8 @@ export default function AuditPage() {
             <button
               onClick={() => goToPage(totalPages)}
               disabled={page >= totalPages}
-              aria-label="Última página"
-              title="Última página"
+              aria-label={A.lastPage}
+              title={A.lastPage}
               className="panel-icon-btn h-9 w-9 bg-panel-surface shadow-card text-brand-cream/85 disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <ChevronsRight className="h-4 w-4" />
@@ -481,20 +473,20 @@ export default function AuditPage() {
             <div className="w-14 h-14 bg-state-danger/[0.12] rounded-2xl ring-1 ring-state-danger/25 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="h-6 w-6 text-state-danger" />
             </div>
-            <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream mb-2">¿Eliminar registros?</h3>
+            <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream mb-2">{A.deleteTitle}</h3>
             <p className="text-sm text-panel-muted mb-6">
-              Se eliminarán <span className="font-semibold text-brand-cream tabular-nums">{selectedCount}</span> registro(s) de auditoría permanentemente
-              {selectAllMatching ? (hasFilters ? ', todos los que cumplen el filtro actual en todas las páginas.' : ', todos los de todas las páginas.') : '.'}
+              {(() => { const [a, n, b] = A.deleteMsg(selectedCount); return <>{a}<span className="font-semibold text-brand-cream tabular-nums">{n}</span>{b}</>; })()}
+              {selectAllMatching ? (hasFilters ? A.deleteAllFiltered : A.deleteAllPages) : '.'}
             </p>
             {deleteError && <p className="text-sm text-state-danger bg-state-danger/[0.12] rounded-xl px-4 py-2 mb-4 -mt-2">{deleteError}</p>}
             <div className="flex gap-3">
-              <button onClick={() => setConfirmDelete(false)} className="panel-btn-secondary flex-1 py-3">Cancelar</button>
+              <button onClick={() => setConfirmDelete(false)} className="panel-btn-secondary flex-1 py-3">{t.common.cancel}</button>
               <button
                 onClick={handleDeleteSelected}
                 disabled={isDeleting}
                 className="panel-btn-danger flex-1 py-3"
               >
-                {isDeleting ? 'Eliminando...' : 'Sí, eliminar'}
+                {isDeleting ? t.common.deleting : t.common.yesDelete}
               </button>
             </div>
           </div>

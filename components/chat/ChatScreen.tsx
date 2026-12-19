@@ -4,9 +4,11 @@ import { InboxList } from './InboxList';
 import { ChatWindow } from './ChatWindow';
 import { useChat } from './ChatContext';
 import { MessageSquare } from 'lucide-react';
+import { usePanelT } from '@/hooks/usePanelT';
 
 export function ChatScreen({ currentUserId }: { currentUserId: string }) {
   const { inbox, activeId, setActiveId, refresh } = useChat();
+  const { t } = usePanelT();
 
   const activeConversation = inbox.find((c) => c.conversation_id === activeId) || null;
 
@@ -40,8 +42,8 @@ export function ChatScreen({ currentUserId }: { currentUserId: string }) {
             <div className="w-14 h-14 mb-4 rounded-2xl bg-blue-500/10 ring-1 ring-blue-400/20 flex items-center justify-center">
               <MessageSquare className="h-6 w-6 text-blue-400" />
             </div>
-            <p className="font-display text-[17px] font-bold text-brand-cream">Tus conversaciones</p>
-            <p className="mt-1 text-sm">Selecciona un chat para empezar a conversar</p>
+            <p className="font-display text-[17px] font-bold text-brand-cream">{t.messenger.conversations}</p>
+            <p className="mt-1 text-sm">{t.messenger.pickChat}</p>
           </div>
         )}
       </div>

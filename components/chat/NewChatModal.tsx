@@ -2,6 +2,7 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { Search, X, Loader2 } from 'lucide-react';
+import { usePanelT } from '@/hooks/usePanelT';
 import { createClient } from '@/utils/supabase/client';
 import { startDirectChat } from './hooks/useChatActions';
 
@@ -12,14 +13,6 @@ type Profile = {
   full_name: string | null;
   avatar_url: string | null;
   role: string | null;
-};
-
-// Diccionario para traducir los roles a un texto amigable
-const ROLE_LABELS: Record<string, string> = {
-  admin: 'Administrador',
-  supervisor: 'Supervisor',
-  designer: 'Diseñador',
-  community: 'Community Manager',
 };
 
 // Diccionario para ordenar jerárquicamente (menor número = más arriba)
@@ -44,6 +37,8 @@ export function NewChatModal({
   const [loading, setLoading] = useState(false);
   const [creatingFor, setCreatingFor] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
+  const { t } = usePanelT();
+  const M = t.messenger;
   const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
@@ -86,7 +81,7 @@ export function NewChatModal({
       onCreated(convId);
     } catch (error) {
       console.error('Error al crear chat:', error);
-      setCreateError('Hubo un error al crear el chat. Inténtalo de nuevo.');
+      setCreateError(M.createError);
     } finally {
       setCreatingFor(null);
     }
@@ -100,8 +95,8 @@ export function NewChatModal({
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-4">
-          <h3 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-cream">Nuevo chat</h3>
-          <button onClick={onClose} aria-label="Cerrar" className="panel-icon-btn">
+          <h3 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-cream">{M.newChat}</h3>
+          <button onClick={onClose} aria-label={t.common.close} className="panel-icon-btn">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -113,7 +108,7 @@ export function NewChatModal({
             <input
               type="text"
               autoFocus
-              placeholder="Buscar por nombre..."
+              placeholder={M.searchByName}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="panel-input py-2.5 pl-10 pr-10"
@@ -131,17 +126,17 @@ export function NewChatModal({
         {/* Lista de usuarios */}
         <div className="flex-1 overflow-y-auto p-2">
           {users.length === 0 && !loading ? (
-            <p className="p-6 text-center text-sm text-panel-dim">No se encontraron usuarios</p>
+            <p className="p-6 text-center text-sm text-panel-dim">{M.noUsersFound}</p>
           ) : (
             <ul className="space-y-1">
               {users.map((user) => {
                 // Nombre a mostrar (First + Last, o full_name de respaldo)
                 const displayName = user.first_name 
                   ? `${user.first_name} ${user.last_name || ''}`.trim() 
-                  : user.full_name || 'Usuario sin nombre';
+                  : user.full_name || M.unnamed;
                 
                 // Si el rol no coincide con el diccionario, mostramos el texto tal cual o un fallback
-                const roleLabel = user.role ? (ROLE_LABELS[user.role] || user.role) : 'Miembro del equipo';
+                const roleLabel = user.role ? ((t.roles as Record<string, string>)[user.role] || user.role) : M.teamMember;
                 
                 // Generar iniciales si no tiene foto
                 const initials = displayName.substring(0, 2).toUpperCase();

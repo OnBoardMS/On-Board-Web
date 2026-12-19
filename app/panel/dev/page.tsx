@@ -15,6 +15,7 @@ import {
   MemoryStick, Send, Info, MapPin
 } from "lucide-react";
 import PanelSelect from "@/components/PanelSelect";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type DevLog = {
   id: string; level: string; message: string; stack: string | null;
@@ -28,20 +29,15 @@ type SystemSettings = {
 
 type VersionInfo = { next: string; react: string; supabase: string; node: string };
 
-const ROLES = [
-  { value: "all", label: "Todos los usuarios" },
-  { value: "developer", label: "Desarrolladores" },
-  { value: "admin", label: "Administradores" },
-  { value: "supervisor", label: "Supervisores" },
-  { value: "community", label: "Community Managers" },
-  { value: "filmmaker", label: "Filmmakers" },
-  { value: "designer", label: "Diseñadores" },
-];
+const ROLE_VALUES = ["all", "developer", "admin", "supervisor", "community", "filmmaker", "designer"];
 
 export default function DevConsolePage() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const { profile, loading: sessionLoading } = useSession();
+  const { t } = usePanelT();
+  const D = t.dev;
+  const ROLES = ROLE_VALUES.map(value => ({ value, label: D.roles[value] }));
 
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -148,9 +144,9 @@ export default function DevConsolePage() {
 
     if (!error) {
       setSettings({ ...settings, maintenance_mode: newMode, maintenance_message: maintMsg });
-      setToast({ message: newMode ? "Modo mantenimiento activado" : "Modo mantenimiento desactivado", type: "success" });
+      setToast({ message: newMode ? D.maintOn : D.maintOff, type: "success" });
     } else {
-      setToast({ message: "Error: " + error.message, type: "error" });
+      setToast({ message: t.common.errorPrefix + error.message, type: "error" });
     }
     setSavingMaint(false);
   };
@@ -172,13 +168,13 @@ export default function DevConsolePage() {
         link: bcLink || null,
       }));
       const { error } = await supabase.from("notifications").insert(notifs);
-      if (error) setToast({ message: "Error: " + error.message, type: "error" });
+      if (error) setToast({ message: t.common.errorPrefix + error.message, type: "error" });
       else {
-        setToast({ message: `Notificación enviada a ${users.length} usuario(s)`, type: "success" });
+        setToast({ message: D.sentTo(users.length), type: "success" });
         setBcTitle(""); setBcMessage(""); setBcLink("");
       }
     } else {
-      setToast({ message: "No se encontraron usuarios con ese rol", type: "error" });
+      setToast({ message: D.noUsersForRole, type: "error" });
     }
     setSendingBc(false);
   };
@@ -189,19 +185,19 @@ export default function DevConsolePage() {
     const { data, error } = await supabase.from("dev_logs").delete().neq("id", "00000000-0000-0000-0000-000000000000").select("id");
     setIsClearing(false);
     setConfirmClear(false);
-    if (error) { setToast({ message: "Error al limpiar los logs: " + error.message, type: "error" }); return; }
+    if (error) { setToast({ message: D.clearError + error.message, type: "error" }); return; }
     if (!data || data.length === 0) {
-      setToast({ message: "No se borró ningún log: falta el permiso de borrar en la base de datos (sql/t7_paso10_dev_logs_borrar_developer.sql).", type: "error" });
+      setToast({ message: D.clearNoPermission, type: "error" });
       return;
     }
     // Recargar desde la base: muestra lo que realmente quedó
     const { data: rest } = await supabase.from("dev_logs").select("*").order("created_at", { ascending: false }).limit(100);
     setLogs((rest as DevLog[]) || []);
-    setToast({ message: `Logs limpiados (${data.length})`, type: "success" });
+    setToast({ message: D.cleared(data.length), type: "success" });
   };
 
   if (sessionLoading || !profile || profile.role !== "developer") {
-    return <div className="px-4 py-8 md:px-10 md:py-10 text-sm text-panel-muted">Verificando permisos...</div>;
+    return <div className="px-4 py-8 md:px-10 md:py-10 text-sm text-panel-muted">{D.checking}</div>;
   }
 
   const formatBytes = (bytes: number) => {
@@ -216,10 +212,10 @@ export default function DevConsolePage() {
   const maintOn = !!settings?.maintenance_mode;
 
   const stats = [
-    { label: "Errores recientes", value: loadingLogs ? "—" : String(errorCount), icon: AlertTriangle, tone: errorCount > 0 ? "text-state-danger" : "text-state-ok", href: "#consola-logs" },
-    { label: "Mantenimiento", value: settings ? (maintOn ? "Activo" : "Normal") : "—", icon: Wrench, tone: maintOn ? "text-state-danger" : "text-state-ok", href: "#consola-mantenimiento" },
-    { label: "Visitas (30 días)", value: loadingUsage ? "—" : String(totalViews), icon: BarChart3, tone: "text-blue-400", href: "#consola-uso" },
-    { label: "Biblioteca", value: formatBytes(libStats.totalSize), icon: HardDrive, tone: "text-blue-400", href: "#consola-sistema", sub: `${libStats.count} archivo(s)` },
+    { label: D.recentErrors, value: loadingLogs ? "—" : String(errorCount), icon: AlertTriangle, tone: errorCount > 0 ? "text-state-danger" : "text-state-ok", href: "#consola-logs" },
+    { label: D.maintenance, value: settings ? (maintOn ? D.active : D.normal) : "—", icon: Wrench, tone: maintOn ? "text-state-danger" : "text-state-ok", href: "#consola-mantenimiento" },
+    { label: D.visits30, value: loadingUsage ? "—" : String(totalViews), icon: BarChart3, tone: "text-blue-400", href: "#consola-uso" },
+    { label: D.library, value: formatBytes(libStats.totalSize), icon: HardDrive, tone: "text-blue-400", href: "#consola-sistema", sub: D.files(libStats.count) },
   ];
 
   const statRow = (label: string, value: React.ReactNode, mono = false) => (
@@ -245,7 +241,7 @@ export default function DevConsolePage() {
     <>
       <PanelNavbar title="Consola" />
       <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
-        <p className="mb-6 text-sm text-panel-muted">Solo accesible para el rol Desarrollador.</p>
+        <p className="mb-6 text-sm text-panel-muted">{D.devOnly}</p>
 
         {/* Cifras */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
@@ -266,10 +262,10 @@ export default function DevConsolePage() {
           {/* Logs */}
           <section id="consola-logs" className="lg:col-span-2 panel-card scroll-mt-6 flex flex-col">
             <header className="flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-panel-line">
-              {sectionTitle(Terminal, "Últimos 100 errores")}
+              {sectionTitle(Terminal, D.last100)}
               <div className="flex gap-1.5">
-                <button onClick={() => supabase.from("dev_logs").select("*").order("created_at", { ascending: false }).limit(100).then(({ data }) => data && setLogs(data as DevLog[]))} aria-label="Actualizar logs" title="Actualizar" className="panel-icon-btn h-9 w-9"><RefreshCw className="h-4 w-4" /></button>
-                <button onClick={() => setConfirmClear(true)} disabled={logs.length === 0} aria-label="Borrar todos los logs" title="Borrar todos" className="panel-icon-btn h-9 w-9 hover:bg-state-danger/15 hover:text-state-danger disabled:opacity-30 disabled:pointer-events-none"><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => supabase.from("dev_logs").select("*").order("created_at", { ascending: false }).limit(100).then(({ data }) => data && setLogs(data as DevLog[]))} aria-label={D.refreshLogs} title={D.refresh} className="panel-icon-btn h-9 w-9"><RefreshCw className="h-4 w-4" /></button>
+                <button onClick={() => setConfirmClear(true)} disabled={logs.length === 0} aria-label={D.clearAllAria} title={D.clearAll} className="panel-icon-btn h-9 w-9 hover:bg-state-danger/15 hover:text-state-danger disabled:opacity-30 disabled:pointer-events-none"><Trash2 className="h-4 w-4" /></button>
               </div>
             </header>
             {loadingLogs ? (
@@ -277,7 +273,7 @@ export default function DevConsolePage() {
             ) : logs.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
                 <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-state-ok/15 text-state-ok"><Terminal className="h-6 w-6" /></span>
-                <p className="text-sm text-panel-muted">No hay errores registrados.</p>
+                <p className="text-sm text-panel-muted">{D.noErrors}</p>
               </div>
             ) : (
               <div className="p-4 sm:p-5 space-y-2 max-h-[640px] overflow-y-auto">
@@ -302,46 +298,46 @@ export default function DevConsolePage() {
           <div className="flex flex-col gap-4 md:gap-5">
             <section id="consola-mantenimiento" className="panel-card p-5 sm:p-6 scroll-mt-6">
               <header className="flex items-center justify-between gap-3">
-                {sectionTitle(Wrench, "Mantenimiento")}
+                {sectionTitle(Wrench, D.maintenance)}
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${maintOn ? "bg-state-danger/15 text-state-danger" : "bg-state-ok/15 text-state-ok"}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${maintOn ? "bg-state-danger animate-pulse" : "bg-state-ok"}`} />
-                  {maintOn ? "ACTIVO" : "Normal"}
+                  {maintOn ? D.activeUpper : D.normal}
                 </span>
               </header>
               <p className="mt-3 mb-4 text-[13px] text-panel-muted">
-                Cuando se activa, todos los usuarios (excepto Desarrollador y la página de login) verán una pantalla de mantenimiento.
+                {D.maintHint}
               </p>
-              <label className="panel-label">Mensaje para mostrar</label>
+              <label className="panel-label">{D.maintMessage}</label>
               <textarea value={maintMsg} onChange={e => setMaintMsg(e.target.value)} rows={3}
                 className="panel-input mb-4 resize-none" />
               <button onClick={toggleMaintenance} disabled={savingMaint}
                 className={maintOn ? "panel-btn bg-state-ok text-[#0c2418] hover:bg-state-ok/90 w-full" : "panel-btn-danger w-full"}>
-                {savingMaint ? "Guardando..." : maintOn ? "Desactivar mantenimiento" : "Activar mantenimiento"}
+                {savingMaint ? t.common.saving : maintOn ? D.disableMaint : D.enableMaint}
               </button>
             </section>
 
             <section id="consola-notificaciones" className="panel-card p-5 sm:p-6 scroll-mt-6">
-              {sectionTitle(Megaphone, "Notificación masiva")}
+              {sectionTitle(Megaphone, D.broadcast)}
               <form onSubmit={sendBroadcast} className="space-y-3.5 mt-4">
                 <div>
-                  <label className="panel-label">Destinatarios</label>
-                  <PanelSelect value={bcRole} onChange={setBcRole} ariaLabel="Destinatarios" options={ROLES} />
+                  <label className="panel-label">{D.recipients}</label>
+                  <PanelSelect value={bcRole} onChange={setBcRole} ariaLabel={D.recipients} options={ROLES} />
                 </div>
                 <div>
-                  <label className="panel-label">Título *</label>
+                  <label className="panel-label">{D.titleReq}</label>
                   <input required value={bcTitle} onChange={e => setBcTitle(e.target.value)} className="panel-input" />
                 </div>
                 <div>
-                  <label className="panel-label">Mensaje *</label>
+                  <label className="panel-label">{D.messageReq}</label>
                   <textarea required rows={3} value={bcMessage} onChange={e => setBcMessage(e.target.value)} className="panel-input resize-none" />
                 </div>
                 <div>
-                  <label className="panel-label">Link (opcional)</label>
+                  <label className="panel-label">{D.linkOptional}</label>
                   <input value={bcLink} onChange={e => setBcLink(e.target.value)} placeholder="/panel/dashboard" className="panel-input" />
                 </div>
                 <button disabled={sendingBc} type="submit" className="panel-btn-primary w-full py-3">
                   {sendingBc ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  {sendingBc ? "Enviando..." : "Enviar notificación"}
+                  {sendingBc ? D.sending : D.send}
                 </button>
               </form>
             </section>
@@ -349,11 +345,11 @@ export default function DevConsolePage() {
 
           {/* Uso de páginas */}
           <section id="consola-uso" className="lg:col-span-2 panel-card p-5 sm:p-6 scroll-mt-6">
-            {sectionTitle(BarChart3, "Páginas más usadas (últimos 30 días)")}
+            {sectionTitle(BarChart3, D.topPages)}
             {loadingUsage ? (
               <div className="space-y-3 mt-5">{[1, 2, 3, 4].map(i => <div key={i} className="h-8 rounded-lg bg-white/[0.03] animate-pulse" />)}</div>
             ) : pageUsage.length === 0 ? (
-              <p className="mt-4 text-panel-dim text-sm">No hay datos de uso todavía.</p>
+              <p className="mt-4 text-panel-dim text-sm">{D.noUsage}</p>
             ) : (
               <ol className="space-y-3.5 mt-5">
                 {pageUsage.slice(0, 15).map((p, i) => {
@@ -380,41 +376,41 @@ export default function DevConsolePage() {
 
           {/* Sistema */}
           <section id="consola-sistema" className="panel-card p-5 sm:p-6 scroll-mt-6">
-            {sectionTitle(Activity, "Sistema")}
+            {sectionTitle(Activity, D.system)}
             <div className="mt-4">
-              {groupTitle(Cpu, "Dispositivo")}
+              {groupTitle(Cpu, D.device)}
               <ul>
-                {statRow("Memoria del dispositivo", perf.deviceMemory ? perf.deviceMemory + " GB" : "N/D")}
-                {statRow("Núcleos CPU", perf.cores || "N/D")}
-                {statRow("Conexión", perf.connection || "N/D")}
+                {statRow(D.deviceMemory, perf.deviceMemory ? perf.deviceMemory + " GB" : D.na)}
+                {statRow(D.cores, perf.cores || D.na)}
+                {statRow(D.connection, perf.connection || D.na)}
               </ul>
 
-              {groupTitle(MemoryStick, "Memoria JS")}
+              {groupTitle(MemoryStick, D.jsMemory)}
               {perf.memory ? (
                 <ul>
-                  {statRow("Usada", formatBytes(perf.memory.usedJSHeapSize))}
-                  {statRow("Total asignada", formatBytes(perf.memory.totalJSHeapSize))}
-                  {statRow("Límite", formatBytes(perf.memory.jsHeapSizeLimit))}
+                  {statRow(D.used, formatBytes(perf.memory.usedJSHeapSize))}
+                  {statRow(D.totalAllocated, formatBytes(perf.memory.totalJSHeapSize))}
+                  {statRow(D.limit, formatBytes(perf.memory.jsHeapSizeLimit))}
                 </ul>
-              ) : <p className="py-2 text-[13px] text-panel-dim">Disponible solo en Chrome/Edge.</p>}
+              ) : <p className="py-2 text-[13px] text-panel-dim">{D.chromeOnly}</p>}
 
-              {groupTitle(HardDrive, "Biblioteca")}
+              {groupTitle(HardDrive, D.library)}
               <ul>
-                {statRow("Archivos totales", libStats.count)}
-                {statRow("Tamaño total", formatBytes(libStats.totalSize))}
+                {statRow(D.totalFiles, libStats.count)}
+                {statRow(D.totalSize, formatBytes(libStats.totalSize))}
               </ul>
 
               {storageEstimate && (
                 <>
-                  {groupTitle(HardDrive, "Almacenamiento del navegador")}
+                  {groupTitle(HardDrive, D.browserStorage)}
                   <ul>
-                    {statRow("Usado", storageEstimate.usage ? formatBytes(storageEstimate.usage) : "N/D")}
-                    {statRow("Cuota", storageEstimate.quota ? formatBytes(storageEstimate.quota) : "N/D")}
+                    {statRow(D.storageUsed, storageEstimate.usage ? formatBytes(storageEstimate.usage) : D.na)}
+                    {statRow(D.quota, storageEstimate.quota ? formatBytes(storageEstimate.quota) : D.na)}
                   </ul>
                 </>
               )}
 
-              {groupTitle(Info, "Versiones")}
+              {groupTitle(Info, D.versions)}
               {version ? (
                 <ul>
                   {statRow("Next.js", version.next, true)}
@@ -430,10 +426,10 @@ export default function DevConsolePage() {
 
       {confirmClear && (
         <ConfirmDialog
-          title="¿Borrar todos los logs?"
-          message="Se eliminarán todos los registros de errores. Esta acción no se puede deshacer."
-          confirmLabel="Sí, borrar todo"
-          busyLabel="Borrando..."
+          title={D.clearTitle}
+          message={D.clearMsg}
+          confirmLabel={D.clearConfirm}
+          busyLabel={D.clearing}
           isProcessing={isClearing}
           onCancel={() => setConfirmClear(false)}
           onConfirm={clearLogs}

@@ -2,22 +2,24 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type Props = { isDeleting: boolean; onCancel: () => void; onConfirm: () => void };
 
 export default function DeletePortfolioDialog({ isDeleting, onCancel, onConfirm }: Props) {
+  const { t } = usePanelT();
   return (
     <div className="panel-overlay z-[60]">
       <div className="panel-modal w-full max-w-md p-7 text-center">
         <div className="w-14 h-14 bg-state-danger/[0.12] rounded-2xl ring-1 ring-state-danger/25 flex items-center justify-center mx-auto mb-4">
           <AlertTriangle className="h-6 w-6 text-state-danger" />
         </div>
-        <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream mb-2">¿Eliminar proyecto?</h3>
-        <p className="text-sm text-panel-muted mb-6">Esta acción borrará el proyecto del portafolio público.</p>
+        <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream mb-2">{t.portfolio.deleteTitle}</h3>
+        <p className="text-sm text-panel-muted mb-6">{t.portfolio.deleteMsg}</p>
         <div className="flex gap-3">
-          <button onClick={onCancel} className="panel-btn-secondary flex-1 py-3">Cancelar</button>
+          <button onClick={onCancel} className="panel-btn-secondary flex-1 py-3">{t.common.cancel}</button>
           <button onClick={onConfirm} disabled={isDeleting} className="panel-btn-danger flex-1 py-3">
-            {isDeleting ? 'Eliminando...' : 'Sí, eliminar'}
+            {isDeleting ? t.common.deleting : t.common.yesDelete}
           </button>
         </div>
       </div>

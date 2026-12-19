@@ -6,6 +6,7 @@ import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
 import { Camera, Save, Lock, AtSign, Mail } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 
 export default function ProfilePage() {
   const supabase = createClient();
@@ -26,6 +27,8 @@ export default function ProfilePage() {
   // Estados de contraseña
   const [newPassword, setNewPassword] = useState("");
   const [isChangingPass, setIsChangingPass] = useState(false);
+  const { t } = usePanelT();
+  const P = t.profile;
 
   const [toast, setToast] = useState<{ message: string, type: "success" | "error" } | null>(null);
 
@@ -55,7 +58,7 @@ export default function ProfilePage() {
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');
+      if (!user) throw new Error(P.sessionExpired);
       // Carpeta con el id del usuario: Storage solo deja subir a la carpeta propia (sql/t7_paso2_storage_permisos.sql)
       const fileName = `${user.id}/${Math.random()}.${fileExt}`;
 
@@ -69,7 +72,7 @@ export default function ProfilePage() {
       await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
       await refreshProfile(); // actualiza el Navbar al instante
       
-      setToast({ message: "Foto de perfil actualizada", type: "success" });
+      setToast({ message: P.photoUpdated, type: "success" });
     } catch (error: any) {
       setToast({ message: error.message, type: "error" });
     } finally {
@@ -90,10 +93,10 @@ export default function ProfilePage() {
       }).eq("id", user.id);
 
       if (error) {
-        setToast({ message: "Error al actualizar: " + error.message, type: "error" });
+        setToast({ message: P.updateError + error.message, type: "error" });
       } else {
         await refreshProfile(); // actualiza el Navbar al instante
-        setToast({ message: "Perfil actualizado correctamente", type: "success" });
+        setToast({ message: P.updated, type: "success" });
       }
     }
     setIsSaving(false);
@@ -102,7 +105,7 @@ export default function ProfilePage() {
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 6) {
-      setToast({ message: "La contraseña debe tener al menos 6 caracteres", type: "error" });
+      setToast({ message: P.passwordShort, type: "error" });
       return;
     }
     
@@ -112,7 +115,7 @@ export default function ProfilePage() {
     if (error) {
       setToast({ message: error.message, type: "error" });
     } else {
-      setToast({ message: "Contraseña actualizada con éxito", type: "success" });
+      setToast({ message: P.passwordUpdated, type: "success" });
       setNewPassword("");
     }
     setIsChangingPass(false);
@@ -138,7 +141,7 @@ export default function ProfilePage() {
 
         {/* SECCIÓN 1: DATOS PERSONALES */}
         <section className="panel-card p-6 md:p-8">
-          <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-cream mb-6">Información Personal</h2>
+          <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-cream mb-6">{P.personalInfo}</h2>
           
 
           <div className="flex flex-col md:flex-row gap-8">
@@ -149,7 +152,7 @@ export default function ProfilePage() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                aria-label="Cambiar foto de perfil"
+                aria-label={P.changePhoto}
                 className="relative group w-32 h-32 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70 focus-visible:ring-offset-4 focus-visible:ring-offset-panel-surface"
               >
                 <span className="absolute inset-0 rounded-full overflow-hidden bg-panel-raised ring-1 ring-panel-line2 flex items-center justify-center">
@@ -164,7 +167,7 @@ export default function ProfilePage() {
                   </span>
                   {uploading && (
                     <span className="absolute inset-0 flex items-center justify-center bg-panel-bg/75">
-                      <span className="text-xs font-medium text-brand-cream">Subiendo...</span>
+                      <span className="text-xs font-medium text-brand-cream">{P.uploading}</span>
                     </span>
                   )}
                 </span>
@@ -173,24 +176,24 @@ export default function ProfilePage() {
                 </span>
               </button>
               <input type="file" accept="image/*" ref={fileInputRef} onChange={handleUploadAvatar} className="hidden" />
-              <p className="text-xs text-panel-dim text-center">Clic para cambiar foto</p>
+              <p className="text-xs text-panel-dim text-center">{P.clickToChange}</p>
             </div>
 
             {/* Formulario */}
             <form onSubmit={handleUpdateProfile} className="flex-1 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="panel-label">Nombre</label>
+                  <label className="panel-label">{t.users.firstName}</label>
                   <input required type="text" value={firstName} onChange={e => setFirstName(e.target.value)} className="panel-input" />
                 </div>
                 <div>
-                  <label className="panel-label">Apellido</label>
+                  <label className="panel-label">{t.users.lastName}</label>
                   <input required type="text" value={lastName} onChange={e => setLastName(e.target.value)} className="panel-input" />
                 </div>
               </div>
 
               <div>
-                <label className="panel-label">Nombre de Usuario</label>
+                <label className="panel-label">{t.users.username}</label>
                 <div className="relative">
                   <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
                   <input required type="text" value={username} onChange={e => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))} className="panel-input pl-11" />
@@ -198,7 +201,7 @@ export default function ProfilePage() {
               </div>
 
               <div>
-                <label className="panel-label">Correo (No editable)</label>
+                <label className="panel-label">{P.emailReadOnly}</label>
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
                   <input disabled type="email" value={email} className="panel-input pl-11 bg-white/[0.02] text-panel-muted cursor-not-allowed disabled:opacity-100" />
@@ -207,7 +210,7 @@ export default function ProfilePage() {
 
               <div className="pt-2">
                 <button disabled={isSaving} type="submit" className="panel-btn-primary w-full sm:w-auto px-6">
-                  <Save className="h-4 w-4" /> {isSaving ? "Guardando..." : "Guardar Datos"}
+                  <Save className="h-4 w-4" /> {isSaving ? t.common.saving : P.saveData}
                 </button>
               </div>
             </form>
@@ -216,12 +219,12 @@ export default function ProfilePage() {
 
         {/* SECCIÓN 2: CONTRASEÑA */}
         <section className="panel-card p-6 md:p-8">
-          <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-cream">Seguridad</h2>
-          <p className="mt-1 mb-6 text-sm text-panel-muted">Usa al menos 6 caracteres.</p>
+          <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-cream">{P.security}</h2>
+          <p className="mt-1 mb-6 text-sm text-panel-muted">{P.securityHint}</p>
 
           <form onSubmit={handleUpdatePassword} className="max-w-md space-y-4">
             <div>
-              <label className="panel-label">Nueva Contraseña</label>
+              <label className="panel-label">{P.newPassword}</label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
                 <input required type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="••••••••" className="panel-input pl-11" />
@@ -229,7 +232,7 @@ export default function ProfilePage() {
             </div>
 
             <button disabled={isChangingPass} type="submit" className="panel-btn-secondary w-full sm:w-auto px-6">
-              {isChangingPass ? "Actualizando..." : "Cambiar Contraseña"}
+              {isChangingPass ? P.updating : P.changePassword}
             </button>
           </form>
         </section>

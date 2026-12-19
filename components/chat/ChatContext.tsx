@@ -5,6 +5,7 @@ import { createClient } from '@/utils/supabase/client';
 import { playNotificationSound, unlockAudio } from '@/utils/sound';
 import { showBrowserNotification, ensureNotificationPermission } from '@/utils/notifications';
 import { usePresence } from './hooks/usePresence';
+import { usePanelT } from '@/hooks/usePanelT';
 
 export type InboxItem = {
   conversation_id: string;
@@ -47,6 +48,10 @@ export function ChatProvider({
   const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<any>(null);
   const onlineUsers = usePresence(currentUserId);
+  const { t } = usePanelT();
+  // Texto de respaldo en un ref: cambiar de idioma no vuelve a abrir el canal
+  const someoneRef = useRef(t.messenger.someone);
+  someoneRef.current = t.messenger.someone;
 
   const refresh = useCallback(async () => {
     if (!currentUserId) return;
@@ -112,7 +117,7 @@ export function ChatProvider({
 
         const senderName = profile?.first_name 
           ? `${profile.first_name} ${profile.last_name || ''}`.trim() 
-          : profile?.full_name || 'Alguien';
+          : profile?.full_name || someoneRef.current;
           
         const senderAvatar = profile?.avatar_url || `https://ui-avatars.com/api/?name=${senderName}&background=random`;
 

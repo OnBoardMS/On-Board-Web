@@ -1,6 +1,7 @@
 // components/chat/InboxItem.tsx
 'use client';
 import { InboxItem as InboxItemType } from './ChatContext';
+import { usePanelT } from '@/hooks/usePanelT';
 import { toNashvilleDateKey, todayNashville, formatTimeNashville, formatShortMD, formatDateMDY } from '@/utils/formatDate';
 
 function formatTime(isoString: string | null): string {
@@ -28,11 +29,13 @@ export function InboxItem({
   isActive: boolean; 
   onClick: () => void;
 }) {
+  const { t } = usePanelT();
+  const M = t.messenger;
   const hasUnread = item.unread_count > 0;
   
   // Si el último mensaje lo envié yo, pongo "Tú: "
   const isMine = item.last_message_sender !== item.other_user_id;
-  const prefix = isMine && item.last_message ? 'Tú: ' : '';
+  const prefix = isMine && item.last_message ? M.you : '';
 
   return (
     <li>
@@ -47,7 +50,7 @@ export function InboxItem({
         <div className="relative shrink-0">
           <img
             src={item.other_user_avatar || `https://ui-avatars.com/api/?name=${item.other_user_name}&background=random`}
-            alt={item.other_user_name || 'Usuario'}
+            alt={item.other_user_name || M.user}
             className="h-11 w-11 rounded-full object-cover ring-1 ring-panel-line2"
           />
         </div>
@@ -56,7 +59,7 @@ export function InboxItem({
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-0.5">
             <span className={`truncate text-sm ${hasUnread ? 'font-bold text-brand-cream' : 'font-medium text-brand-cream/90'}`}>
-              {item.other_user_name || 'Usuario desconocido'}
+              {item.other_user_name || M.unknownUser}
             </span>
             <span className={`text-[11px] shrink-0 tabular-nums ${hasUnread ? 'font-bold text-blue-400' : 'text-panel-dim'}`}>
               {formatTime(item.last_message_at)}
@@ -65,7 +68,7 @@ export function InboxItem({
           
           <div className="flex items-center justify-between gap-2">
             <span className={`truncate text-xs ${hasUnread ? 'font-semibold text-brand-cream/85' : 'text-panel-muted'}`}>
-              {prefix}{item.last_message || 'Nuevo chat'}
+              {prefix}{item.last_message || M.newChat}
             </span>
             
             {/* Badge de no leídos (cantidad de MENSAJES) */}

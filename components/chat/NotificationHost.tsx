@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { X } from 'lucide-react';
+import { usePanelT } from '@/hooks/usePanelT';
 
 type Toast = { id: string; title: string; body: string; avatar: string; };
 
@@ -11,6 +12,10 @@ export function NotificationHost() {
   const [userId, setUserId] = useState<string | null>(null);
   const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<any>(null);
+  const { t } = usePanelT();
+  // Texto de respaldo en un ref: cambiar de idioma no vuelve a abrir el canal
+  const someoneRef = useRef(t.messenger.someone);
+  someoneRef.current = t.messenger.someone;
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -44,7 +49,7 @@ export function NotificationHost() {
 
         const senderName = profile?.first_name 
           ? `${profile.first_name} ${profile.last_name || ''}`.trim() 
-          : profile?.full_name || 'Alguien';
+          : profile?.full_name || someoneRef.current;
         const senderAvatar = profile?.avatar_url || `https://ui-avatars.com/api/?name=${senderName}&background=random`;
 
         const newToast = {
@@ -88,7 +93,7 @@ export function NotificationHost() {
             <p className="mt-0.5 line-clamp-2 text-[13px] text-panel-muted">{toast.body}</p>
           </div>
           
-          <button onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))} aria-label="Cerrar aviso" className="text-panel-dim hover:text-brand-cream mt-0.5 rounded-md">
+          <button onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))} aria-label={t.messenger.closeNotice} className="text-panel-dim hover:text-brand-cream mt-0.5 rounded-md">
             <X className="h-4 w-4" />
           </button>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 import { useState, useRef, useEffect } from 'react';
 import { SendHorizontal, Ban } from 'lucide-react';
+import { usePanelT } from '@/hooks/usePanelT';
 import { sendMessage } from './hooks/useChatActions';
 import { Message } from './hooks/useMessages';
 
@@ -24,6 +25,8 @@ export function MessageInput({
   const [text, setText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const { t } = usePanelT();
+  const M = t.messenger;
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -60,9 +63,9 @@ export function MessageInput({
       if (onMessageFailed) onMessageFailed(tempId);
 
       if (error.code === '42501' || error.message?.includes('policy')) {
-        setSendError('No puedes enviar mensajes a este usuario (te ha bloqueado).');
+        setSendError(M.cantSend);
       } else {
-        setSendError('Error de red al enviar el mensaje.');
+        setSendError(M.networkError);
       }
     } finally {
       setIsSending(false);
@@ -79,7 +82,7 @@ export function MessageInput({
   if (isBlocked) {
     return (
       <div className="p-4 border-t border-panel-line bg-panel-surface text-center text-sm text-panel-muted flex items-center justify-center gap-2">
-        <Ban className="h-4 w-4" /> Has bloqueado a este usuario. Desbloquéalo en el menú para enviar mensajes.
+        <Ban className="h-4 w-4" /> {M.youBlocked}
       </div>
     );
   }
@@ -87,7 +90,7 @@ export function MessageInput({
   if (otherIsBlocked) {
     return (
       <div className="p-4 border-t border-panel-line bg-panel-surface text-center text-sm text-state-danger flex items-center justify-center gap-2">
-        <Ban className="h-4 w-4" /> Este usuario te ha bloqueado. No puedes enviar mensajes.
+        <Ban className="h-4 w-4" /> {M.blockedYou}
       </div>
     );
   }
@@ -111,14 +114,14 @@ export function MessageInput({
           }}
           onKeyDown={handleKeyDown}
           onFocus={onFocus}
-          placeholder="Escribe un mensaje..."
+          placeholder={M.placeholder}
           className="panel-input flex-1 max-h-32 min-h-[44px] resize-none"
           rows={1}
         />
         <button
           onClick={handleSend}
           disabled={!text.trim() || isSending}
-          aria-label="Enviar mensaje"
+          aria-label={M.send}
           className="shrink-0 h-11 w-11 rounded-full bg-blue-500 text-white shadow-cta flex items-center justify-center disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed hover:bg-blue-400 active:scale-[0.95] transition-[background-color,transform] duration-150"
         >
           <SendHorizontal className="h-5 w-5" />

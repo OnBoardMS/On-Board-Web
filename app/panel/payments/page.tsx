@@ -159,22 +159,22 @@ export default function PaymentsPage() {
     <>
       <PanelNavbar title="Pagos y Cobros" />
 
-      <div className="p-8 max-w-[1400px] mx-auto w-full overflow-x-hidden">
+      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full overflow-x-hidden">
         <PaymentSummary {...totals} />
 
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-          <div className="flex bg-[#19212f] p-1.5 rounded-xl border border-white/5">
-            <button onClick={() => setFilter('pendiente')} className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${filter === 'pendiente' ? 'bg-white/10 text-brand-cream' : 'text-gray-400 hover:text-white'}`}>Pendientes</button>
-            <button onClick={() => setFilter('pagados')} className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${filter === 'pagados' ? 'bg-white/10 text-brand-cream' : 'text-gray-400 hover:text-white'}`}>Pagados</button>
-            <button onClick={() => setFilter('todos')} className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${filter === 'todos' ? 'bg-white/10 text-brand-cream' : 'text-gray-400 hover:text-white'}`}>Todos</button>
+        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4 mb-6">
+          <div className="flex w-full md:w-auto bg-panel-surface p-1 rounded-xl shadow-card" role="group" aria-label="Filtrar cobros">
+            <button onClick={() => setFilter('pendiente')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'pendiente' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>Pendientes</button>
+            <button onClick={() => setFilter('pagados')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'pagados' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>Pagados</button>
+            <button onClick={() => setFilter('todos')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'todos' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>Todos</button>
           </div>
           {isAdminOrSupervisor && (
             <div className="flex gap-3 w-full md:w-auto">
-              <button onClick={generateMonthlyPayments} disabled={isGenerating} className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-brand-cream px-4 py-2.5 rounded-xl text-sm font-medium transition-colors disabled:opacity-50">
+              <button onClick={generateMonthlyPayments} disabled={isGenerating} className="panel-btn-secondary flex-1 md:flex-none">
                 {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                 Generar Cobros del Mes
               </button>
-              <button onClick={openCreateModal} className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20">
+              <button onClick={openCreateModal} className="panel-btn-primary flex-1 md:flex-none">
                 <Plus className="h-4 w-4" /> Registrar Cobro
               </button>
             </div>

@@ -159,43 +159,87 @@ export default function ClientsPage() {
     <>
       <PanelNavbar title="Mesa de Trabajo - Clientes" />
       
-      <div className="p-8 max-w-7xl mx-auto w-full">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-          <div className="relative w-full max-w-md">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-            <input type="text" placeholder="Buscar cliente, contacto o servicio..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full bg-[#19212f] border border-white/5 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream focus:outline-none focus:border-blue-500" />
+      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
+        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4 mb-6 md:mb-8">
+          <div className="relative w-full md:max-w-md">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
+            <input type="text" placeholder="Buscar cliente, contacto o servicio..." value={search} onChange={(e) => setSearch(e.target.value)} className="panel-input pl-11 bg-panel-surface" />
           </div>
-          <button onClick={openCreateModal} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20">
+          <button onClick={openCreateModal} className="panel-btn-primary shrink-0">
             <Plus className="h-4 w-4" /> Nuevo Cliente
           </button>
         </div>
 
-        <div className="bg-[#19212f] rounded-3xl border border-white/5 shadow-lg overflow-hidden">
+        {/* Celular: tarjetas */}
+        <div className="md:hidden space-y-3">
+          {loading && clients.length === 0 ? (
+            [1, 2, 3].map(i => <div key={i} className="h-28 rounded-2xl bg-panel-surface shadow-card animate-pulse" />)
+          ) : filteredClients.length === 0 ? (
+            <div className="panel-card flex flex-col items-center justify-center py-14 px-6 text-center">
+              <div className="w-12 h-12 mb-3 rounded-2xl bg-blue-500/10 ring-1 ring-blue-400/20 flex items-center justify-center"><Users className="h-5 w-5 text-blue-400" /></div>
+              <p className="font-display text-[17px] font-bold text-brand-cream">No hay clientes aquí</p>
+              <p className="mt-1 text-sm text-panel-muted">Agrega el primero o cambia el término de búsqueda.</p>
+            </div>
+          ) : (
+            filteredClients.map(client => {
+              const isActive = client.estado === 'Activo';
+              const isPaused = client.estado === 'Pausado';
+              const isOccasional = client.billing_type === 'occasional';
+              return (
+                <div key={client.id} className="panel-card p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-display text-[16px] font-bold text-brand-cream truncate">{client.nombre}</p>
+                      <p className="text-[12.5px] text-panel-dim">{client.tipo}</p>
+                    </div>
+                    <span className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                            isActive ? 'bg-state-ok/12 text-state-ok' :
+                            isPaused ? 'bg-state-warn/12 text-state-warn' :
+                            'bg-white/[0.06] text-panel-muted'
+                          }`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{client.estado}</span>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
+                    <div className="min-w-0"><dt className="text-panel-dim text-[12px]">Contacto</dt><dd className="text-brand-cream/90 truncate">{client.contacto || '-'}</dd>{client.telefono && <dd className="text-panel-muted text-[12px] tabular-nums">{client.telefono}</dd>}</div>
+                    <div><dt className="text-panel-dim text-[12px]">Cuota</dt><dd className="text-brand-cream/90 tabular-nums">{isOccasional ? <span className="text-panel-dim">No aplica</span> : <>{client.cuota ? `$${client.cuota}` : '-'}{client.dia_pago && <span className="text-panel-muted text-[12px]"> · día {client.dia_pago}</span>}</>}</dd></div>
+                    {client.servicios && <div className="col-span-2 min-w-0"><dt className="text-panel-dim text-[12px]">Servicios</dt><dd className="text-brand-cream/90 truncate">{client.servicios}</dd></div>}
+                  </dl>
+                  <div className="mt-3 pt-3 border-t border-panel-line flex justify-end gap-2">
+                    <button onClick={() => openEditModal(client)} className="panel-btn-secondary py-2 px-3 text-[13px]"><Pencil className="h-3.5 w-3.5" /> Editar</button>
+                    <button onClick={() => handleDelete(client)} aria-label="Eliminar cliente" className="panel-icon-btn h-9 w-9 hover:text-state-danger"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Computadora: tabla */}
+        <div className="hidden md:block bg-panel-surface rounded-2xl shadow-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[800px]">
               <thead>
-                <tr className="border-b border-white/5 bg-[#0f1520]">
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Cliente</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Contacto</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Servicios</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Cuota</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400">Estado</th>
-                  <th className="px-6 py-4 text-sm font-medium text-gray-400 text-right">Acciones</th>
+                <tr className="border-b border-panel-line2">
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Cliente</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Contacto</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Servicios</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Cuota</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Estado</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {loading && clients.length === 0 ? (
                   [1, 2, 3].map(i => (
-                    <tr key={i} className="animate-pulse border-b border-white/5">
-                      <td colSpan={6} className="px-6 py-4"><div className="h-6 bg-white/5 rounded-md"></div></td>
+                    <tr key={i} className="animate-pulse border-b border-panel-line">
+                      <td colSpan={6} className="px-6 py-4"><div className="h-6 bg-white/[0.04] rounded-md"></div></td>
                     </tr>
                   ))
                 ) : filteredClients.length === 0 ? (
                   <tr>
                     <td colSpan={6}>
-                      <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-                        <Users className="h-12 w-12 mb-4 text-gray-600" />
-                        <p className="text-lg font-medium text-brand-cream">No hay clientes aquí</p>
+                      <div className="flex flex-col items-center justify-center py-20 text-panel-muted">
+                        <div className="w-12 h-12 mb-3 rounded-2xl bg-blue-500/10 ring-1 ring-blue-400/20 flex items-center justify-center"><Users className="h-5 w-5 text-blue-400" /></div>
+                        <p className="font-display text-[17px] font-bold text-brand-cream">No hay clientes aquí</p>
                         <p className="text-sm">Agrega el primero o cambia el término de búsqueda.</p>
                       </div>
                     </td>
@@ -206,39 +250,39 @@ export default function ClientsPage() {
                     const isPaused = client.estado === 'Pausado';
                     const isOccasional = client.billing_type === 'occasional';
                     return (
-                      <tr key={client.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors group">
+                      <tr key={client.id} className="border-b border-panel-line last:border-0 hover:bg-white/[0.025] transition-colors group">
                         <td className="px-6 py-4">
-                          <p className="text-brand-cream font-medium">{client.nombre}</p>
-                          <p className="text-xs text-gray-500">{client.tipo}</p>
+                          <p className="text-brand-cream font-semibold">{client.nombre}</p>
+                          <p className="text-xs text-panel-dim">{client.tipo}</p>
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-300">
+                        <td className="px-6 py-4 text-sm text-brand-cream/85">
                           {client.contacto || '-'}
-                          {client.telefono && <p className="text-xs text-gray-500">{client.telefono}</p>}
+                          {client.telefono && <p className="text-xs text-panel-dim">{client.telefono}</p>}
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-300 max-w-[200px] truncate">{client.servicios || '-'}</td>
-                        <td className="px-6 py-4 text-sm text-gray-300">
+                        <td className="px-6 py-4 text-sm text-brand-cream/85 max-w-[200px] truncate">{client.servicios || '-'}</td>
+                        <td className="px-6 py-4 text-sm text-brand-cream/85">
                           {isOccasional ? (
-                            <span className="text-xs italic text-gray-500">No aplica</span>
+                            <span className="text-xs text-panel-dim">No aplica</span>
                           ) : (
                             <>
                               {client.cuota ? `$${client.cuota}` : '-'}
-                              {client.dia_pago && <p className="text-xs text-gray-500">Día {client.dia_pago}</p>}
+                              {client.dia_pago && <p className="text-xs text-panel-dim">Día {client.dia_pago}</p>}
                             </>
                           )}
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
-                            isActive ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                            isPaused ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' :
-                            'bg-gray-500/10 text-gray-400 border-gray-500/20'
-                          }`}>{client.estado}</span>
+                          <span className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                            isActive ? 'bg-state-ok/12 text-state-ok' :
+                            isPaused ? 'bg-state-warn/12 text-state-warn' :
+                            'bg-white/[0.06] text-panel-muted'
+                          }`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{client.estado}</span>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                            <button onClick={() => openEditModal(client)} className="p-2 text-gray-400 hover:text-blue-400 hover:bg-white/5 rounded-lg transition-colors">
+                          <div className="flex items-center justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                            <button onClick={() => openEditModal(client)} aria-label="Editar cliente" className="panel-icon-btn hover:text-blue-400">
                               <Pencil className="h-4 w-4" />
                             </button>
-                            <button onClick={() => handleDelete(client)} className="p-2 text-gray-400 hover:text-red-400 hover:bg-white/5 rounded-lg transition-colors">
+                            <button onClick={() => handleDelete(client)} aria-label="Eliminar cliente" className="panel-icon-btn hover:text-state-danger">
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
@@ -254,28 +298,28 @@ export default function ClientsPage() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-[#19212f] w-full max-w-2xl rounded-3xl border border-white/10 shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto">
-            <button onClick={() => setIsModalOpen(false)} className="absolute top-6 right-6 text-gray-400 hover:text-white"><X className="h-5 w-5" /></button>
-            <h2 className="text-2xl font-display font-semibold text-brand-cream mb-6">{editingClient ? "Editar Cliente" : "Nuevo Cliente"}</h2>
+        <div className="panel-overlay z-50">
+          <div className="panel-modal w-full max-w-2xl p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
+            <button onClick={() => setIsModalOpen(false)} aria-label="Cerrar" className="panel-icon-btn absolute top-5 right-5"><X className="h-5 w-5" /></button>
+            <h2 className="text-2xl font-display font-bold tracking-[-0.02em] text-brand-cream mb-6">{editingClient ? "Editar Cliente" : "Nuevo Cliente"}</h2>
 
             <form onSubmit={handleSave} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
                 <div className="md:col-span-2">
-                  <label className="block text-sm text-gray-400 mb-1">Nombre del negocio *</label>
-                  <input required type="text" value={nombre} onChange={e => setNombre(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
+                  <label className="panel-label">Nombre del negocio *</label>
+                  <input required type="text" value={nombre} onChange={e => setNombre(e.target.value)} className="panel-input" />
                 </div>
 
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Origen</label>
-                  <select value={tipo} onChange={e => setTipo(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
+                  <label className="panel-label">Origen</label>
+                  <select value={tipo} onChange={e => setTipo(e.target.value)} className="panel-input">
                     <option value="Cliente nuevo">Cliente nuevo</option>
                     <option value="Cartera original">Cartera original</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Estado</label>
-                  <select value={estado} onChange={e => setEstado(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
+                  <label className="panel-label">Estado</label>
+                  <select value={estado} onChange={e => setEstado(e.target.value)} className="panel-input">
                     <option value="Activo">Activo</option>
                     <option value="Prospecto">Prospecto</option>
                     <option value="Pausado">Pausado</option>
@@ -284,16 +328,16 @@ export default function ClientsPage() {
 
                 {/* Tipo de cobro */}
                 <div className="md:col-span-2">
-                  <label className="block text-sm text-gray-400 mb-1">Modalidad de cobro</label>
+                  <label className="panel-label">Modalidad de cobro</label>
                   <div className="flex gap-3">
-                    <button type="button" onClick={() => setBillingType('fixed')} className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium border transition-colors ${billingType === 'fixed' ? 'bg-blue-600 border-blue-500 text-white' : 'bg-[#070a12] border-white/10 text-gray-400 hover:border-white/20'}`}>
+                    <button type="button" onClick={() => setBillingType('fixed')} className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-[background-color,color,box-shadow] duration-150 ${billingType === 'fixed' ? 'bg-blue-500 text-white shadow-cta ring-1 ring-blue-400' : 'bg-panel-bg text-panel-muted ring-1 ring-panel-line2 hover:text-brand-cream'}`}>
                       Cuota fija mensual
                     </button>
-                    <button type="button" onClick={() => setBillingType('occasional')} className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium border transition-colors ${billingType === 'occasional' ? 'bg-blue-600 border-blue-500 text-white' : 'bg-[#070a12] border-white/10 text-gray-400 hover:border-white/20'}`}>
+                    <button type="button" onClick={() => setBillingType('occasional')} className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-[background-color,color,box-shadow] duration-150 ${billingType === 'occasional' ? 'bg-blue-500 text-white shadow-cta ring-1 ring-blue-400' : 'bg-panel-bg text-panel-muted ring-1 ring-panel-line2 hover:text-brand-cream'}`}>
                       Cliente puntual
                     </button>
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-panel-dim mt-2">
                     {billingType === 'fixed'
                       ? 'Este cliente aparecerá en "Generar cobros del mes".'
                       : 'Solo para trabajos puntuales. No se genera cobro automático.'}
@@ -301,40 +345,40 @@ export default function ClientsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Persona de contacto</label>
-                  <input type="text" value={contacto} onChange={e => setContacto(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
+                  <label className="panel-label">Persona de contacto</label>
+                  <input type="text" value={contacto} onChange={e => setContacto(e.target.value)} className="panel-input" />
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-1">Teléfono</label>
-                  <input type="tel" value={telefono} onChange={e => setTelefono(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
+                  <label className="panel-label">Teléfono</label>
+                  <input type="tel" value={telefono} onChange={e => setTelefono(e.target.value)} className="panel-input" />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm text-gray-400 mb-1">Servicios que recibe</label>
-                  <input type="text" value={servicios} onChange={e => setServicios(e.target.value)} placeholder="Reels, uniformes, jingle, stickers…" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
+                  <label className="panel-label">Servicios que recibe</label>
+                  <input type="text" value={servicios} onChange={e => setServicios(e.target.value)} placeholder="Reels, uniformes, jingle, stickers…" className="panel-input" />
                 </div>
 
                 {/* Solo si es cliente fijo */}
                 {billingType === 'fixed' && (
                   <>
                     <div>
-                      <label className="block text-sm text-gray-400 mb-1">Cuota mensual (USD)</label>
-                      <input type="number" step="0.01" value={cuota} onChange={e => setCuota(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
+                      <label className="panel-label">Cuota mensual (USD)</label>
+                      <input type="number" step="0.01" value={cuota} onChange={e => setCuota(e.target.value)} className="panel-input" />
                     </div>
                     <div>
-                      <label className="block text-sm text-gray-400 mb-1">Día de pago (1-31)</label>
-                      <input type="number" min="1" max="31" value={diaPago} onChange={e => setDiaPago(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
+                      <label className="panel-label">Día de pago (1-31)</label>
+                      <input type="number" min="1" max="31" value={diaPago} onChange={e => setDiaPago(e.target.value)} className="panel-input" />
                     </div>
                   </>
                 )}
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm text-gray-400 mb-1">Notas</label>
-                  <textarea rows={3} value={notas} onChange={e => setNotas(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 resize-none" />
+                  <label className="panel-label">Notas</label>
+                  <textarea rows={3} value={notas} onChange={e => setNotas(e.target.value)} className="panel-input resize-none" />
                 </div>
               </div>
 
-              <button disabled={isSaving} type="submit" className="w-full mt-6 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-colors disabled:opacity-50">
+              <button disabled={isSaving} type="submit" className="panel-btn-primary w-full mt-6 py-3.5">
                 {isSaving ? "Guardando..." : (editingClient ? "Guardar Cambios" : "Crear Cliente")}
               </button>
             </form>

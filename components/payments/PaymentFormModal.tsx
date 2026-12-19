@@ -51,53 +51,53 @@ export default function PaymentFormModal({ editingPayment, clients, isSaving, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[#19212f] w-full max-w-xl rounded-3xl border border-white/10 shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto animate-in zoom-in-95">
-        <button onClick={onClose} className="absolute top-6 right-6 text-gray-400 hover:text-white"><X className="h-5 w-5" /></button>
-        <h2 className="text-2xl font-display font-semibold text-brand-cream mb-6">{editingPayment ? "Editar Cobro" : "Registrar Cobro"}</h2>
+    <div className="panel-overlay z-50">
+      <div className="panel-modal w-full max-w-xl p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
+        <button onClick={onClose} aria-label="Cerrar" className="panel-icon-btn absolute top-5 right-5"><X className="h-5 w-5" /></button>
+        <h2 className="text-2xl font-display font-bold tracking-[-0.02em] text-brand-cream mb-6">{editingPayment ? "Editar Cobro" : "Registrar Cobro"}</h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div className="relative">
-            <label className="block text-sm text-gray-400 mb-1">Cliente *</label>
+            <label className="panel-label">Cliente *</label>
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-              <input type="text" value={searchClient} onChange={e => { setSearchClient(e.target.value); setShowClientDrop(true); setClientId(""); }} onFocus={() => setShowClientDrop(true)} onBlur={() => setTimeout(() => setShowClientDrop(false), 200)} placeholder="Buscar cliente..." className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors" required />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
+              <input type="text" value={searchClient} onChange={e => { setSearchClient(e.target.value); setShowClientDrop(true); setClientId(""); }} onFocus={() => setShowClientDrop(true)} onBlur={() => setTimeout(() => setShowClientDrop(false), 200)} placeholder="Buscar cliente..." className="panel-input pl-10" required />
             </div>
             {showClientDrop && searchClient && (
-              <div className="absolute z-10 w-full mt-1 bg-[#0f1520] border border-white/10 rounded-xl shadow-2xl max-h-40 overflow-y-auto animate-in fade-in slide-in-from-top-1">
-                {filteredClients.length === 0 ? <div className="p-3 text-sm text-gray-500">No encontrado</div> : filteredClients.map(c => (
-                  <button key={c.id} type="button" onClick={() => { setClientId(c.id); setSearchClient(c.nombre); setShowClientDrop(false); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-white/5">{c.nombre}</button>
+              <div className="absolute z-10 w-full mt-1.5 bg-panel-raised rounded-xl shadow-pop p-1 max-h-44 overflow-y-auto animate-pop-in origin-top">
+                {filteredClients.length === 0 ? <div className="p-3 text-sm text-panel-dim">No encontrado</div> : filteredClients.map(c => (
+                  <button key={c.id} type="button" onClick={() => { setClientId(c.id); setSearchClient(c.nombre); setShowClientDrop(false); }} className="w-full text-left rounded-lg px-3 py-2 text-sm text-brand-cream/90 hover:bg-white/[0.06]">{c.nombre}</button>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-5">
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Monto (USD) *</label>
+              <label className="panel-label">Monto (USD) *</label>
               <div className="relative">
-                <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-                <input required type="number" step="0.01" value={monto} onChange={e => setMonto(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors" />
+                <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
+                <input required type="number" step="0.01" value={monto} onChange={e => setMonto(e.target.value)} className="panel-input pl-10 tabular-nums" />
               </div>
             </div>
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Vencimiento *</label>
+              <label className="panel-label">Vencimiento *</label>
               <DatePickerMDY value={vence} onChange={setVence} required />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-5">
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Estado</label>
-              <select value={estado} onChange={e => setEstado(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors">
+              <label className="panel-label">Estado</label>
+              <select value={estado} onChange={e => setEstado(e.target.value)} className="panel-input">
                 <option value="Pendiente">Pendiente</option>
                 <option value="Pagado">Pagado</option>
               </select>
             </div>
             {estado === 'Pagado' && (
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Método de pago *</label>
-                <select value={metodo} onChange={e => setMetodo(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors" required>
+                <label className="panel-label">Método de pago *</label>
+                <select value={metodo} onChange={e => setMetodo(e.target.value)} className="panel-input" required>
                   <option value="">Seleccionar...</option>
                   {PAYMENT_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
                 </select>
@@ -107,17 +107,17 @@ export default function PaymentFormModal({ editingPayment, clients, isSaving, on
 
           {estado === 'Pagado' && (
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Fecha de Pago</label>
+              <label className="panel-label">Fecha de Pago</label>
               <DatePickerMDY value={fechaPago} onChange={setFechaPago} />
             </div>
           )}
 
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Nota / Concepto</label>
-            <input type="text" value={nota} onChange={e => setNota(e.target.value)} placeholder="Ej: Cuota mensual, pago de diseño..." className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 transition-colors" />
+            <label className="panel-label">Nota / Concepto</label>
+            <input type="text" value={nota} onChange={e => setNota(e.target.value)} placeholder="Ej: Cuota mensual, pago de diseño..." className="panel-input" />
           </div>
 
-          <button disabled={isSaving || !clientId} type="submit" className="w-full mt-4 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-colors disabled:opacity-50">
+          <button disabled={isSaving || !clientId} type="submit" className="panel-btn-primary w-full mt-2 py-3.5">
             {isSaving ? "Guardando..." : "Guardar Cobro"}
           </button>
         </form>

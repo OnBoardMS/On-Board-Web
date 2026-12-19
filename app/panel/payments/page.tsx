@@ -17,7 +17,8 @@ import PaymentsTable from "@/components/payments/PaymentsTable";
 import PaymentFormModal from "@/components/payments/PaymentFormModal";
 import MarkPaidDialog from "@/components/payments/MarkPaidDialog";
 import DeletePaymentDialog from "@/components/payments/DeletePaymentDialog";
-import PaymentsReport, { REPORT_LABELS, type ReportFilter } from "@/components/payments/PaymentsReport";
+import PaymentsReport, { type ReportFilter } from "@/components/payments/PaymentsReport";
+import { usePanelT } from "@/hooks/usePanelT";
 import { formatDateMDY } from "@/utils/formatDate";
 import { Plus, Loader2, RefreshCw, Printer } from "lucide-react";
 
@@ -29,6 +30,8 @@ export default function PaymentsPage() {
 
   const supabase = useMemo(() => createClient(), []);
   const { user, profile, loading: sessionLoading } = useSession();
+  const { t } = usePanelT();
+  const P = t.payments;
   const isAdminOrSupervisor = profile?.role === 'admin' || profile?.role === 'supervisor' || profile?.role === 'developer';
 
   const [filter, setFilter] = useState<'pendiente' | 'pagados' | 'todos'>('pendiente');
@@ -90,9 +93,9 @@ export default function PaymentsPage() {
       else if (error.code !== DUPLICATE_MONTHLY_CODE) failed.push(clients.find(c => c.id === charge.client_id)?.nombre ?? charge.client_id);
     }
     setIsGenerating(false);
-    if (failed.length > 0) setToast({ message: `No se pudo generar el cobro de: ${failed.join(', ')}`, type: "error" });
-    else if (createdCount > 0) setToast({ message: `Se generaron ${createdCount} cobros automáticos`, type: "success" });
-    else setToast({ message: "Todos los clientes activos ya tienen su cobro este mes", type: "error" });
+    if (failed.length > 0) setToast({ message: P.generateFailed(failed.join(', ')), type: "error" });
+    else if (createdCount > 0) setToast({ message: P.generated(createdCount), type: "success" });
+    else setToast({ message: P.allHaveCharge, type: "error" });
   };
 
   const openCreateModal = () => {
@@ -109,13 +112,13 @@ export default function PaymentsPage() {
     setIsSaving(true);
     if (editingPayment) {
       const { error } = await updatePayment(supabase, editingPayment.id, payload);
-      if (error?.code === DUPLICATE_MONTHLY_CODE) setToast({ message: "Ese cliente ya tiene su cuota mensual en ese mes", type: "error" });
-      else if (error) setToast({ message: "Error al actualizar: " + error.message, type: "error" });
-      else { setToast({ message: "Cobro actualizado", type: "success" }); setIsModalOpen(false); }
+      if (error?.code === DUPLICATE_MONTHLY_CODE) setToast({ message: P.duplicateMonthly, type: "error" });
+      else if (error) setToast({ message: P.updateError + error.message, type: "error" });
+      else { setToast({ message: P.updated, type: "success" }); setIsModalOpen(false); }
     } else {
       const { error } = await createPayment(supabase, payload);
-      if (error) setToast({ message: "Error al crear: " + error.message, type: "error" });
-      else { setToast({ message: "Cobro registrado", type: "success" }); setIsModalOpen(false); }
+      if (error) setToast({ message: P.createError + error.message, type: "error" });
+      else { setToast({ message: P.created, type: "success" }); setIsModalOpen(false); }
     }
     setIsSaving(false);
   };
@@ -124,7 +127,7 @@ export default function PaymentsPage() {
   const confirmMarkPaid = async (metodo: string, fecha: string) => {
     if (!markPaidTarget) return;
     if (!metodo) {
-      setToast({ message: "Selecciona el método de pago", type: 'error' });
+      setToast({ message: P.pickMethod, type: 'error' });
       return;
     }
     setIsMarkingPaid(true);
@@ -133,9 +136,9 @@ export default function PaymentsPage() {
       fecha_pago: fecha || todayISO(),
       metodo,
     });
-    if (error) setToast({ message: "Error: " + error.message, type: 'error' });
+    if (error) setToast({ message: t.common.errorPrefix + error.message, type: 'error' });
     else {
-      setToast({ message: "Cobro marcado como pagado", type: 'success' });
+      setToast({ message: P.markedPaid, type: 'success' });
       setMarkPaidTarget(null);
       fetchPayments(false);
     }
@@ -146,8 +149,8 @@ export default function PaymentsPage() {
     if (!deleteTarget) return;
     setIsDeleting(true);
     const { error } = await deletePayment(supabase, deleteTarget);
-    if (error) setToast({ message: "Error al eliminar", type: "error" });
-    else setToast({ message: "Cobro eliminado", type: "success" });
+    if (error) setToast({ message: P.deleteError, type: "error" });
+    else setToast({ message: P.deleted, type: "success" });
     setIsDeleting(false);
     setDeleteTarget(null);
   };
@@ -165,7 +168,7 @@ export default function PaymentsPage() {
   useEffect(() => {
     if (!report) return;
     const previousTitle = document.title;
-    document.title = `Estado de cuenta - ${REPORT_LABELS[report.filter]} - ${formatDateMDY(todayISO()).replace(/\//g, '-')}`;
+    document.title = `${P.statement} - ${P.reportLabels[report.filter]} - ${formatDateMDY(todayISO()).replace(/\//g, '-')}`;
     const restore = () => { document.title = previousTitle; };
     window.addEventListener('afterprint', restore, { once: true });
     const frame = requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
@@ -187,10 +190,10 @@ export default function PaymentsPage() {
 
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4 mb-6">
           <div className="flex items-center gap-2 w-full md:w-auto">
-          <div className="flex flex-1 md:flex-none bg-panel-surface p-1 rounded-xl shadow-card" role="group" aria-label="Filtrar cobros">
-            <button onClick={() => setFilter('pendiente')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'pendiente' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>Pendientes</button>
-            <button onClick={() => setFilter('pagados')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'pagados' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>Pagados</button>
-            <button onClick={() => setFilter('todos')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'todos' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>Todos</button>
+          <div className="flex flex-1 md:flex-none bg-panel-surface p-1 rounded-xl shadow-card" role="group" aria-label={P.filterLabel}>
+            <button onClick={() => setFilter('pendiente')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'pendiente' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>{P.pending}</button>
+            <button onClick={() => setFilter('pagados')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'pagados' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>{P.paid}</button>
+            <button onClick={() => setFilter('todos')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'todos' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>{P.all}</button>
           </div>
 
           {/* Imprimir o guardar como PDF el estado de cuenta */}
@@ -200,8 +203,8 @@ export default function PaymentsPage() {
               disabled={loading}
               aria-haspopup="menu"
               aria-expanded={isPrintMenuOpen}
-              aria-label="Imprimir estado de cuenta"
-              title="Imprimir o guardar como PDF"
+              aria-label={P.printAria}
+              title={P.printTitle}
               className="panel-btn-secondary h-[46px] w-[46px] px-0"
             >
               <Printer className="h-[18px] w-[18px]" />
@@ -210,7 +213,7 @@ export default function PaymentsPage() {
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setIsPrintMenuOpen(false)} />
                 <div role="menu" className="absolute right-0 md:left-0 md:right-auto top-full mt-2 z-40 w-60 rounded-xl bg-panel-raised p-1.5 shadow-pop animate-pop-in">
-                  <p className="px-3 pt-1.5 pb-2 text-[12px] font-medium text-panel-dim">Imprimir o guardar como PDF</p>
+                  <p className="px-3 pt-1.5 pb-2 text-[12px] font-medium text-panel-dim">{P.printTitle}</p>
                   {(['pendiente', 'pagados', 'todos'] as ReportFilter[]).map(f => (
                     <button
                       key={f}
@@ -218,7 +221,7 @@ export default function PaymentsPage() {
                       onClick={() => printReport(f)}
                       className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-brand-cream hover:bg-white/[0.06] focus-visible:outline-none focus-visible:bg-white/[0.06]"
                     >
-                      <Printer className="h-4 w-4 text-panel-dim" /> {REPORT_LABELS[f]}
+                      <Printer className="h-4 w-4 text-panel-dim" /> {P.reportLabels[f]}
                     </button>
                   ))}
                 </div>
@@ -230,10 +233,10 @@ export default function PaymentsPage() {
             <div className="flex gap-3 w-full md:w-auto">
               <button onClick={generateMonthlyPayments} disabled={isGenerating} className="panel-btn-secondary flex-1 md:flex-none">
                 {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                Generar Cobros del Mes
+                {P.generateMonthly}
               </button>
               <button onClick={openCreateModal} className="panel-btn-primary flex-1 md:flex-none">
-                <Plus className="h-4 w-4" /> Registrar Cobro
+                <Plus className="h-4 w-4" /> {P.newCharge}
               </button>
             </div>
           )}

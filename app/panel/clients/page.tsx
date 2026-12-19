@@ -8,6 +8,7 @@ import { createClient } from "@/utils/supabase/client";
 import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
 import DeleteClientDialog from "@/components/clients/DeleteClientDialog";
 import { Plus, Search, Users, X, Pencil, Trash2 } from "lucide-react";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type Client = {
   id: string;
@@ -28,6 +29,8 @@ export default function ClientsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const supabase = useMemo(() => createClient(), []);
+  const { t } = usePanelT();
+  const C = t.clients;
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
@@ -98,12 +101,12 @@ export default function ClientsPage() {
 
     if (editingClient) {
       const { data, error } = await supabase.from("clients").update(payload).eq("id", editingClient.id).select().single();
-      if (error) setToast({ message: "Error al actualizar: " + error.message, type: "error" });
-      else { if (data) upsertClient(data as Client); setToast({ message: "Cliente actualizado", type: "success" }); setIsModalOpen(false); }
+      if (error) setToast({ message: C.updateError + error.message, type: "error" });
+      else { if (data) upsertClient(data as Client); setToast({ message: C.updated, type: "success" }); setIsModalOpen(false); }
     } else {
       const { data, error } = await supabase.from("clients").insert([payload]).select().single();
-      if (error) setToast({ message: "Error al crear: " + error.message, type: "error" });
-      else { if (data) upsertClient(data as Client); setToast({ message: "Cliente creado", type: "success" }); setIsModalOpen(false); }
+      if (error) setToast({ message: C.createError + error.message, type: "error" });
+      else { if (data) upsertClient(data as Client); setToast({ message: C.created, type: "success" }); setIsModalOpen(false); }
     }
     setIsSaving(false);
   };
@@ -112,7 +115,7 @@ export default function ClientsPage() {
   // La BD también lo impide (payments.client_id con ON DELETE RESTRICT).
   const openPauseDialog = (client: Client, pagos: number | null) => {
     if (client.estado === "Pausado") {
-      setToast({ message: `No se puede eliminar "${client.nombre}": tiene pagos registrados y ya está Pausado.`, type: "error" });
+      setToast({ message: C.cannotDeletePaused(client.nombre), type: "error" });
       setDeleteDialog(null);
       return;
     }
@@ -122,7 +125,7 @@ export default function ClientsPage() {
   const handleDelete = async (client: Client) => {
     const { count, error: countError } = await supabase
       .from("payments").select("id", { count: "exact", head: true }).eq("client_id", client.id);
-    if (countError) { setToast({ message: "Error al verificar los pagos: " + countError.message, type: "error" }); return; }
+    if (countError) { setToast({ message: C.checkPaymentsError + countError.message, type: "error" }); return; }
     if (count && count > 0) openPauseDialog(client, count);
     else setDeleteDialog({ client, mode: "delete", pagos: null });
   };
@@ -133,16 +136,16 @@ export default function ClientsPage() {
     setIsProcessing(true);
     if (mode === "pause") {
       const { data, error } = await supabase.from("clients").update({ estado: "Pausado" }).eq("id", client.id).select().single();
-      if (error) setToast({ message: "Error al actualizar: " + error.message, type: "error" });
-      else { if (data) upsertClient(data as Client); setToast({ message: "Cliente cambiado a Pausado", type: "success" }); }
+      if (error) setToast({ message: C.updateError + error.message, type: "error" });
+      else { if (data) upsertClient(data as Client); setToast({ message: C.paused, type: "success" }); }
       setDeleteDialog(null);
     } else {
       const { error } = await supabase.from("clients").delete().eq("id", client.id);
       // 23503: se registró un pago entre la verificación y el borrado (la BD lo bloquea)
       if (error?.code === "23503") openPauseDialog(client, null);
       else {
-        if (error) setToast({ message: "Error al eliminar: " + error.message, type: "error" });
-        else { removeClient(client.id); setToast({ message: "Cliente eliminado", type: "success" }); }
+        if (error) setToast({ message: C.deleteError + error.message, type: "error" });
+        else { removeClient(client.id); setToast({ message: C.deleted, type: "success" }); }
         setDeleteDialog(null);
       }
     }
@@ -163,10 +166,10 @@ export default function ClientsPage() {
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4 mb-6 md:mb-8">
           <div className="relative w-full md:max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
-            <input type="text" placeholder="Buscar cliente, contacto o servicio..." value={search} onChange={(e) => setSearch(e.target.value)} className="panel-input pl-11 bg-panel-surface" />
+            <input type="text" placeholder={C.search} value={search} onChange={(e) => setSearch(e.target.value)} className="panel-input pl-11 bg-panel-surface" />
           </div>
           <button onClick={openCreateModal} className="panel-btn-primary shrink-0">
-            <Plus className="h-4 w-4" /> Nuevo Cliente
+            <Plus className="h-4 w-4" /> {C.newClient}
           </button>
         </div>
 
@@ -177,8 +180,8 @@ export default function ClientsPage() {
           ) : filteredClients.length === 0 ? (
             <div className="panel-card flex flex-col items-center justify-center py-14 px-6 text-center">
               <div className="w-12 h-12 mb-3 rounded-2xl bg-blue-500/10 ring-1 ring-blue-400/20 flex items-center justify-center"><Users className="h-5 w-5 text-blue-400" /></div>
-              <p className="font-display text-[17px] font-bold text-brand-cream">No hay clientes aquí</p>
-              <p className="mt-1 text-sm text-panel-muted">Agrega el primero o cambia el término de búsqueda.</p>
+              <p className="font-display text-[17px] font-bold text-brand-cream">{C.empty}</p>
+              <p className="mt-1 text-sm text-panel-muted">{C.emptyHint}</p>
             </div>
           ) : (
             filteredClients.map(client => {
@@ -190,22 +193,22 @@ export default function ClientsPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-display text-[16px] font-bold text-brand-cream truncate">{client.nombre}</p>
-                      <p className="text-[12.5px] text-panel-dim">{client.tipo}</p>
+                      <p className="text-[12.5px] text-panel-dim">{t.clientOrigin[client.tipo] ?? client.tipo}</p>
                     </div>
                     <span className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
                             isActive ? 'bg-state-ok/[0.12] text-state-ok' :
                             isPaused ? 'bg-state-warn/[0.12] text-state-warn' :
                             'bg-white/[0.06] text-panel-muted'
-                          }`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{client.estado}</span>
+                          }`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{t.clientStatus[client.estado] ?? client.estado}</span>
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
-                    <div className="min-w-0"><dt className="text-panel-dim text-[12px]">Contacto</dt><dd className="text-brand-cream/90 truncate">{client.contacto || '-'}</dd>{client.telefono && <dd className="text-panel-muted text-[12px] tabular-nums">{client.telefono}</dd>}</div>
-                    <div><dt className="text-panel-dim text-[12px]">Cuota</dt><dd className="text-brand-cream/90 tabular-nums">{isOccasional ? <span className="text-panel-dim">No aplica</span> : <>{client.cuota ? `$${client.cuota}` : '-'}{client.dia_pago && <span className="text-panel-muted text-[12px]"> · día {client.dia_pago}</span>}</>}</dd></div>
-                    {client.servicios && <div className="col-span-2 min-w-0"><dt className="text-panel-dim text-[12px]">Servicios</dt><dd className="text-brand-cream/90 truncate">{client.servicios}</dd></div>}
+                    <div className="min-w-0"><dt className="text-panel-dim text-[12px]">{C.contact}</dt><dd className="text-brand-cream/90 truncate">{client.contacto || '-'}</dd>{client.telefono && <dd className="text-panel-muted text-[12px] tabular-nums">{client.telefono}</dd>}</div>
+                    <div><dt className="text-panel-dim text-[12px]">{C.fee}</dt><dd className="text-brand-cream/90 tabular-nums">{isOccasional ? <span className="text-panel-dim">{C.notApplicable}</span> : <>{client.cuota ? `$${client.cuota}` : '-'}{client.dia_pago && <span className="text-panel-muted text-[12px]"> · {C.dayShort(client.dia_pago)}</span>}</>}</dd></div>
+                    {client.servicios && <div className="col-span-2 min-w-0"><dt className="text-panel-dim text-[12px]">{C.services}</dt><dd className="text-brand-cream/90 truncate">{client.servicios}</dd></div>}
                   </dl>
                   <div className="mt-3 pt-3 border-t border-panel-line flex justify-end gap-2">
-                    <button onClick={() => openEditModal(client)} className="panel-btn-secondary py-2 px-3 text-[13px]"><Pencil className="h-3.5 w-3.5" /> Editar</button>
-                    <button onClick={() => handleDelete(client)} aria-label="Eliminar cliente" className="panel-icon-btn h-9 w-9 hover:text-state-danger"><Trash2 className="h-4 w-4" /></button>
+                    <button onClick={() => openEditModal(client)} className="panel-btn-secondary py-2 px-3 text-[13px]"><Pencil className="h-3.5 w-3.5" /> {C.edit}</button>
+                    <button onClick={() => handleDelete(client)} aria-label={C.deleteAria} className="panel-icon-btn h-9 w-9 hover:text-state-danger"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </div>
               );
@@ -219,12 +222,12 @@ export default function ClientsPage() {
             <table className="w-full text-left border-collapse min-w-[800px]">
               <thead>
                 <tr className="border-b border-panel-line2">
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Cliente</th>
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Contacto</th>
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Servicios</th>
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Cuota</th>
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Estado</th>
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted text-right">Acciones</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">{C.client}</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">{C.contact}</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">{C.services}</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">{C.fee}</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">{C.status}</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted text-right">{C.actions}</th>
                 </tr>
               </thead>
               <tbody>
@@ -239,8 +242,8 @@ export default function ClientsPage() {
                     <td colSpan={6}>
                       <div className="flex flex-col items-center justify-center py-20 text-panel-muted">
                         <div className="w-12 h-12 mb-3 rounded-2xl bg-blue-500/10 ring-1 ring-blue-400/20 flex items-center justify-center"><Users className="h-5 w-5 text-blue-400" /></div>
-                        <p className="font-display text-[17px] font-bold text-brand-cream">No hay clientes aquí</p>
-                        <p className="text-sm">Agrega el primero o cambia el término de búsqueda.</p>
+                        <p className="font-display text-[17px] font-bold text-brand-cream">{C.empty}</p>
+                        <p className="text-sm">{C.emptyHint}</p>
                       </div>
                     </td>
                   </tr>
@@ -253,7 +256,7 @@ export default function ClientsPage() {
                       <tr key={client.id} className="border-b border-panel-line last:border-0 hover:bg-white/[0.025] transition-colors group">
                         <td className="px-6 py-4">
                           <p className="text-brand-cream font-semibold">{client.nombre}</p>
-                          <p className="text-xs text-panel-dim">{client.tipo}</p>
+                          <p className="text-xs text-panel-dim">{t.clientOrigin[client.tipo] ?? client.tipo}</p>
                         </td>
                         <td className="px-6 py-4 text-sm text-brand-cream/85">
                           {client.contacto || '-'}
@@ -262,11 +265,11 @@ export default function ClientsPage() {
                         <td className="px-6 py-4 text-sm text-brand-cream/85 max-w-[200px] truncate">{client.servicios || '-'}</td>
                         <td className="px-6 py-4 text-sm text-brand-cream/85">
                           {isOccasional ? (
-                            <span className="text-xs text-panel-dim">No aplica</span>
+                            <span className="text-xs text-panel-dim">{C.notApplicable}</span>
                           ) : (
                             <>
                               {client.cuota ? `$${client.cuota}` : '-'}
-                              {client.dia_pago && <p className="text-xs text-panel-dim">Día {client.dia_pago}</p>}
+                              {client.dia_pago && <p className="text-xs text-panel-dim">{C.day(client.dia_pago)}</p>}
                             </>
                           )}
                         </td>
@@ -275,14 +278,14 @@ export default function ClientsPage() {
                             isActive ? 'bg-state-ok/[0.12] text-state-ok' :
                             isPaused ? 'bg-state-warn/[0.12] text-state-warn' :
                             'bg-white/[0.06] text-panel-muted'
-                          }`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{client.estado}</span>
+                          }`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{t.clientStatus[client.estado] ?? client.estado}</span>
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex items-center justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                            <button onClick={() => openEditModal(client)} aria-label="Editar cliente" className="panel-icon-btn hover:text-blue-400">
+                            <button onClick={() => openEditModal(client)} aria-label={C.editAria} className="panel-icon-btn hover:text-blue-400">
                               <Pencil className="h-4 w-4" />
                             </button>
-                            <button onClick={() => handleDelete(client)} aria-label="Eliminar cliente" className="panel-icon-btn hover:text-state-danger">
+                            <button onClick={() => handleDelete(client)} aria-label={C.deleteAria} className="panel-icon-btn hover:text-state-danger">
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
@@ -300,86 +303,86 @@ export default function ClientsPage() {
       {isModalOpen && (
         <div className="panel-overlay z-50">
           <div className="panel-modal w-full max-w-2xl p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
-            <button onClick={() => setIsModalOpen(false)} aria-label="Cerrar" className="panel-icon-btn absolute top-5 right-5"><X className="h-5 w-5" /></button>
-            <h2 className="text-2xl font-display font-bold tracking-[-0.02em] text-brand-cream mb-6">{editingClient ? "Editar Cliente" : "Nuevo Cliente"}</h2>
+            <button onClick={() => setIsModalOpen(false)} aria-label={t.common.close} className="panel-icon-btn absolute top-5 right-5"><X className="h-5 w-5" /></button>
+            <h2 className="text-2xl font-display font-bold tracking-[-0.02em] text-brand-cream mb-6">{editingClient ? C.editClient : C.newClient}</h2>
 
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
                 <div className="md:col-span-2">
-                  <label className="panel-label">Nombre del negocio *</label>
+                  <label className="panel-label">{C.businessName}</label>
                   <input required type="text" value={nombre} onChange={e => setNombre(e.target.value)} className="panel-input" />
                 </div>
 
                 <div>
-                  <label className="panel-label">Origen</label>
+                  <label className="panel-label">{C.origin}</label>
                   <select value={tipo} onChange={e => setTipo(e.target.value)} className="panel-input">
-                    <option value="Cliente nuevo">Cliente nuevo</option>
-                    <option value="Cartera original">Cartera original</option>
+                    <option value="Cliente nuevo">{t.clientOrigin["Cliente nuevo"]}</option>
+                    <option value="Cartera original">{t.clientOrigin["Cartera original"]}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="panel-label">Estado</label>
+                  <label className="panel-label">{C.status}</label>
                   <select value={estado} onChange={e => setEstado(e.target.value)} className="panel-input">
-                    <option value="Activo">Activo</option>
-                    <option value="Prospecto">Prospecto</option>
-                    <option value="Pausado">Pausado</option>
+                    <option value="Activo">{t.clientStatus.Activo}</option>
+                    <option value="Prospecto">{t.clientStatus.Prospecto}</option>
+                    <option value="Pausado">{t.clientStatus.Pausado}</option>
                   </select>
                 </div>
 
                 {/* Tipo de cobro */}
                 <div className="md:col-span-2">
-                  <label className="panel-label">Modalidad de cobro</label>
+                  <label className="panel-label">{C.billing}</label>
                   <div className="flex gap-3">
                     <button type="button" onClick={() => setBillingType('fixed')} className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-[background-color,color,box-shadow] duration-150 ${billingType === 'fixed' ? 'bg-blue-500 text-white shadow-cta ring-1 ring-blue-400' : 'bg-panel-bg text-panel-muted ring-1 ring-panel-line2 hover:text-brand-cream'}`}>
-                      Cuota fija mensual
+                      {C.fixed}
                     </button>
                     <button type="button" onClick={() => setBillingType('occasional')} className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-[background-color,color,box-shadow] duration-150 ${billingType === 'occasional' ? 'bg-blue-500 text-white shadow-cta ring-1 ring-blue-400' : 'bg-panel-bg text-panel-muted ring-1 ring-panel-line2 hover:text-brand-cream'}`}>
-                      Cliente puntual
+                      {C.occasional}
                     </button>
                   </div>
                   <p className="text-xs text-panel-dim mt-2">
                     {billingType === 'fixed'
-                      ? 'Este cliente aparecerá en "Generar cobros del mes".'
-                      : 'Solo para trabajos puntuales. No se genera cobro automático.'}
+                      ? C.fixedHint
+                      : C.occasionalHint}
                   </p>
                 </div>
 
                 <div>
-                  <label className="panel-label">Persona de contacto</label>
+                  <label className="panel-label">{C.contactPerson}</label>
                   <input type="text" value={contacto} onChange={e => setContacto(e.target.value)} className="panel-input" />
                 </div>
                 <div>
-                  <label className="panel-label">Teléfono</label>
+                  <label className="panel-label">{C.phone}</label>
                   <input type="tel" value={telefono} onChange={e => setTelefono(e.target.value)} className="panel-input" />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="panel-label">Servicios que recibe</label>
-                  <input type="text" value={servicios} onChange={e => setServicios(e.target.value)} placeholder="Reels, uniformes, jingle, stickers…" className="panel-input" />
+                  <label className="panel-label">{C.servicesLabel}</label>
+                  <input type="text" value={servicios} onChange={e => setServicios(e.target.value)} placeholder={C.servicesPlaceholder} className="panel-input" />
                 </div>
 
                 {/* Solo si es cliente fijo */}
                 {billingType === 'fixed' && (
                   <>
                     <div>
-                      <label className="panel-label">Cuota mensual (USD)</label>
+                      <label className="panel-label">{C.monthlyFee}</label>
                       <input type="number" step="0.01" value={cuota} onChange={e => setCuota(e.target.value)} className="panel-input" />
                     </div>
                     <div>
-                      <label className="panel-label">Día de pago (1-31)</label>
+                      <label className="panel-label">{C.payDay}</label>
                       <input type="number" min="1" max="31" value={diaPago} onChange={e => setDiaPago(e.target.value)} className="panel-input" />
                     </div>
                   </>
                 )}
 
                 <div className="md:col-span-2">
-                  <label className="panel-label">Notas</label>
+                  <label className="panel-label">{C.notes}</label>
                   <textarea rows={3} value={notas} onChange={e => setNotas(e.target.value)} className="panel-input resize-none" />
                 </div>
               </div>
 
               <button disabled={isSaving} type="submit" className="panel-btn-primary w-full mt-6 py-3.5">
-                {isSaving ? "Guardando..." : (editingClient ? "Guardar Cambios" : "Crear Cliente")}
+                {isSaving ? t.common.saving : (editingClient ? C.saveChanges : C.createClient)}
               </button>
             </form>
           </div>

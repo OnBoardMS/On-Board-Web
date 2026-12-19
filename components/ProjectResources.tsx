@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import { UploadCloud, X, Loader2, Download, FileText, Image as ImageIcon, Video, Trash2, Eye, Plus } from "lucide-react";
 
 type Resource = {
@@ -22,6 +23,9 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<Resource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Resource | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const supabase = useMemo(() => createClient(), []);
 
@@ -75,10 +79,20 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
     fetchResources();
   };
 
-  const handleDelete = async (resource: Resource) => {
-    if (!confirm(`¿Eliminar "${resource.name}"?`)) return;
-    await supabase.storage.from('project_resources').remove([resource.storage_path]);
-    await supabase.from('project_resources').delete().eq('id', resource.id);
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    // Primero la fila: si la BD no deja borrar, el archivo de Storage se conserva
+    const { error } = await supabase.from('project_resources').delete().eq('id', deleteTarget.id);
+    if (error) {
+      setDeleteError("No se pudo eliminar: " + error.message);
+      setIsDeleting(false);
+      return;
+    }
+    await supabase.storage.from('project_resources').remove([deleteTarget.storage_path]);
+    setIsDeleting(false);
+    setDeleteTarget(null);
     fetchResources();
   };
 
@@ -151,7 +165,7 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
                 </div>
 
                 {canEdit && (
-                  <button type="button" onClick={() => handleDelete(resource)} className="absolute top-1 right-1 p-1 bg-red-500 hover:bg-red-600 rounded-full text-white shadow-lg opacity-0 group-hover:opacity-100 transition-opacity" title="Eliminar"><X className="h-3 w-3" /></button>
+                  <button type="button" onClick={() => { setDeleteError(null); setDeleteTarget(resource); }} className="absolute top-1 right-1 p-1 bg-red-500 hover:bg-red-600 rounded-full text-white shadow-lg opacity-0 group-hover:opacity-100 transition-opacity" title="Eliminar"><X className="h-3 w-3" /></button>
                 )}
 
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-1.5">
@@ -181,6 +195,17 @@ export function ProjectResources({ projectId, type, canEdit }: Props) {
 
       {!loading && resources.length === 0 && !canEdit && (
         <p className="text-xs text-gray-500 mt-2">{emptyMessage}</p>
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title="¿Eliminar archivo?"
+          message={<>Se borrará <span className="text-brand-cream">{deleteTarget.name}</span>. Esta acción no se puede deshacer.</>}
+          isProcessing={isDeleting}
+          error={deleteError}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleDelete}
+        />
       )}
 
       {preview && (

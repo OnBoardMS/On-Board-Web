@@ -16,7 +16,7 @@ export function ChatFAB() {
     <button
       onClick={() => router.push('/panel/chat')}
       aria-label={`Abrir chat${totalUnread ? `, ${totalUnread} mensajes pendientes` : ''}`}
-      className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-blue-500 text-white shadow-cta ring-1 ring-white/10 transition-[transform,background-color] duration-150 ease-out hover:bg-blue-400 hover:-translate-y-0.5 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cream/70"
+      className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-blue-500 text-white shadow-cta ring-1 ring-white/10 transition-[transform,background-color] duration-150 ease-out hover:bg-blue-400 hover:-translate-y-0.5 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cream/70"
     >
       <MessageCircle className="h-6 w-6" strokeWidth={1.9} />
       

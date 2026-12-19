@@ -17,7 +17,7 @@ export default function Template({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={`h-full w-full transition-[opacity,transform] duration-200 ease-out ${
-        isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"
+        isVisible ? "opacity-100" : "opacity-0 translate-y-1"
       }`}
     >
       {children}

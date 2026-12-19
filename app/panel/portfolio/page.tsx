@@ -12,7 +12,7 @@ import { listPortfolioItems, deletePortfolioItem, savePortfolioOrder } from "@/u
 import PortfolioCard from "@/components/portfolio-admin/PortfolioCard";
 import PortfolioFormModal from "@/components/portfolio-admin/PortfolioFormModal";
 import DeletePortfolioDialog from "@/components/portfolio-admin/DeletePortfolioDialog";
-import { Plus, Loader2, Image as ImageIcon, Video, GripVertical } from "lucide-react";
+import { Plus, Image as ImageIcon, Video, GripVertical } from "lucide-react";
 
 export default function PortfolioAdminPage() {
   const [activeTab, setActiveTab] = useState<'identidad' | 'audiovisual'>('identidad');
@@ -96,6 +96,20 @@ export default function PortfolioAdminPage() {
     }
   };
 
+  // Celular: flechas ↑ ↓ (mismo guardado que el arrastre). La tarjeta movida se resalta
+  // un momento y se mantiene a la vista.
+  const [movedId, setMovedId] = useState<string | null>(null);
+  const moveByArrow = (fromId: string, toId: string) => {
+    handleItemDrop(fromId, toId);
+    setMovedId(fromId);
+  };
+  useEffect(() => {
+    if (!movedId) return;
+    document.querySelector<HTMLElement>(`[data-drag-key="${movedId}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const t = setTimeout(() => setMovedId(null), 700);
+    return () => clearTimeout(t);
+  }, [movedId, items]);
+
   const nextSortOrder =
     items.filter(i => i.category === activeTab).reduce((max, i) => Math.max(max, i.sort_order ?? 0), 0) + 1;
 
@@ -103,35 +117,40 @@ export default function PortfolioAdminPage() {
     <>
       <PanelNavbar title="Gestión de Portafolio" />
 
-      <div className="p-8 max-w-[1400px] mx-auto w-full">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-          <div className="flex bg-[#19212f] p-1.5 rounded-xl border border-white/5">
-            <button onClick={() => setActiveTab('identidad')} className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium rounded-lg transition-all ${activeTab === 'identidad' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'}`}>
-              <ImageIcon className="h-4 w-4" /> Identidad & Visuales
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
+        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4 mb-6">
+          <div className="flex w-full md:w-auto bg-panel-surface p-1 rounded-xl shadow-card" role="group" aria-label="Categoría">
+            <button onClick={() => setActiveTab('identidad')} className={`flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-3 md:px-5 py-2 text-[13px] md:text-sm font-medium rounded-lg transition-colors duration-150 ${activeTab === 'identidad' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>
+              <ImageIcon className="hidden sm:block h-4 w-4" /> Identidad & Visuales
             </button>
-            <button onClick={() => setActiveTab('audiovisual')} className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium rounded-lg transition-all ${activeTab === 'audiovisual' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'}`}>
-              <Video className="h-4 w-4" /> Producción Audiovisual
+            <button onClick={() => setActiveTab('audiovisual')} className={`flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-3 md:px-5 py-2 text-[13px] md:text-sm font-medium rounded-lg transition-colors duration-150 ${activeTab === 'audiovisual' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>
+              <Video className="hidden sm:block h-4 w-4" /> Producción Audiovisual
             </button>
           </div>
 
-          <button onClick={openCreateModal} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20">
+          <button onClick={openCreateModal} className="panel-btn-primary w-full md:w-auto">
             <Plus className="h-4 w-4" /> Nuevo Proyecto
           </button>
         </div>
 
-        <p className="text-xs text-gray-500 mb-4 flex items-center gap-2">
-          <GripVertical className="h-3 w-3" /> Arrastra las tarjetas para reordenar. Los demás se deslizarán al pasar por encima.
+        <p className="hidden md:flex text-[13px] text-panel-dim mb-4 items-center gap-2">
+          <GripVertical className="h-3.5 w-3.5" /> Arrastra las tarjetas para reordenar. Los demás se deslizarán al pasar por encima.
         </p>
 
         {loading ? (
-          <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 text-blue-500 animate-spin" /></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map(i => <div key={i} className="aspect-[4/3.4] rounded-2xl bg-panel-surface shadow-card animate-pulse" />)}
+          </div>
         ) : filteredItems.length === 0 ? (
-          <div className="text-center py-20 bg-[#19212f]/30 rounded-3xl border border-white/5">
-            <p className="text-gray-400">No hay proyectos en esta categoría.</p>
+          <div className="panel-card flex flex-col items-center justify-center py-16 md:py-20 px-6 text-center">
+            <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-panel-raised text-panel-dim ring-1 ring-panel-line">
+              {activeTab === 'identidad' ? <ImageIcon className="h-6 w-6" /> : <Video className="h-6 w-6" />}
+            </span>
+            <p className="text-sm text-panel-muted">No hay proyectos en esta categoría.</p>
           </div>
         ) : (
           <div
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 overflow-hidden"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 overflow-hidden -m-1 p-1"
             onDragLeave={cards.onContainerDragLeave}
           >
             {filteredItems.map((item, index) => (
@@ -141,10 +160,12 @@ export default function PortfolioAdminPage() {
                 <PortfolioCard
                   item={item}
                   index={index}
-                  highlighted={cards.dragKey === item.id || cards.hoverKey === item.id}
+                  highlighted={cards.dragKey === item.id || cards.hoverKey === item.id || movedId === item.id}
                   style={cards.getStyle(index)}
                   onEdit={() => openEditModal(item)}
                   onDelete={() => setDeleteTarget(item.id)}
+                  onMoveUp={index > 0 ? () => moveByArrow(item.id, filteredItems[index - 1].id) : undefined}
+                  onMoveDown={index < filteredItems.length - 1 ? () => moveByArrow(item.id, filteredItems[index + 1].id) : undefined}
                 />
               </div>
             ))}

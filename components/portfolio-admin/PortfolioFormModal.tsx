@@ -138,30 +138,31 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-[#19212f] w-full max-w-2xl rounded-3xl border border-white/10 shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto">
+    <div className="panel-overlay z-50">
+      <div className="panel-modal w-full max-w-2xl p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
         {isUploading && (
-          <div className="absolute inset-0 z-50 bg-[#19212f]/90 backdrop-blur-sm rounded-3xl flex flex-col items-center justify-center">
-            <Loader2 className="w-12 h-12 text-blue-500 animate-spin mb-4" />
-            <h3 className="text-xl font-bold text-brand-cream mb-2">Subiendo imágenes...</h3>
-            <p className="text-sm text-gray-400">Por favor, no cierres esta ventana.</p>
+          <div className="absolute inset-0 z-50 bg-panel-raised/90 backdrop-blur-sm rounded-[20px] flex flex-col items-center justify-center text-center px-6">
+            <Loader2 className="w-10 h-10 text-blue-400 animate-spin mb-4" />
+            <h3 className="font-display text-xl font-bold text-brand-cream mb-1.5">Subiendo imágenes...</h3>
+            <p className="text-sm text-panel-muted">Por favor, no cierres esta ventana.</p>
           </div>
         )}
 
-        <button onClick={() => !isUploading && onClose()} className="absolute top-6 right-6 text-gray-400 hover:text-white" disabled={isUploading}>
+        <button onClick={() => !isUploading && onClose()} aria-label="Cerrar" className="panel-icon-btn absolute top-5 right-5" disabled={isUploading}>
           <X className="h-5 w-5" />
         </button>
-        <h2 className="text-2xl font-display font-semibold text-brand-cream mb-6">
-          {editingItem ? "Editar Proyecto" : "Nuevo Proyecto"} - {category === 'identidad' ? 'Identidad' : 'Audiovisual'}
+        <h2 className="text-2xl font-display font-bold tracking-[-0.02em] text-brand-cream mb-1 pr-10">
+          {editingItem ? "Editar Proyecto" : "Nuevo Proyecto"}
         </h2>
+        <p className="text-sm text-panel-muted mb-6">{category === 'identidad' ? 'Identidad & Visuales' : 'Producción Audiovisual'}</p>
 
-        <div className="flex items-center gap-2 mb-6 p-1.5 bg-[#0f1520] rounded-xl border border-white/5 w-fit">
-          <Languages className="h-4 w-4 text-gray-500 ml-2" />
+        <div className="inline-flex items-center gap-1 mb-6 p-1 bg-panel-bg rounded-xl ring-1 ring-panel-line" role="group" aria-label="Idioma">
+          <Languages className="h-4 w-4 text-panel-dim mx-2" />
           <button
             type="button"
             onClick={() => setEditLang('es')}
             disabled={isUploading}
-            className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-colors ${editLang === 'es' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-colors duration-150 ${editLang === 'es' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}
           >
             Español
           </button>
@@ -169,101 +170,125 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
             type="button"
             onClick={() => setEditLang('en')}
             disabled={isUploading}
-            className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-colors ${editLang === 'en' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'}`}
+            className={`px-4 py-1.5 text-sm font-medium rounded-lg transition-colors duration-150 ${editLang === 'en' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}
           >
             English
           </button>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Pretítulo {editLang === 'en' ? '(EN)' : '(ES)'}</label>
+              <label className="panel-label">Pretítulo {editLang === 'en' ? '(EN)' : '(ES)'}</label>
               {editLang === 'es' ? (
-                <input type="text" value={pretitle} onChange={e => setPretitle(e.target.value)} placeholder="Ej: Producción Audiovisual" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream disabled:opacity-50" disabled={isUploading} />
+                <input type="text" value={pretitle} onChange={e => setPretitle(e.target.value)} placeholder="Ej: Producción Audiovisual" className="panel-input" disabled={isUploading} />
               ) : (
-                <input type="text" value={pretitleEn} onChange={e => setPretitleEn(e.target.value)} placeholder="Ex: Audiovisual Production" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream disabled:opacity-50" disabled={isUploading} />
+                <input type="text" value={pretitleEn} onChange={e => setPretitleEn(e.target.value)} placeholder="Ex: Audiovisual Production" className="panel-input" disabled={isUploading} />
               )}
             </div>
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Título {editLang === 'en' ? '(EN)' : '(ES) *'}</label>
+              <label className="panel-label">Título {editLang === 'en' ? '(EN)' : '(ES) *'}</label>
               {editLang === 'es' ? (
-                <input required type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Ej: Hispanos On The Road" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream disabled:opacity-50" disabled={isUploading} />
+                <input required type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Ej: Hispanos On The Road" className="panel-input" disabled={isUploading} />
               ) : (
-                <input type="text" value={titleEn} onChange={e => setTitleEn(e.target.value)} placeholder="Ex: Hispanos On The Road" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream disabled:opacity-50" disabled={isUploading} />
+                <input type="text" value={titleEn} onChange={e => setTitleEn(e.target.value)} placeholder="Ex: Hispanos On The Road" className="panel-input" disabled={isUploading} />
               )}
             </div>
           </div>
 
           {category === 'audiovisual' ? (
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Enlace de YouTube *</label>
+              <label className="panel-label">Enlace de YouTube *</label>
               <div className="relative">
-                <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-                <input required type="url" value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} placeholder="https://youtube.com/watch?v=..." className="w-full bg-[#070a12] border border-white/10 rounded-xl pl-11 pr-4 py-3 text-sm text-brand-cream disabled:opacity-50" disabled={isUploading} />
+                <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
+                <input required type="url" value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} placeholder="https://youtube.com/watch?v=..." className="panel-input pl-11" disabled={isUploading} />
               </div>
             </div>
           ) : (
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Descripción {editLang === 'en' ? '(EN)' : '(ES)'}</label>
+              <label className="panel-label">Descripción {editLang === 'en' ? '(EN)' : '(ES)'}</label>
               {editLang === 'es' ? (
-                <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream resize-none disabled:opacity-50" disabled={isUploading} />
+                <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} className="panel-input resize-none" disabled={isUploading} />
               ) : (
-                <textarea rows={3} value={descriptionEn} onChange={e => setDescriptionEn(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream resize-none disabled:opacity-50" disabled={isUploading} />
+                <textarea rows={3} value={descriptionEn} onChange={e => setDescriptionEn(e.target.value)} className="panel-input resize-none" disabled={isUploading} />
               )}
             </div>
           )}
 
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Portada {editLang === 'en' ? '(EN)' : '(ES)'}</label>
+            <label className="panel-label">Portada {editLang === 'en' ? '(EN)' : '(ES)'}</label>
             <div className="flex items-center gap-4">
-              <div
+              <button
+                type="button"
                 onClick={() => !isUploading && coverRef.current?.click()}
-                className={`cursor-pointer w-32 h-20 bg-[#070a12] border-2 border-dashed border-white/10 rounded-xl flex flex-col items-center justify-center overflow-hidden ${isUploading ? 'opacity-50 cursor-not-allowed' : 'hover:border-blue-500'}`}
+                disabled={isUploading}
+                aria-label="Subir portada"
+                className={`group relative w-36 aspect-video shrink-0 bg-panel-bg rounded-xl border-2 border-dashed border-panel-line2 flex flex-col items-center justify-center overflow-hidden transition-colors duration-150 ${isUploading ? 'opacity-50 cursor-not-allowed' : 'hover:border-blue-400/70'}`}
               >
-                {currentCover ? <img src={currentCover} className="w-full h-full object-cover" /> : (
-                  <><UploadCloud className="h-6 w-6 text-gray-500 mb-1" /><span className="text-[10px] text-gray-500">Subir</span></>
+                {currentCover ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={currentCover} alt="" className="w-full h-full object-cover" />
+                    <span className="absolute inset-0 flex items-center justify-center bg-panel-bg/60 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <UploadCloud className="h-5 w-5 text-brand-cream" />
+                    </span>
+                  </>
+                ) : (
+                  <><UploadCloud className="h-6 w-6 text-panel-dim mb-1" /><span className="text-[11px] text-panel-dim">Subir</span></>
                 )}
-              </div>
+              </button>
               <input type="file" accept="image/*" ref={coverRef} onChange={(e) => handleImageUpload(e, false)} className="hidden" disabled={isUploading} />
-              {category === 'audiovisual' && <p className="text-xs text-gray-500 max-w-[200px]">Se extrae automáticamente del enlace de YouTube.</p>}
+              {category === 'audiovisual' && <p className="text-xs text-panel-dim max-w-[220px]">Se extrae automáticamente del enlace de YouTube.</p>}
             </div>
           </div>
 
           {category === 'identidad' && (
-            <div className="pt-4 border-t border-white/5">
-              <label className="block text-sm text-gray-400 mb-2">Galería de Imágenes {editLang === 'en' ? '(EN)' : '(ES)'}</label>
-              <p className="text-[11px] text-gray-500 mb-2 flex items-center gap-1"><GripVertical className="h-3 w-3" /> Arrastra para reordenar. Los demás se deslizarán.</p>
-              <div className="flex flex-wrap gap-2 mb-3" onDragLeave={gallery.onContainerDragLeave}>
+            <div className="pt-5 border-t border-panel-line">
+              <label className="panel-label">Galería de Imágenes {editLang === 'en' ? '(EN)' : '(ES)'}</label>
+              <p className="text-xs text-panel-dim mb-3 flex items-center gap-1.5">
+                <GripVertical className="h-3.5 w-3.5 shrink-0" />
+                <span className="md:hidden">Mantén presionada una imagen y arrástrala para reordenar.</span>
+                <span className="hidden md:inline">Arrastra para reordenar. Los demás se deslizarán.</span>
+              </p>
+              <div className="flex flex-wrap gap-2 mb-1" onDragLeave={gallery.onContainerDragLeave}>
                 {currentGallery.map((img, i) => (
                   // WRAPPER: fijo, maneja los eventos de drag
-                  <div key={i} draggable={!isUploading} {...gallery.itemHandlers(i, handleGalleryDrop)} className="w-20 h-20">
+                  <div
+                    key={i}
+                    draggable={!isUploading}
+                    {...gallery.itemHandlers(i, handleGalleryDrop)}
+                    onTouchStart={isUploading ? undefined : gallery.touchStartHandler(i, handleGalleryDrop)}
+                    onContextMenu={e => e.preventDefault()}
+                    className="w-20 h-20 select-none [-webkit-touch-callout:none]"
+                  >
                     {/* CONTENIDO: este es el que se mueve */}
                     <div
                       style={gallery.getStyle(i)}
-                      className={`relative w-full h-full rounded-lg overflow-hidden group cursor-grab active:cursor-grabbing ${
-                        gallery.dragKey === i ? 'ring-2 ring-blue-500' : ''
+                      className={`relative w-full h-full rounded-lg overflow-hidden group cursor-grab active:cursor-grabbing ring-1 ring-panel-line ${
+                        gallery.dragKey === i ? 'ring-2 ring-blue-400' : ''
                       }`}
                     >
-                      <img src={img} className="w-full h-full object-cover pointer-events-none" />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={img} alt="" className="w-full h-full object-cover pointer-events-none" />
                       <button
                         type="button"
                         onClick={() => removeGalleryImage(i)}
-                        className="absolute inset-0 bg-red-500/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        aria-label="Quitar imagen"
+                        className="absolute top-1 right-1 md:inset-0 md:top-0 md:right-0 h-6 w-6 md:h-auto md:w-auto rounded-md md:rounded-none bg-state-danger/90 md:bg-state-danger/75 flex items-center justify-center md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                       >
-                        <Trash2 className="h-4 w-4 text-white" />
+                        <Trash2 className="h-3.5 w-3.5 md:h-4 md:w-4 text-[#2a0f0a] md:text-white" />
                       </button>
                     </div>
                   </div>
                 ))}
                 {!isUploading && (
-                  <button type="button" onClick={() => galleryRef.current?.click()} className="w-20 h-20 bg-[#070a12] border-2 border-dashed border-white/10 rounded-lg flex items-center justify-center hover:border-blue-500 transition-colors">
-                    <Plus className="h-5 w-5 text-gray-500" />
+                  <button type="button" onClick={() => galleryRef.current?.click()} aria-label="Agregar imágenes" className="w-20 h-20 bg-panel-bg rounded-lg border-2 border-dashed border-panel-line2 flex items-center justify-center text-panel-dim hover:border-blue-400/70 hover:text-blue-400 transition-colors">
+                    <Plus className="h-5 w-5" />
                   </button>
                 )}
                 {isUploading && (
-                  <div className="w-20 h-20 bg-[#070a12] border-2 border-dashed border-blue-500/50 rounded-lg flex items-center justify-center">
-                    <Loader2 className="h-5 w-5 text-blue-500 animate-spin" />
+                  <div className="w-20 h-20 bg-panel-bg rounded-lg ring-1 ring-blue-400/50 flex items-center justify-center">
+                    <Loader2 className="h-5 w-5 text-blue-400 animate-spin" />
                   </div>
                 )}
               </div>
@@ -271,7 +296,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
             </div>
           )}
 
-          <button disabled={isSaving || isUploading} type="submit" className="w-full mt-6 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+          <button disabled={isSaving || isUploading} type="submit" className="panel-btn-primary w-full mt-2 py-3.5">
             {isSaving ? <><Loader2 className="h-5 w-5 animate-spin" /> Guardando...</> : isUploading ? "Espera a que suban las imágenes..." : "Guardar Proyecto"}
           </button>
         </form>

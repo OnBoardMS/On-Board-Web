@@ -33,19 +33,19 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
       <MaintenanceGate />
       <NotificationProvider>
         <ChatProviderWrapper>
-          <div className="flex h-screen bg-[#070a12] overflow-hidden relative">
+          <div className="flex h-screen bg-panel-bg overflow-hidden relative">
             
             <div className="hidden md:block shrink-0 z-20">
               <Sidebar />
             </div>
 
-            <div className={`fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-300 md:hidden ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-panel-bg shadow-pop transform transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] md:hidden ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
               <Sidebar onClose={() => setIsMobileOpen(false)} />
             </div>
 
             {isMobileOpen && (
               <div 
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden" 
+                className="fixed inset-0 bg-panel-bg/70 backdrop-blur-sm z-40 md:hidden" 
                 onClick={() => setIsMobileOpen(false)} 
               />
             )}

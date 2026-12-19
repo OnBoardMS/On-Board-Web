@@ -68,18 +68,18 @@ export default function JobFormModal({
   const encargadoProfiles = profiles.filter(p => SUPERVISOR_ROLES.includes(p.role));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[#19212f] w-full max-w-2xl rounded-3xl border border-white/10 shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto animate-in zoom-in-95">
-        <button onClick={onClose} className="absolute top-6 right-6 text-gray-400 hover:text-white"><X className="h-5 w-5" /></button>
-        <h2 className="text-2xl font-display font-semibold text-brand-cream mb-6">
+    <div className="panel-overlay z-50">
+      <div className="panel-modal w-full max-w-2xl p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
+        <button onClick={onClose} aria-label="Cerrar" className="panel-icon-btn absolute top-5 right-5 h-9 w-9"><X className="h-5 w-5" /></button>
+        <h2 className="text-2xl font-display font-bold tracking-[-0.02em] text-brand-cream mb-6 pr-10">
           {editingJob ? "Editar Proyecto" : "Nuevo Proyecto"}
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
             <div className="md:col-span-2">
-              <label className="block text-sm text-gray-400 mb-1">Título del proyecto *</label>
-              <input required type="text" value={titulo} onChange={e => setTitulo(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
+              <label className="panel-label">Título del proyecto *</label>
+              <input required type="text" value={titulo} onChange={e => setTitulo(e.target.value)} className="panel-input" />
             </div>
 
             <SearchSelect
@@ -108,7 +108,7 @@ export default function JobFormModal({
             {isAdminOrCommunity && (
               <SearchSelect
                 label={<><Shield className="h-3.5 w-3.5" /> Encargado (supervisa)</>}
-                labelClassName="block text-sm text-gray-400 mb-1 flex items-center gap-1"
+                labelClassName="panel-label flex items-center gap-1"
                 icon={Shield}
                 placeholder="Buscar encargado..."
                 text={searchEncargado}
@@ -122,38 +122,38 @@ export default function JobFormModal({
             )}
 
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Tipo</label>
-              <select value={tipo} onChange={e => setTipo(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
+              <label className="panel-label">Tipo</label>
+              <select value={tipo} onChange={e => setTipo(e.target.value)} className="panel-input">
                 {JOB_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Etapa</label>
-              <select value={estado} onChange={e => setEstado(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
+              <label className="panel-label">Etapa</label>
+              <select value={estado} onChange={e => setEstado(e.target.value)} className="panel-input">
                 {JOB_STAGES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Prioridad</label>
-              <select value={prioridad} onChange={e => setPrioridad(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500">
+              <label className="panel-label">Prioridad</label>
+              <select value={prioridad} onChange={e => setPrioridad(e.target.value)} className="panel-input">
                 <option value="Normal">Normal</option>
                 <option value="Alta">Alta</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm text-gray-400 mb-1">Fecha de entrega</label>
+              <label className="panel-label">Fecha de entrega</label>
               <DatePickerMDY value={dueDate} onChange={setDueDate} />
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm text-gray-400 mb-1">Detalle</label>
-              <textarea rows={3} value={detalle} onChange={e => setDetalle(e.target.value)} className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500 resize-none" />
+              <label className="panel-label">Detalle</label>
+              <textarea rows={3} value={detalle} onChange={e => setDetalle(e.target.value)} className="panel-input resize-none" />
             </div>
           </div>
 
-          <button disabled={isSaving} type="submit" className="w-full mt-6 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-colors disabled:opacity-50">
+          <button disabled={isSaving} type="submit" className="panel-btn-primary w-full mt-6 py-3.5">
             {isSaving ? "Guardando..." : (editingJob ? "Guardar Cambios" : "Crear Proyecto")}
           </button>
         </form>

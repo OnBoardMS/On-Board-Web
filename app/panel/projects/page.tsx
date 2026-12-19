@@ -17,6 +17,9 @@ import JobFormModal from "@/components/projects/JobFormModal";
 import DeleteJobDialog from "@/components/projects/DeleteJobDialog";
 import { Plus, Loader2, Briefcase } from "lucide-react";
 
+// Solo presentación: color del punto de cada columna, en el orden de JOB_STAGES (del azul oscuro al crema)
+const STAGE_COLORS = ["#7d93b5", "#346595", "#5a8dbf", "#edeae1"];
+
 export default function ProjectsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
@@ -157,37 +160,40 @@ export default function ProjectsPage() {
     <>
       <PanelNavbar title="Proyectos y Tareas" />
 
-      <div className="p-8 max-w-[1400px] mx-auto w-full overflow-x-hidden">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-          <p className="text-gray-400">
+      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1440px] mx-auto w-full overflow-x-hidden">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8">
+          <p className="text-panel-muted text-[15px] max-w-prose">
             {isDesigner ? 'Tus tareas asignadas. Actualiza tu progreso aquí.' : 'Gestiona el flujo de trabajo del equipo.'}
           </p>
           {isAdminOrCommunity && (
-            <button onClick={() => openCreateModal()} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg shadow-blue-600/20">
+            <button onClick={() => openCreateModal()} className="panel-btn-primary">
               <Plus className="h-4 w-4" /> Nuevo Proyecto
             </button>
           )}
         </div>
 
         {loading && jobs.length === 0 ? (
-          <div className="flex justify-center items-center py-32"><Loader2 className="w-10 h-10 text-blue-500 animate-spin" /></div>
+          <div className="flex justify-center items-center py-32"><Loader2 className="w-7 h-7 text-blue-400 animate-spin" strokeWidth={1.8} /></div>
         ) : jobs.length === 0 ? (
-          <div className="text-center py-20 bg-[#19212f]/30 rounded-3xl border border-white/5">
-            <Briefcase className="h-12 w-12 mx-auto text-gray-600 mb-4" />
-            <p className="text-brand-cream text-lg font-medium">No hay proyectos</p>
+          <div className="panel-card text-center py-20 px-6">
+            <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-panel-raised ring-1 ring-panel-line2">
+              <Briefcase className="h-6 w-6 text-blue-400" strokeWidth={1.8} />
+            </div>
+            <p className="text-brand-cream text-lg font-display font-semibold">No hay proyectos</p>
           </div>
         ) : (
-          <div className="flex gap-6 overflow-x-auto pb-4 snap-x">
+          <div className="flex gap-5 overflow-x-auto pb-6 snap-x">
             {JOB_STAGES.map((col, colIndex) => {
               const colJobs = jobs.filter(j => j.estado === col);
               return (
-                <div key={col} className="min-w-[300px] w-[300px] shrink-0 flex flex-col gap-4 snap-start">
-                  <div className="flex items-center justify-between px-2">
-                    <h3 className="font-semibold text-brand-cream">{col}</h3>
-                    <span className="bg-[#19212f] text-gray-400 text-xs py-1 px-2.5 rounded-full border border-white/5">{colJobs.length}</span>
+                <div key={col} className="w-[300px] shrink-0 xl:w-auto xl:flex-1 xl:min-w-[256px] flex flex-col gap-4 snap-start">
+                  <div className="flex items-center gap-2.5 px-1 pb-3 border-b border-panel-line2">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: STAGE_COLORS[colIndex] }} />
+                    <h3 className="font-display text-[15px] font-semibold text-brand-cream">{col}</h3>
+                    <span className="ml-auto min-w-[26px] text-center bg-panel-raised text-brand-cream text-xs font-semibold tabular-nums py-0.5 px-2 rounded-full ring-1 ring-panel-line">{colJobs.length}</span>
                   </div>
 
-                  <div className="flex flex-col gap-3 min-h-[200px]">
+                  <div className="flex flex-col gap-4 min-h-[200px]">
                     {colJobs.map(job => (
                       <JobCard
                         key={job.id}
@@ -202,7 +208,7 @@ export default function ProjectsPage() {
                       />
                     ))}
                     {isAdminOrCommunity && (
-                      <button onClick={() => openCreateModal(col)} className="w-full py-3 border-2 border-dashed border-white/5 hover:border-white/20 rounded-2xl text-gray-500 text-sm font-medium flex items-center justify-center gap-2 transition-colors">
+                      <button onClick={() => openCreateModal(col)} className="w-full py-3 border border-dashed border-panel-line2 hover:border-blue-400/60 hover:text-brand-cream hover:bg-white/[0.02] rounded-2xl text-panel-dim text-sm font-medium flex items-center justify-center gap-2 transition-colors duration-150">
                         <Plus className="h-4 w-4" /> Agregar aquí
                       </button>
                     )}

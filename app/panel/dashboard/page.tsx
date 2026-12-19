@@ -21,21 +21,21 @@ export default function DashboardPage() {
     <>
       <PanelNavbar title="Resumen General" />
 
-      <div className="p-8 max-w-6xl mx-auto w-full">
-        <p className="text-gray-400 mb-8">Bienvenido de nuevo, aquí tienes el estado de tus proyectos.</p>
+      <div className="px-4 py-8 md:px-10 md:py-10 max-w-6xl mx-auto w-full">
+        <p className="text-panel-muted text-[15px] mb-8 max-w-prose">Bienvenido de nuevo, aquí tienes el estado de tus proyectos.</p>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-[#19212f] p-6 rounded-3xl border border-white/5 shadow-xl">
-            <h3 className="text-gray-400 text-sm mb-2">Tareas Pendientes</h3>
-            <p className="text-3xl font-semibold text-brand-cream">0</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
+          <div className="bg-panel-surface rounded-2xl p-6 shadow-card transition-shadow duration-200 hover:shadow-card-hover">
+            <h3 className="text-panel-muted text-[13px] font-medium">Tareas Pendientes</h3>
+            <p className="mt-3 text-4xl font-display font-bold tracking-[-0.03em] text-brand-cream tabular-nums">0</p>
           </div>
-          <div className="bg-[#19212f] p-6 rounded-3xl border border-white/5 shadow-xl">
-            <h3 className="text-gray-400 text-sm mb-2">Proyectos Activos</h3>
-            <p className="text-3xl font-semibold text-brand-cream">0</p>
+          <div className="bg-panel-surface rounded-2xl p-6 shadow-card transition-shadow duration-200 hover:shadow-card-hover">
+            <h3 className="text-panel-muted text-[13px] font-medium">Proyectos Activos</h3>
+            <p className="mt-3 text-4xl font-display font-bold tracking-[-0.03em] text-brand-cream tabular-nums">0</p>
           </div>
-          <div className="bg-[#19212f] p-6 rounded-3xl border border-white/5 shadow-xl">
-            <h3 className="text-gray-400 text-sm mb-2">Mensajes Nuevos</h3>
-            <p className="text-3xl font-semibold text-brand-cream">0</p>
+          <div className="bg-panel-surface rounded-2xl p-6 shadow-card transition-shadow duration-200 hover:shadow-card-hover">
+            <h3 className="text-panel-muted text-[13px] font-medium">Mensajes Nuevos</h3>
+            <p className="mt-3 text-4xl font-display font-bold tracking-[-0.03em] text-brand-cream tabular-nums">0</p>
           </div>
         </div>
       </div>

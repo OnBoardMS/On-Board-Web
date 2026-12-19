@@ -54,49 +54,52 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   ];
 
   return (
-    <aside className="w-64 bg-[#19212f] border-r border-white/5 flex flex-col h-full">
-      <div className="h-20 flex items-center px-6 border-b border-white/5">
-        <Link href="/panel/dashboard" onClick={onClose}>
-          <div className="relative w-32 h-10">
+    <aside className="w-64 bg-panel-surface/70 border-r border-panel-line flex flex-col h-full">
+      <div className="h-16 flex items-center px-6 border-b border-panel-line">
+        <Link href="/panel/dashboard" onClick={onClose} className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60">
+          <div className="relative w-32 h-9">
             <Image src="/img/logo-secundario.svg" alt="On Board Logo" fill className="object-contain object-left" />
           </div>
         </Link>
       </div>
 
-      <nav className="flex-1 py-6 px-4 space-y-2 overflow-y-auto overflow-x-hidden">
+      <nav className="flex-1 py-5 px-3 space-y-1 overflow-y-auto overflow-x-hidden">
         {MENU_ITEMS.map((item) => {
           const isActive = pathname.startsWith(item.href);
           const Icon = item.icon;
           return (
             <Link key={item.name} href={item.href} onClick={onClose}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${isActive ? "bg-blue-600 text-white shadow-lg" : "text-gray-400 hover:bg-white/5 hover:text-brand-cream"}`}>
-              <Icon className="h-5 w-5" />
-              <span className="font-medium text-sm">{item.name}</span>
+              aria-current={isActive ? "page" : undefined}
+              className={`group flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${isActive ? "bg-panel-raised text-brand-cream ring-1 ring-panel-line2" : "text-panel-muted hover:bg-white/[0.04] hover:text-brand-cream"}`}>
+              <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? "text-blue-400" : "text-panel-dim group-hover:text-panel-muted"}`} strokeWidth={1.8} />
+              <span>{item.name}</span>
             </Link>
           );
         })}
 
         {canSeeAdminMenu && (
-          <div className="pt-2">
+          <div className="pt-5">
             <button onClick={() => setIsAdminOpen(!isAdminOpen)}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-300 text-gray-400 hover:bg-white/5 hover:text-brand-cream ${['/panel/users','/panel/clients','/panel/calendar','/panel/payments','/panel/portfolio','/panel/permissions','/panel/audit'].some(r => pathname.includes(r)) ? 'text-brand-cream bg-white/5' : ''}`}>
-              <div className="flex items-center gap-3">
-                <ShieldAlert className="h-5 w-5" />
-                <span className="font-medium text-sm">Administración</span>
+              aria-expanded={isAdminOpen}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${['/panel/users','/panel/clients','/panel/calendar','/panel/payments','/panel/portfolio','/panel/permissions','/panel/audit'].some(r => pathname.includes(r)) ? 'text-brand-cream' : 'text-panel-dim hover:text-panel-muted'}`}>
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>Administración</span>
               </div>
-              {isAdminOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              {isAdminOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
             </button>
 
-            <div className={`overflow-hidden transition-all duration-300 ${isAdminOpen ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
-              <div className="pl-4 space-y-1 py-1 border-l border-white/10 ml-6">
+            <div className={`overflow-hidden transition-all duration-200 ease-out ${isAdminOpen ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+              <div className="space-y-1">
                 {ADMIN_ITEMS.filter(item => item.show).map((item) => {
                   const isActive = pathname.startsWith(item.href);
                   const Icon = item.icon;
                   return (
                     <Link key={item.name} href={item.href} onClick={onClose}
-                      className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 ${isActive ? "bg-blue-500/20 text-blue-400 font-semibold" : "text-gray-400 hover:bg-white/5 hover:text-brand-cream"}`}>
-                      <Icon className="h-4 w-4" />
-                      <span className="text-sm">{item.name}</span>
+                      aria-current={isActive ? "page" : undefined}
+                      className={`group flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${isActive ? "bg-panel-raised text-brand-cream ring-1 ring-panel-line2" : "text-panel-muted hover:bg-white/[0.04] hover:text-brand-cream"}`}>
+                      <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? "text-blue-400" : "text-panel-dim group-hover:text-panel-muted"}`} strokeWidth={1.8} />
+                      <span>{item.name}</span>
                     </Link>
                   );
                 })}
@@ -106,28 +109,29 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
         )}
 
         {isDeveloper && (
-          <div className="pt-2">
+          <div className="pt-5">
             <Link
               href="/panel/dev"
               onClick={onClose}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${
+              aria-current={pathname.startsWith('/panel/dev') ? "page" : undefined}
+              className={`group flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${
                 pathname.startsWith('/panel/dev')
-                  ? "bg-blue-600 text-white shadow-lg"
-                  : "text-gray-400 hover:bg-white/5 hover:text-brand-cream"
+                  ? "bg-panel-raised text-brand-cream ring-1 ring-panel-line2"
+                  : "text-panel-muted hover:bg-white/[0.04] hover:text-brand-cream"
               }`}
             >
-              <Terminal className="h-5 w-5" />
-              <span className="font-medium text-sm">Consola Dev</span>
+              <Terminal className={`h-[18px] w-[18px] shrink-0 ${pathname.startsWith('/panel/dev') ? "text-blue-400" : "text-panel-dim group-hover:text-panel-muted"}`} strokeWidth={1.8} />
+              <span>Consola Dev</span>
             </Link>
           </div>
         )}
       </nav>
 
-      <div className="p-4 border-t border-white/5">
+      <div className="p-3 border-t border-panel-line">
         <button onClick={handleLogout}
-          className="flex items-center gap-3 w-full px-4 py-3 text-red-400 hover:bg-red-500/10 hover:text-red-300 rounded-xl transition-all duration-300">
-          <LogOut className="h-5 w-5" />
-          <span className="font-medium text-sm">Cerrar Sesión</span>
+          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-[10px] text-sm font-medium text-panel-muted hover:bg-state-danger/10 hover:text-state-danger transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-state-danger/50">
+          <LogOut className="h-[18px] w-[18px]" strokeWidth={1.8} />
+          <span>Cerrar Sesión</span>
         </button>
       </div>
     </aside>

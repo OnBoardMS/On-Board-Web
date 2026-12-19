@@ -80,17 +80,17 @@ export function ProjectChat({ projectId, currentUserId }: { projectId: string; c
   };
 
   return (
-    <div className="flex flex-col h-80 bg-[#070a12] rounded-xl border border-white/10 overflow-hidden">
-      <div className="px-4 py-3 border-b border-white/5 flex items-center gap-2">
+    <div className="flex flex-col h-96 bg-panel-bg/60 rounded-2xl ring-1 ring-panel-line2 overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-panel-line flex items-center gap-2.5 bg-panel-raised/50">
         <MessageSquare className="h-4 w-4 text-blue-400" />
-        <h4 className="text-sm font-semibold text-brand-cream">Chat del proyecto</h4>
+        <h4 className="font-display text-[15px] font-semibold text-brand-cream">Chat del proyecto</h4>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {loading ? (
-          <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 text-blue-500 animate-spin" /></div>
+          <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 text-blue-400 animate-spin" /></div>
         ) : messages.length === 0 ? (
-          <p className="text-center text-xs text-gray-500 py-8">No hay mensajes aún. Inicia la conversación.</p>
+          <p className="text-center text-sm text-panel-dim py-10">No hay mensajes aún. Inicia la conversación.</p>
         ) : (
           messages.map(msg => {
             const isMine = msg.sender_id === currentUserId;
@@ -102,7 +102,7 @@ export function ProjectChat({ projectId, currentUserId }: { projectId: string; c
               <div key={msg.id} className={`flex gap-2 ${isMine ? 'justify-end' : 'justify-start'}`}>
                 {!isMine && (
                   <div
-                    className="h-7 w-7 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+                    className="h-7 w-7 rounded-full flex items-center justify-center text-white text-xs font-display font-bold shrink-0 mt-auto"
                     style={{ backgroundColor: senderColor }}
                   >
                     {senderName[0]}
@@ -111,8 +111,8 @@ export function ProjectChat({ projectId, currentUserId }: { projectId: string; c
                 <div
                   className={`max-w-[75%] rounded-2xl px-3 py-2 ${
                     isMine
-                      ? 'bg-blue-600 text-white rounded-br-sm'
-                      : 'bg-[#19212f] text-brand-cream rounded-bl-sm border border-white/5'
+                      ? 'bg-blue-500 text-white rounded-br-md shadow-cta'
+                      : 'bg-panel-raised text-brand-cream rounded-bl-md ring-1 ring-panel-line'
                   }`}
                 >
                   {!isMine && (
@@ -121,7 +121,7 @@ export function ProjectChat({ projectId, currentUserId }: { projectId: string; c
                     </p>
                   )}
                   <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>
-                  <p className={`text-[10px] mt-1 text-right ${isMine ? 'text-blue-200' : 'text-gray-500'}`}>
+                  <p className={`text-[10.5px] mt-1 text-right tabular-nums ${isMine ? 'text-white/70' : 'text-panel-dim'}`}>
                     {formatTimeNashville(msg.created_at)}
                   </p>
                 </div>
@@ -132,7 +132,7 @@ export function ProjectChat({ projectId, currentUserId }: { projectId: string; c
         <div ref={bottomRef} />
       </div>
 
-      <div className="p-2 border-t border-white/5 flex gap-2">
+      <div className="p-3 border-t border-panel-line flex gap-2 bg-panel-raised/40">
         <textarea
           ref={inputRef}
           value={text}
@@ -145,12 +145,12 @@ export function ProjectChat({ projectId, currentUserId }: { projectId: string; c
           }}
           rows={1}
           placeholder="Escribe un mensaje..."
-          className="flex-1 resize-none bg-[#19212f] border border-white/10 rounded-lg px-3 py-2 text-sm text-brand-cream focus:outline-none focus:border-blue-500"
+          className="panel-input flex-1 resize-none py-2.5"
         />
         <button
           onClick={handleSend}
           disabled={!text.trim() || sending}
-          className="p-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg disabled:opacity-50"
+          aria-label="Enviar" className="panel-btn-primary px-3.5"
         >
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </button>

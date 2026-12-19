@@ -46,19 +46,33 @@ export function usePresence(currentUserId: string | null) {
         }
       });
 
-    const updateLastSeen = async () => {
-      await supabase
+    // "Visto por última vez": ya NO se escribe cada 30 s. "En línea" lo da Presence;
+    // esta columna solo se muestra cuando la persona está desconectada, así que basta con
+    // guardarla al entrar, cada 2 min mientras la pestaña está visible, y al ocultarla/cerrarla.
+    const touchLastSeen = () => {
+      supabase
         .from('profiles')
         .update({ last_seen_at: new Date().toISOString() })
-        .eq('id', currentUserId);
+        .eq('id', currentUserId)
+        .then(() => {}, () => {});
     };
 
-    updateLastSeen();
-    const interval = setInterval(updateLastSeen, 30_000);
+    touchLastSeen();
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') touchLastSeen();
+    }, 120_000);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') touchLastSeen();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', touchLastSeen);
 
     return () => {
       isMounted = false;
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', touchLastSeen);
       supabase.removeChannel(channel);
     };
   }, [currentUserId, supabase]);

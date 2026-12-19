@@ -6,7 +6,6 @@ import Preloader from "@/components/Preloader";
 import { LanguageProvider } from "@/components/LanguageContext";
 import { Analytics } from '@vercel/analytics/next';
 import { ReactNode } from "react";
-import MaintenanceGate from "@/components/MaintenanceGate";
 import DevErrorLogger from "@/components/DevErrorLogger";
 import PageViewTracker from "@/components/PageViewTracker";
 
@@ -24,7 +23,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-screen bg-background font-sans text-ink antialiased">
         <LanguageProvider>
           <Preloader />
-          <MaintenanceGate />
           <DevErrorLogger />
           <PageViewTracker />
           {children}

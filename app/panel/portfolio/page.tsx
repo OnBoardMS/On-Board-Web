@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
+import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
 import {
   Plus, X, Loader2, Image as ImageIcon, Video, Trash2, Pencil,
   UploadCloud, Link as LinkIcon, GripVertical, Languages
@@ -59,8 +60,8 @@ export default function PortfolioAdminPage() {
 
   useEffect(() => { fetchItems(); }, []);
 
-  const fetchItems = async () => {
-    setLoading(true);
+  const fetchItems = async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     const { data } = await supabase
       .from('portfolio_items')
       .select('*')
@@ -69,6 +70,12 @@ export default function PortfolioAdminPage() {
     if (data) setItems(data as PortfolioItem[]);
     setLoading(false);
   };
+
+  // Tiempo real: si otro usuario crea, edita, borra o reordena, se ve al instante.
+  // No recarga mientras arrastras una tarjeta.
+  useRealtimeRefetch("portfolio", [{ table: "portfolio_items" }], () => {
+    if (!dragIdRef.current) fetchItems(false);
+  });
 
   const getYouTubeCover = (url: string) => {
     if (!url) return "";

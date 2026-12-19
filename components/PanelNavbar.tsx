@@ -25,14 +25,6 @@ export default function PanelNavbar({ title }: { title: string }) {
   const supabase = createClient();
 
   useEffect(() => {
-    if (!user?.id) return;
-    const interval = setInterval(async () => {
-      await supabase.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", user.id);
-    }, 10000);
-    return () => clearInterval(interval);
-  }, [user, supabase]);
-
-  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) setIsMenuOpen(false);
       if (notifRef.current && !notifRef.current.contains(event.target as Node)) setIsNotifOpen(false);

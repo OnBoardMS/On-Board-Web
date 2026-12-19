@@ -5,10 +5,12 @@ import Sidebar from "@/components/Sidebar";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
+import { useSession } from "@/components/SessionProvider";
 import { Camera, Save, Lock, User, AtSign } from "lucide-react";
 
 export default function ProfilePage() {
   const supabase = createClient();
+  const { refreshProfile } = useSession();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(true);
@@ -65,6 +67,7 @@ export default function ProfilePage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
+        await refreshProfile(); // actualiza el Navbar al instante
       }
       
       setToast({ message: "Foto de perfil actualizada", type: "success" });
@@ -90,6 +93,7 @@ export default function ProfilePage() {
       if (error) {
         setToast({ message: "Error al actualizar: " + error.message, type: "error" });
       } else {
+        await refreshProfile(); // actualiza el Navbar al instante
         setToast({ message: "Perfil actualizado correctamente", type: "success" });
       }
     }

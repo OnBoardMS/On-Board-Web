@@ -1,49 +1,31 @@
 // app/api/users/delete/route.ts
-import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { createServerClient } from '@supabase/ssr';
+import { requireRole, getSupabaseAdmin, canManageUser, cleanStr } from '@/utils/supabase/api-auth';
 
 export async function POST(request: Request) {
-  const { userId } = await request.json();
+  const auth = await requireRole(['admin', 'developer']);
+  if (!auth.ok) return auth.response;
 
-  const cookieStore = await cookies();
-  const supabaseUser = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll() },
-        setAll(cookiesToSet) {
-          try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } catch {}
-        },
-      },
-    }
-  );
+  const body = await request.json().catch(() => null);
+  const userId = cleanStr(body?.userId, 64);
+  if (!userId) return NextResponse.json({ error: 'Solicitud inválida' }, { status: 400 });
 
-  const { data: { user } } = await supabaseUser.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-
-  const { data: profile } = await supabaseUser.from('profiles').select('role, first_name, last_name').eq('id', user.id).single();
-  if (!['admin', 'developer'].includes(profile?.role || '')) {
-    return NextResponse.json({ error: 'Sin permisos' }, { status: 403 });
-  }
-
-  if (userId === user.id) {
+  if (userId === auth.user.id) {
     return NextResponse.json({ error: 'No puedes eliminarte a ti mismo' }, { status: 400 });
   }
 
-  const supabaseAdmin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+  const supabaseAdmin = getSupabaseAdmin();
 
   const { data: targetProfile } = await supabaseAdmin
     .from('profiles')
-    .select('first_name, last_name, email')
+    .select('first_name, last_name, email, role')
     .eq('id', userId)
     .single();
+
+  // 🔒 Un admin no puede eliminar a un developer
+  if (targetProfile && !canManageUser(auth.profile.role, targetProfile.role)) {
+    return NextResponse.json({ error: 'No tienes permiso para eliminar a este usuario' }, { status: 403 });
+  }
 
   const targetName = targetProfile
     ? `${targetProfile.first_name || ''} ${targetProfile.last_name || ''}`.trim() || targetProfile.email
@@ -52,11 +34,11 @@ export async function POST(request: Request) {
   const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  const adminName = `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || user.email;
+  const adminName = `${auth.profile.first_name || ''} ${auth.profile.last_name || ''}`.trim() || auth.user.email;
   await supabaseAdmin.from('audit_logs').insert({
-    user_id: user.id,
+    user_id: auth.user.id,
     user_name: adminName,
-    user_role: profile?.role,
+    user_role: auth.profile.role,
     action: 'delete',
     entity_type: 'profiles',
     entity_id: userId,

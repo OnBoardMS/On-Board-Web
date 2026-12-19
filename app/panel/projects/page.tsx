@@ -7,6 +7,7 @@ import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
+import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
 import { formatShortMD } from "@/utils/formatDate";
 import { DatePickerMDY } from "@/components/DatePickerMDY";
 import { 
@@ -74,18 +75,39 @@ export default function ProjectsPage() {
     }
   };
 
+  const JOB_SELECT = `
+    *,
+    client:clients(nombre),
+    assigned:profiles!jobs_assigned_to_fkey(first_name, last_name),
+    encargado:profiles!jobs_encargado_id_fkey(first_name, last_name, color)
+  `;
+
+  // Orden igual al de la consulta: fecha de entrega ascendente, sin fecha al final
+  const sortJobs = (list: any[]) =>
+    [...list].sort((a, b) => {
+      if (!a.due_date && !b.due_date) return 0;
+      if (!a.due_date) return 1;
+      if (!b.due_date) return -1;
+      return a.due_date < b.due_date ? -1 : a.due_date > b.due_date ? 1 : 0;
+    });
+
+  // Trae SOLO un proyecto (con encargado, cliente, etc.) y lo inserta/actualiza/quita en la lista
+  const syncJob = async (id: string) => {
+    const { data } = await supabase.from("jobs").select(JOB_SELECT).eq("id", id).maybeSingle();
+    const visible = data && !(isDesigner && profile?.id && data.assigned_to !== profile.id);
+    setJobs(prev => {
+      const rest = prev.filter(j => j.id !== id);
+      return visible ? sortJobs([...rest, data as any]) : rest;
+    });
+  };
+
   const fetchData = async (showLoading = true) => {
     if (!user) return;
     if (showLoading) setLoading(true);
 
     let query = supabase
       .from("jobs")
-      .select(`
-        *,
-        client:clients(nombre),
-        assigned:profiles!jobs_assigned_to_fkey(first_name, last_name),
-        encargado:profiles!jobs_encargado_id_fkey(first_name, last_name, color)
-      `)
+      .select(JOB_SELECT)
       .order("due_date", { ascending: true });
 
     if (isDesigner && profile?.id) {
@@ -110,22 +132,16 @@ export default function ProjectsPage() {
 
   useEffect(() => {
     fetchData();
+  }, [supabase, isDesigner, profile?.id, isAdminOrCommunity, user?.id]);
 
-    const channel = supabase
-      .channel(`jobs-changes-${Math.random().toString(36).substring(7)}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'jobs' }, (payload) => {
-        setJobs(prev => prev.map(j => j.id === (payload.new as any).id ? { ...j, ...(payload.new as any) } : j));
-      })
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'jobs' }, (payload) => {
-        setJobs(prev => prev.filter(j => j.id !== (payload.old as any).id));
-      })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'jobs' }, () => {
-        setTimeout(() => fetchData(false), 300);
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [supabase, isDesigner, profile?.id, isAdminOrCommunity]);
+  // Tiempo real: solo se vuelve a pedir el proyecto que cambió (no toda la lista).
+  useRealtimeRefetch("jobs", [{ table: "jobs" }], (change) => {
+    if (change.eventType === "DELETE") {
+      setJobs(prev => prev.filter(j => j.id !== change.old.id));
+    } else if (change.new.id) {
+      syncJob(change.new.id);
+    }
+  }, 0);
 
   const updateJobState = async (job: Job, newState: string) => {
     setJobs(prev => prev.map(j => j.id === job.id ? { ...j, estado: newState } : j));
@@ -170,6 +186,7 @@ export default function ProjectsPage() {
       if (!error) {
         setToast({ message: "Proyecto actualizado", type: "success" });
         setIsModalOpen(false);
+        syncJob(editingJob.id);
         if (assignedTo && assignedTo !== oldAssigned) {
           await supabase.from('notifications').insert({
             user_id: assignedTo, title: "Nuevo proyecto asignado",
@@ -196,6 +213,7 @@ export default function ProjectsPage() {
       if (!error && data) {
         setToast({ message: "Proyecto creado", type: "success" });
         setIsModalOpen(false);
+        syncJob(data.id);
         if (assignedTo) {
           await supabase.from('notifications').insert({
             user_id: assignedTo, title: "Nuevo proyecto asignado",
@@ -211,6 +229,7 @@ export default function ProjectsPage() {
     if (!deleteTarget) return;
     setIsDeleting(true);
     await supabase.from("jobs").delete().eq("id", deleteTarget);
+    setJobs(prev => prev.filter(j => j.id !== deleteTarget));
     setIsDeleting(false);
     setDeleteTarget(null);
     setToast({ message: "Proyecto eliminado", type: "success" });

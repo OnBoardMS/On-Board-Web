@@ -7,6 +7,7 @@ import { ChatFAB } from '@/components/chat/ChatFAB';
 import { NotificationHost } from '@/components/chat/NotificationHost';
 import Sidebar from '@/components/Sidebar';
 import { SessionProvider } from '@/components/SessionProvider';
+import MaintenanceGate from '@/components/MaintenanceGate';
 import { NotificationProvider } from '@/components/NotificationContext'; // 👈 IMPORTAMOS
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -29,6 +30,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
   return (
     <SessionProvider>
+      <MaintenanceGate />
       {/* 👇 ENVOLVEMOS TODO CON EL PROVEEDOR DE NOTIFICACIONES */}
       <NotificationProvider>
         <ChatProviderWrapper>

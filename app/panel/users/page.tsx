@@ -5,6 +5,8 @@ import { useEffect, useState, useRef } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
+import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
+import { sameProfileIgnoringPresence } from "@/utils/profileDiff";
 import { Plus, X, Mail, Shield, User, Lock, Pencil, AtSign, Camera, Trash2, AlertTriangle } from "lucide-react";
 
 const ROLE_OPTIONS = [
@@ -51,6 +53,23 @@ export default function UsersPage() {
     if (data) setUsers(data);
     setLoading(false);
   };
+
+  // Tiempo real: altas, cambios y bajas de usuarios aparecen sin recargar.
+  // Los latidos de "last_seen_at" se ignoran (no provocan re-render).
+  useRealtimeRefetch("profiles", [{ table: "profiles" }], (change) => {
+    if (change.eventType === "DELETE") {
+      setUsers(prev => prev.filter(u => u.id !== change.old.id));
+      return;
+    }
+    const row = change.new;
+    setUsers(prev => {
+      const current = prev.find(u => u.id === row.id);
+      if (current && sameProfileIgnoringPresence(current, row)) return prev;
+      return [...prev.filter(u => u.id !== row.id), row].sort((a, b) =>
+        String(b.created_at ?? "").localeCompare(String(a.created_at ?? ""))
+      );
+    });
+  }, 0);
 
   const openCreateModal = () => {
     setEditingUser(null);

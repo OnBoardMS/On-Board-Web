@@ -1,57 +1,68 @@
 // app/api/users/update/route.ts
-import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { createServerClient } from '@supabase/ssr';
+import type { AdminUserAttributes } from '@supabase/supabase-js';
+import {
+  requireRole, getSupabaseAdmin, canAssignRole, canManageUser, cleanStr, EMAIL_RE,
+} from '@/utils/supabase/api-auth';
 
 export async function POST(request: Request) {
-  const { userId, email, role, firstName, lastName, username, avatarUrl, password, color } = await request.json();
+  const auth = await requireRole(['admin', 'developer', 'supervisor']);
+  if (!auth.ok) return auth.response;
 
-  const cookieStore = await cookies();
-  const supabaseUser = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll() },
-        setAll(cookiesToSet) {
-          try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } catch {}
-        },
-      },
-    }
-  );
+  const body = await request.json().catch(() => null);
+  const userId = cleanStr(body?.userId, 64);
+  if (!body || !userId) return NextResponse.json({ error: 'Solicitud inválida' }, { status: 400 });
 
-  const { data: { user } } = await supabaseUser.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+  const email = cleanStr(body.email, 254)?.toLowerCase() ?? '';
+  const firstName = cleanStr(body.firstName, 80);
+  const lastName = cleanStr(body.lastName, 80);
+  const username = cleanStr(body.username, 50);
+  const avatarUrl = cleanStr(body.avatarUrl, 500);
+  const color = cleanStr(body.color, 20) || '#3b82f6';
+  const password = typeof body.password === 'string' ? body.password.trim() : '';
 
-  const { data: profile } = await supabaseUser.from('profiles').select('role').eq('id', user.id).single();
-  if (!['admin', 'developer', 'supervisor'].includes(profile?.role || '')) {
-    return NextResponse.json({ error: 'Sin permisos' }, { status: 403 });
+  if (!EMAIL_RE.test(email)) return NextResponse.json({ error: 'Correo inválido' }, { status: 400 });
+
+  const supabaseAdmin = getSupabaseAdmin();
+
+  // Rol ACTUAL del usuario que se quiere editar
+  const { data: target } = await supabaseAdmin
+    .from('profiles').select('role').eq('id', userId).single();
+  if (!target) return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 });
+
+  const actorRole = auth.profile.role;
+
+  // 🔒 No puedes tocar a alguien por encima de tu nivel (ej. supervisor editando a un admin)
+  if (userId !== auth.user.id && !canManageUser(actorRole, target.role)) {
+    return NextResponse.json({ error: 'No tienes permiso para modificar a este usuario' }, { status: 403 });
   }
 
-  const supabaseAdmin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+  const newRole = cleanStr(body.role, 30) ?? target.role;
+  if (newRole !== target.role) {
+    // 🔒 Nadie se cambia su propio rol, y solo se asignan roles permitidos
+    if (userId === auth.user.id) {
+      return NextResponse.json({ error: 'No puedes cambiar tu propio rol' }, { status: 403 });
+    }
+    if (!canAssignRole(actorRole, newRole)) {
+      return NextResponse.json({ error: 'No tienes permiso para asignar ese rol' }, { status: 403 });
+    }
+  }
 
-  const authUpdate: any = {
+  const authUpdate: AdminUserAttributes = {
     email,
     user_metadata: {
-      first_name: firstName, last_name: lastName, username, role,
-      avatar_url: avatarUrl, color: color || '#3b82f6',
-    }
+      first_name: firstName, last_name: lastName, username, role: newRole,
+      avatar_url: avatarUrl, color,
+    },
   };
-  if (password && password.trim().length >= 6) {
-    authUpdate.password = password;
-  }
+  if (password.length >= 6) authUpdate.password = password;
 
   const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(userId, authUpdate);
   if (authError) return NextResponse.json({ error: authError.message }, { status: 400 });
 
   const { error: profileError } = await supabaseAdmin.from('profiles').update({
-    email, first_name: firstName, last_name: lastName, username, role,
-    avatar_url: avatarUrl, color: color || '#3b82f6',
+    email, first_name: firstName, last_name: lastName, username, role: newRole,
+    avatar_url: avatarUrl, color,
   }).eq('id', userId);
 
   if (profileError) return NextResponse.json({ error: profileError.message }, { status: 400 });

@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
+import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
 import { Plus, Search, Users, X, Pencil, Trash2 } from "lucide-react";
 
 type Client = {
@@ -45,11 +46,18 @@ export default function ClientsPage() {
 
   useEffect(() => {
     fetchClients();
-    const channel = supabase.channel('clients-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'clients' }, () => fetchClients(false))
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
   }, [supabase]);
+
+  // Helpers para actualizar la lista local sin volver a pedir todo
+  const sortClients = (list: Client[]) => [...list].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const upsertClient = (row: Client) => setClients(prev => sortClients([...prev.filter(c => c.id !== row.id), row]));
+  const removeClient = (id: string) => setClients(prev => prev.filter(c => c.id !== id));
+
+  // Tiempo real: el evento ya trae la fila completa, no hace falta consultar de nuevo
+  useRealtimeRefetch("clients", [{ table: "clients" }], (change) => {
+    if (change.eventType === "DELETE") removeClient(change.old.id);
+    else upsertClient(change.new as Client);
+  }, 0);
 
   const fetchClients = async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -86,13 +94,13 @@ export default function ClientsPage() {
     };
 
     if (editingClient) {
-      const { error } = await supabase.from("clients").update(payload).eq("id", editingClient.id);
+      const { data, error } = await supabase.from("clients").update(payload).eq("id", editingClient.id).select().single();
       if (error) setToast({ message: "Error al actualizar: " + error.message, type: "error" });
-      else { setToast({ message: "Cliente actualizado", type: "success" }); setIsModalOpen(false); }
+      else { if (data) upsertClient(data as Client); setToast({ message: "Cliente actualizado", type: "success" }); setIsModalOpen(false); }
     } else {
-      const { error } = await supabase.from("clients").insert([payload]);
+      const { data, error } = await supabase.from("clients").insert([payload]).select().single();
       if (error) setToast({ message: "Error al crear: " + error.message, type: "error" });
-      else { setToast({ message: "Cliente creado", type: "success" }); setIsModalOpen(false); }
+      else { if (data) upsertClient(data as Client); setToast({ message: "Cliente creado", type: "success" }); setIsModalOpen(false); }
     }
     setIsSaving(false);
   };
@@ -101,7 +109,7 @@ export default function ClientsPage() {
     if (!confirm("¿Seguro que deseas eliminar este cliente? Se borrarán también sus trabajos y pagos vinculados.")) return;
     const { error } = await supabase.from("clients").delete().eq("id", id);
     if (error) setToast({ message: "Error al eliminar", type: "error" });
-    else setToast({ message: "Cliente eliminado", type: "success" });
+    else { removeClient(id); setToast({ message: "Cliente eliminado", type: "success" }); }
   };
 
   const filteredClients = clients.filter(c =>

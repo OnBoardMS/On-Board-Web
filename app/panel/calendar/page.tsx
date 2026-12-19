@@ -6,6 +6,7 @@ import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
+import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
 import { formatShortMD, todayNashville, formatTime12h } from "@/utils/formatDate";
 import { DatePickerMDY } from "@/components/DatePickerMDY";
 import { TimePicker12h } from "@/components/TimePicker12h";
@@ -79,6 +80,28 @@ export default function CalendarPage() {
     return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   }, [currentDate]);
 
+  const VISIT_SELECT = `*, client:clients(nombre), assigned:profiles(first_name, last_name)`;
+
+  // Mismo orden que la consulta: por hora, y las visitas sin hora al final
+  const sortVisits = (list: any[]) =>
+    [...list].sort((a, b) => {
+      if (!a.hora && !b.hora) return 0;
+      if (!a.hora) return 1;
+      if (!b.hora) return -1;
+      return a.hora < b.hora ? -1 : a.hora > b.hora ? 1 : 0;
+    });
+
+  // Trae SOLO una visita (con cliente y asignado) y la inserta/actualiza/quita en la semana mostrada
+  const syncVisit = useCallback(async (id: string) => {
+    const { data } = await supabase.from("visits").select(VISIT_SELECT).eq("id", id).maybeSingle();
+    const inWeek = !!data && data.fecha >= formatIso(weekDays[0]) && data.fecha <= formatIso(weekDays[6]);
+    const visible = inWeek && !(isDesigner && profile?.id && data!.assigned_to !== profile.id);
+    setVisits(prev => {
+      const rest = prev.filter(v => v.id !== id);
+      return visible ? sortVisits([...rest, data as any]) : rest;
+    });
+  }, [supabase, weekDays, isDesigner, profile?.id]);
+
   const fetchVisits = useCallback(async (showLoading = true) => {
     if (!user) return;
     if (showLoading) setLoading(true);
@@ -86,7 +109,7 @@ export default function CalendarPage() {
     const endStr = formatIso(weekDays[6]);
     let query = supabase
       .from("visits")
-      .select(`*, client:clients(nombre), assigned:profiles(first_name, last_name)`)
+      .select(VISIT_SELECT)
       .gte("fecha", startStr).lte("fecha", endStr)
       .order("hora", { ascending: true });
     if (isDesigner && profile?.id) query = query.eq('assigned_to', profile.id);
@@ -115,14 +138,11 @@ export default function CalendarPage() {
     fetchFormData();
   }, [supabase, user, isAdminOrSupervisor, sessionLoading]);
 
-  useEffect(() => {
-    const channelName = `visits-changes-${Math.random().toString(36).substring(7)}`;
-    const channel = supabase
-      .channel(channelName)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'visits' }, () => fetchVisits(false))
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [supabase, fetchVisits]);
+  // Tiempo real: solo se vuelve a pedir la visita que cambió
+  useRealtimeRefetch("visits", [{ table: "visits" }], (change) => {
+    if (change.eventType === "DELETE") setVisits(prev => prev.filter(v => v.id !== change.old.id));
+    else if (change.new.id) syncVisit(change.new.id);
+  }, 0);
 
   const changeWeek = (offset: number) => setCurrentDate(addDays(currentDate, offset * 7));
 
@@ -156,11 +176,11 @@ export default function CalendarPage() {
     if (editingVisit) {
       const { error } = await supabase.from("visits").update(payload).eq("id", editingVisit.id);
       if (error) setToast({ message: "Error: " + error.message, type: "error" });
-      else { setToast({ message: "Visita actualizada", type: "success" }); setIsModalOpen(false); }
+      else { syncVisit(editingVisit.id); setToast({ message: "Visita actualizada", type: "success" }); setIsModalOpen(false); }
     } else {
-      const { error } = await supabase.from("visits").insert([payload]);
+      const { data: created, error } = await supabase.from("visits").insert([payload]).select("id").single();
       if (error) setToast({ message: "Error: " + error.message, type: "error" });
-      else { setToast({ message: "Visita agendada", type: "success" }); setIsModalOpen(false); }
+      else { if (created) syncVisit(created.id); setToast({ message: "Visita agendada", type: "success" }); setIsModalOpen(false); }
     }
     setIsSaving(false);
   };
@@ -170,7 +190,7 @@ export default function CalendarPage() {
     setIsDeleting(true);
     const { error } = await supabase.from("visits").delete().eq("id", deleteTarget);
     if (error) setToast({ message: "Error al eliminar", type: "error" });
-    else setToast({ message: "Visita eliminada", type: "success" });
+    else { setVisits(prev => prev.filter(v => v.id !== deleteTarget)); setToast({ message: "Visita eliminada", type: "success" }); }
     setIsDeleting(false);
     setDeleteTarget(null);
   };

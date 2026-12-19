@@ -4,6 +4,7 @@
 import { Folder, Clock, Share2, Trash2 } from "lucide-react";
 import { formatDateTimeMDY } from "@/utils/formatDate";
 import type { LibraryFolder } from "@/utils/library";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type Props = {
   folder: LibraryFolder;
@@ -26,6 +27,8 @@ type Props = {
 /** Tarjeta de carpeta: se abre con clic y recibe archivos o carpetas arrastrados. */
 export default function FolderCard({ folder, canManage, isHover, onOpen, onDragStart, onDragEnter, onDragLeave, onDrop, onTouchStart, isDragging, onShare, onDelete }: Props) {
   const highlighted = isHover && canManage;
+  const { t } = usePanelT();
+  const L = t.library;
 
   return (
     <div
@@ -62,14 +65,14 @@ export default function FolderCard({ folder, canManage, isHover, onOpen, onDragS
             <button
               onClick={(e) => { e.stopPropagation(); onShare(); }}
               className="panel-icon-btn hover:text-blue-400"
-              title="Compartir" aria-label="Compartir carpeta"
+              title={L.share} aria-label={L.shareFolder}
             >
               <Share2 className="h-4 w-4" />
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); onDelete(); }}
               className="panel-icon-btn hover:text-state-danger"
-              title="Eliminar" aria-label="Eliminar carpeta"
+              title={L.remove} aria-label={L.removeFolder}
             >
               <Trash2 className="h-4 w-4" />
             </button>

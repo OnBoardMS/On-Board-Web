@@ -4,14 +4,15 @@
 import { useState, useEffect, useMemo } from "react";
 import { X, Link2, Copy, Check, Trash2, Loader2, Clock } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
+import { usePanelT } from "@/hooks/usePanelT";
 
 const EXPIRATION_OPTIONS = [
-  { label: '1 hora', hours: 1 },
-  { label: '6 horas', hours: 6 },
-  { label: '24 horas', hours: 24 },
-  { label: '7 días', hours: 24 * 7 },
-  { label: '30 días', hours: 24 * 30 },
-];
+  { label: 'hour1', hours: 1 },
+  { label: 'hours6', hours: 6 },
+  { label: 'hours24', hours: 24 },
+  { label: 'days7', hours: 24 * 7 },
+  { label: 'days30', hours: 24 * 30 },
+] as const;
 
 type SharedLink = {
   id: string; token: string; expires_at: string; created_at: string;
@@ -26,6 +27,8 @@ export function ShareLinkModal({
   onClose: () => void;
 }) {
   const supabase = useMemo(() => createClient(), []);
+  const { t } = usePanelT();
+  const S = t.share;
   const [links, setLinks] = useState<SharedLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -69,7 +72,7 @@ export function ShareLinkModal({
     const url = `${window.location.origin}/shared/${token}`;
     navigator.clipboard.writeText(url);
     setCopiedId(token);
-    setToast('Enlace copiado al portapapeles');
+    setToast(S.copied);
     setTimeout(() => { setCopiedId(null); setToast(null); }, 2000);
   };
 
@@ -97,18 +100,18 @@ export function ShareLinkModal({
       >
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xl font-display font-bold tracking-[-0.01em] text-brand-cream flex items-center gap-2">
-            <Link2 className="h-5 w-5 text-blue-400" /> Compartir
+            <Link2 className="h-5 w-5 text-blue-400" /> {S.title}
           </h3>
-          <button onClick={onClose} aria-label="Cerrar" className="panel-icon-btn"><X className="h-5 w-5" /></button>
+          <button onClick={onClose} aria-label={t.common.close} className="panel-icon-btn"><X className="h-5 w-5" /></button>
         </div>
 
         <div className="bg-panel-bg/60 rounded-xl p-3.5 mb-5 ring-1 ring-panel-line">
-          <p className="text-xs text-panel-dim">{targetType === 'file' ? 'Archivo' : 'Carpeta'}</p>
+          <p className="text-xs text-panel-dim">{targetType === 'file' ? S.file : S.folder}</p>
           <p className="text-brand-cream font-medium truncate">{targetName}</p>
         </div>
 
         <div className="mb-6">
-          <label className="panel-label">Duración del enlace</label>
+          <label className="panel-label">{S.duration}</label>
           <div className="grid grid-cols-3 gap-2">
             {EXPIRATION_OPTIONS.map(opt => (
               <button
@@ -121,7 +124,7 @@ export function ShareLinkModal({
                     : 'bg-panel-bg/60 text-panel-muted ring-1 ring-panel-line hover:text-brand-cream'
                 }`}
               >
-                {opt.label}
+                {S[opt.label]}
               </button>
             ))}
           </div>
@@ -131,16 +134,16 @@ export function ShareLinkModal({
             className="panel-btn-primary w-full mt-3 py-3"
           >
             {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
-            {creating ? 'Creando enlace...' : 'Crear enlace'}
+            {creating ? S.creatingLink : S.createLink}
           </button>
         </div>
 
         <div>
-          <h4 className="text-sm font-semibold text-brand-cream mb-2.5">Enlaces activos</h4>
+          <h4 className="text-sm font-semibold text-brand-cream mb-2.5">{S.activeLinks}</h4>
           {loading ? (
             <div className="flex justify-center py-4"><Loader2 className="h-5 w-5 text-blue-400 animate-spin" /></div>
           ) : links.length === 0 ? (
-            <p className="text-center text-xs text-panel-dim py-4">No hay enlaces activos.</p>
+            <p className="text-center text-xs text-panel-dim py-4">{S.noLinks}</p>
           ) : (
             <div className="space-y-2">
               {links.map(link => (
@@ -148,20 +151,20 @@ export function ShareLinkModal({
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-brand-cream font-mono truncate">/shared/{link.token}</p>
                     <p className="text-[11px] text-panel-dim flex items-center gap-1 mt-1">
-                      <Clock className="h-2.5 w-2.5" /> Expira en {formatExpiration(link.expires_at)}
+                      <Clock className="h-2.5 w-2.5" /> {S.expiresIn} {formatExpiration(link.expires_at)}
                     </p>
                   </div>
                   <button
                     onClick={() => copyLink(link.token)}
-                    aria-label="Copiar enlace" className="p-2 bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 rounded-lg transition-colors"
-                    title="Copiar enlace"
+                    aria-label={S.copyLink} className="p-2 bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 rounded-lg transition-colors"
+                    title={S.copyLink}
                   >
                     {copiedId === link.token ? <Check className="h-4 w-4 text-state-ok" /> : <Copy className="h-4 w-4" />}
                   </button>
                   <button
                     onClick={() => deleteLink(link.id)}
-                    aria-label="Eliminar enlace" className="p-2 bg-state-danger/[0.12] hover:bg-state-danger/20 text-state-danger rounded-lg transition-colors"
-                    title="Eliminar enlace"
+                    aria-label={S.deleteLink} className="p-2 bg-state-danger/[0.12] hover:bg-state-danger/20 text-state-danger rounded-lg transition-colors"
+                    title={S.deleteLink}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

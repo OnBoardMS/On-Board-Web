@@ -4,6 +4,7 @@
 import { FileText, Image as ImageIcon, Trash2, Download, User, Clock, Lock, Share2 } from "lucide-react";
 import { formatDateTimeMDY } from "@/utils/formatDate";
 import type { LibraryFile } from "@/utils/library";
+import { usePanelT } from "@/hooks/usePanelT";
 
 type Props = {
   file: LibraryFile;
@@ -33,6 +34,8 @@ function fileExtension(file: LibraryFile): string | null {
 
 export default function FileCard({ file, previewUrl, canManage, onDragStart, onTouchStart, isDragging, onView, onShare, onDownload, onDelete }: Props) {
   const isImage = file.file_type?.includes('image');
+  const { t } = usePanelT();
+  const L = t.library;
 
   return (
     <div
@@ -60,7 +63,7 @@ export default function FileCard({ file, previewUrl, canManage, onDragStart, onT
             <button
               onClick={(e) => { e.stopPropagation(); onShare(); }}
               className="p-1.5 hover:bg-white/10 text-white rounded-lg transition-colors"
-              title="Compartir" aria-label="Compartir"
+              title={L.share} aria-label={L.share}
             >
               <Share2 className="h-4 w-4" />
             </button>
@@ -68,7 +71,7 @@ export default function FileCard({ file, previewUrl, canManage, onDragStart, onT
           <button
             onClick={(e) => { e.stopPropagation(); onDownload(); }}
             className="p-1.5 hover:bg-white/10 text-white rounded-lg transition-colors"
-            title="Descargar" aria-label="Descargar"
+            title={L.download} aria-label={L.download}
           >
             <Download className="h-4 w-4" />
           </button>
@@ -76,7 +79,7 @@ export default function FileCard({ file, previewUrl, canManage, onDragStart, onT
             <button
               onClick={(e) => { e.stopPropagation(); onDelete(); }}
               className="p-1.5 hover:bg-state-danger/20 text-state-danger rounded-lg transition-colors"
-              title="Eliminar" aria-label="Eliminar"
+              title={L.remove} aria-label={L.remove}
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -91,12 +94,12 @@ export default function FileCard({ file, previewUrl, canManage, onDragStart, onT
         </p>
         <div className="flex items-center gap-1.5 text-[11.5px] text-blue-400 mb-3 bg-blue-500/10 w-fit max-w-full px-2 py-1 rounded-md select-none truncate">
           <User className="h-3 w-3" />
-          {file.uploader ? `${file.uploader.first_name} ${file.uploader.last_name}` : 'Sistema'}
+          {file.uploader ? `${file.uploader.first_name} ${file.uploader.last_name}` : L.system}
         </div>
         <div className="mt-auto pt-3 border-t border-panel-line flex items-center justify-between text-[11.5px] text-panel-muted select-none tabular-nums">
           <span className="flex items-center min-w-0 mr-2">
             {isImage ? <ImageIcon className="h-3 w-3 mr-1 shrink-0" /> : <FileText className="h-3 w-3 mr-1 shrink-0" />}
-            <span className="truncate">{fileExtension(file) || 'Archivo'}</span>
+            <span className="truncate">{fileExtension(file) || L.fileFallback}</span>
           </span>
           <span className="shrink-0">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
         </div>

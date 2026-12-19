@@ -8,6 +8,7 @@ import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
 import { formatDateTimeMDY } from "@/utils/formatDate";
+import { usePanelT } from "@/hooks/usePanelT";
 import { 
   CheckCircle2, XCircle, Clock, Loader2, FileText, ExternalLink, 
   ShieldCheck, Folder 
@@ -22,14 +23,11 @@ type Request = {
   user?: { id: string; first_name: string; last_name: string; role: string } | null;
 };
 
-const ROLE_LABELS: Record<string, string> = {
-  developer: 'Desarrollador', admin: 'Administrador', supervisor: 'Supervisor',
-  community: 'Community Manager', filmmaker: 'Filmmaker', designer: 'Diseñador',
-};
-
 export default function PermissionsPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user } = useSession();
+  const { t } = usePanelT();
+  const P = t.permissions;
 
   const [requests, setRequests] = useState<Request[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +51,7 @@ export default function PermissionsPage() {
 
     if (error) {
       console.error('Error cargando solicitudes:', error);
-      setToast({ message: 'Error al cargar: ' + error.message, type: 'error' });
+      setToast({ message: P.loadError + error.message, type: 'error' });
     }
 
     if (data) setRequests(data as any);
@@ -84,9 +82,9 @@ export default function PermissionsPage() {
         message: `Tu solicitud para descargar "${request.file?.name}" fue aprobada. Ve a la biblioteca y haz clic en descargar.`,
         link: '/panel/library' + (request.file?.folder_id ? `?folder=${request.file.folder_id}` : ''),
       });
-      setToast({ message: 'Solicitud aprobada', type: 'success' });
+      setToast({ message: P.approved, type: 'success' });
     } else {
-      setToast({ message: 'Error: ' + error.message, type: 'error' });
+      setToast({ message: t.common.errorPrefix + error.message, type: 'error' });
     }
     setProcessing(null);
     fetchRequests(false);
@@ -107,9 +105,9 @@ export default function PermissionsPage() {
         message: `Tu solicitud para descargar "${request.file?.name}" fue rechazada.`,
         link: '/panel/library',
       });
-      setToast({ message: 'Solicitud rechazada', type: 'success' });
+      setToast({ message: P.rejected, type: 'success' });
     } else {
-      setToast({ message: 'Error: ' + error.message, type: 'error' });
+      setToast({ message: t.common.errorPrefix + error.message, type: 'error' });
     }
     setProcessing(null);
     fetchRequests(false);
@@ -121,10 +119,10 @@ export default function PermissionsPage() {
 
   const statusBadge = (status: string) => {
     switch (status) {
-      case 'pending': return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-warn/[0.12] text-state-warn"><Clock className="h-3 w-3" /> Pendiente</span>;
-      case 'approved': return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-ok/[0.12] text-state-ok"><CheckCircle2 className="h-3 w-3" /> Aprobada</span>;
-      case 'rejected': return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-danger/[0.12] text-state-danger"><XCircle className="h-3 w-3" /> Rechazada</span>;
-      case 'used': return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-400/[0.12] text-blue-400"><CheckCircle2 className="h-3 w-3" /> Usada</span>;
+      case 'pending': return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-warn/[0.12] text-state-warn"><Clock className="h-3 w-3" /> {P.statusPending}</span>;
+      case 'approved': return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-ok/[0.12] text-state-ok"><CheckCircle2 className="h-3 w-3" /> {P.statusApproved}</span>;
+      case 'rejected': return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-state-danger/[0.12] text-state-danger"><XCircle className="h-3 w-3" /> {P.statusRejected}</span>;
+      case 'used': return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-400/[0.12] text-blue-400"><CheckCircle2 className="h-3 w-3" /> {P.statusUsed}</span>;
       default: return null;
     }
   };
@@ -159,7 +157,7 @@ export default function PermissionsPage() {
         className={`panel-btn bg-state-ok/[0.12] text-state-ok hover:bg-state-ok/20 disabled:opacity-50 ${mobile ? 'flex-1 py-2.5 text-[13px]' : 'px-3 py-1.5 text-xs rounded-lg'}`}
       >
         {processing === request.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-        Aprobar
+        {P.approve}
       </button>
       <button
         onClick={() => handleReject(request)}
@@ -167,7 +165,7 @@ export default function PermissionsPage() {
         className={`panel-btn bg-state-danger/[0.12] text-state-danger hover:bg-state-danger/20 disabled:opacity-50 ${mobile ? 'flex-1 py-2.5 text-[13px]' : 'px-3 py-1.5 text-xs rounded-lg'}`}
       >
         {processing === request.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <XCircle className="h-3.5 w-3.5" />}
-        Rechazar
+        {P.reject}
       </button>
     </>
   );
@@ -177,8 +175,8 @@ export default function PermissionsPage() {
       <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-panel-raised text-panel-dim ring-1 ring-panel-line">
         <ShieldCheck className="h-6 w-6" />
       </span>
-      <p className="font-display text-[17px] font-bold text-brand-cream">No hay solicitudes</p>
-      <p className="mt-1 text-sm text-panel-muted">Cuando alguien solicite descargar un archivo, aparecerá aquí.</p>
+      <p className="font-display text-[17px] font-bold text-brand-cream">{P.noRequests}</p>
+      <p className="mt-1 text-sm text-panel-muted">{P.noRequestsHint}</p>
     </div>
   );
 
@@ -189,15 +187,15 @@ export default function PermissionsPage() {
       <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-end gap-4 mb-6">
           <div>
-            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-brand-cream">Solicitudes de Descarga</h2>
-            <p className="mt-1 max-w-[560px] text-sm text-panel-muted">Aprueba o rechaza las solicitudes de los usuarios para descargar archivos de la biblioteca.</p>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-brand-cream">{P.heading}</h2>
+            <p className="mt-1 max-w-[560px] text-sm text-panel-muted">{P.intro}</p>
           </div>
-          <div className="flex w-full md:w-auto bg-panel-surface p-1 rounded-xl shadow-card" role="group" aria-label="Filtrar solicitudes">
+          <div className="flex w-full md:w-auto bg-panel-surface p-1 rounded-xl shadow-card" role="group" aria-label={P.filterLabel}>
             <button onClick={() => setFilter('pending')} className={`flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'pending' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>
-              Pendientes
+              {P.pending}
               {pendingCount > 0 && <span className="min-w-[20px] rounded-full bg-state-warn/15 px-1.5 py-0.5 text-[11px] font-bold leading-none text-state-warn tabular-nums">{pendingCount}</span>}
             </button>
-            <button onClick={() => setFilter('all')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'all' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>Todas</button>
+            <button onClick={() => setFilter('all')} className={`flex-1 md:flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-150 ${filter === 'all' ? 'bg-panel-raised text-brand-cream ring-1 ring-panel-line2' : 'text-panel-muted hover:text-brand-cream'}`}>{P.all}</button>
           </div>
         </div>
 
@@ -213,7 +211,7 @@ export default function PermissionsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-display text-[16px] font-bold text-brand-cream truncate">{request.user?.first_name} {request.user?.last_name}</p>
-                    <p className="text-[12.5px] text-panel-dim">{ROLE_LABELS[request.user?.role || ''] || request.user?.role}</p>
+                    <p className="text-[12.5px] text-panel-dim">{t.roles[request.user?.role || ''] || request.user?.role}</p>
                   </div>
                   <div className="shrink-0">{statusBadge(request.status)}</div>
                 </div>
@@ -235,11 +233,11 @@ export default function PermissionsPage() {
             <table className="w-full text-left border-collapse min-w-[860px]">
               <thead>
                 <tr className="border-b border-panel-line2">
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Usuario</th>
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Archivo</th>
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Fecha</th>
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">Estado</th>
-                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted text-right">Acciones</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">{P.user}</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">{P.file}</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">{P.date}</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted">{P.status}</th>
+                  <th className="px-6 py-3.5 text-[13px] font-medium text-panel-muted text-right">{P.actions}</th>
                 </tr>
               </thead>
               <tbody>
@@ -256,7 +254,7 @@ export default function PermissionsPage() {
                     <tr key={request.id} className="border-b border-panel-line last:border-0 hover:bg-white/[0.025] transition-colors">
                       <td className="px-6 py-4">
                         <p className="text-brand-cream font-semibold whitespace-nowrap">{request.user?.first_name} {request.user?.last_name}</p>
-                        <p className="text-xs text-panel-dim whitespace-nowrap">{ROLE_LABELS[request.user?.role || ''] || request.user?.role}</p>
+                        <p className="text-xs text-panel-dim whitespace-nowrap">{t.roles[request.user?.role || ''] || request.user?.role}</p>
                       </td>
                       <td className="px-6 py-4 max-w-[300px]">{fileLink(request)}</td>
                       <td className="px-6 py-4 text-sm text-brand-cream/85 tabular-nums whitespace-nowrap">{formatDateTimeMDY(request.requested_at)}</td>
@@ -267,7 +265,7 @@ export default function PermissionsPage() {
                             {actionButtons(request)}
                           </div>
                         ) : (
-                          <span className="text-sm text-panel-dim" aria-label="Sin acciones">—</span>
+                          <span className="text-sm text-panel-dim" aria-label={P.noActions}>—</span>
                         )}
                       </td>
                     </tr>

@@ -159,7 +159,7 @@ export default function PaymentsPage() {
     <>
       <PanelNavbar title="Pagos y Cobros" />
 
-      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full overflow-x-hidden">
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full overflow-x-hidden">
         <PaymentSummary {...totals} />
 
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4 mb-6">

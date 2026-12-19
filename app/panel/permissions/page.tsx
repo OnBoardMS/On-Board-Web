@@ -186,7 +186,7 @@ export default function PermissionsPage() {
     <>
       <PanelNavbar title="Permisos de Descarga" />
 
-      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-end gap-4 mb-6">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-brand-cream">Solicitudes de Descarga</h2>

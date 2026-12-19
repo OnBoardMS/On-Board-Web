@@ -160,7 +160,7 @@ export default function ProjectsPage() {
     <>
       <PanelNavbar title="Proyectos y Tareas" />
 
-      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1440px] mx-auto w-full overflow-x-hidden">
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1440px] mx-auto w-full overflow-x-hidden">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8">
           <p className="text-panel-muted text-[15px] max-w-prose">
             {isDesigner ? 'Tus tareas asignadas. Actualiza tu progreso aquí.' : 'Gestiona el flujo de trabajo del equipo.'}

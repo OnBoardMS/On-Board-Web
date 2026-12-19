@@ -174,7 +174,7 @@ export default function UsersPage() {
     <>
       <PanelNavbar title="Gestión de Usuarios" />
       
-      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1180px] mx-auto w-full">
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1180px] mx-auto w-full">
         <div className="flex justify-end mb-6">
           <button onClick={openCreateModal} className="panel-btn-primary w-full md:w-auto">
             <Plus className="h-4 w-4" /> Nuevo Usuario

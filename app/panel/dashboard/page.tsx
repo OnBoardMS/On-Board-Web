@@ -112,7 +112,7 @@ export default function DashboardPage() {
     <>
       <PanelNavbar title="Resumen General" />
 
-      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
         {/* Saludo */}
         <div className="mb-8">
           <p className="text-[13px] font-medium text-panel-muted tabular-nums">{todayLabel}</p>

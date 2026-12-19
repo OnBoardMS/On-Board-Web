@@ -147,7 +147,7 @@ export default function ProjectDetailPage() {
     <>
       <PanelNavbar title="Detalle del Proyecto" />
       
-      <div className="px-4 py-8 md:px-10 md:py-10 max-w-5xl mx-auto w-full">
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-5xl mx-auto w-full">
         
         <button 
           onClick={() => router.push("/panel/projects")}

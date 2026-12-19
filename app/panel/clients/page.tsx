@@ -159,7 +159,7 @@ export default function ClientsPage() {
     <>
       <PanelNavbar title="Mesa de Trabajo - Clientes" />
       
-      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4 mb-6 md:mb-8">
           <div className="relative w-full md:max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />

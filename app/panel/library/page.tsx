@@ -260,7 +260,7 @@ export default function LibraryPage() {
     <>
       <PanelNavbar title="Biblioteca de Recursos" />
 
-      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full relative">
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full relative">
         {isMoving && (
           <div className="panel-overlay z-[100]">
             <div className="panel-modal px-10 py-8 flex flex-col items-center gap-3">

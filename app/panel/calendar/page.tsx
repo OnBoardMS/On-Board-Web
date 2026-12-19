@@ -208,7 +208,7 @@ export default function CalendarPage() {
     <>
       <PanelNavbar title="Agenda y Visitas" />
       
-      <div className="px-4 py-8 md:px-10 md:py-10 max-w-[1440px] mx-auto w-full overflow-x-hidden">
+      <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1440px] mx-auto w-full overflow-x-hidden">
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 md:gap-4 mb-6 md:mb-8">
           <div className="flex items-center gap-1 bg-panel-surface p-1 rounded-xl shadow-card">
             <button onClick={() => changeWeek(-1)} aria-label="Semana anterior" className="panel-icon-btn h-9 w-9"><ChevronLeft className="h-5 w-5" /></button>

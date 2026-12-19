@@ -6,6 +6,7 @@ import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
+import DeleteClientDialog from "@/components/clients/DeleteClientDialog";
 import { Plus, Search, Users, X, Pencil, Trash2 } from "lucide-react";
 
 type Client = {
@@ -32,6 +33,8 @@ export default function ClientsPage() {
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<{ message: string, type: "success" | "error" } | null>(null);
+  const [deleteDialog, setDeleteDialog] = useState<{ client: Client; mode: "delete" | "pause"; pagos: number | null } | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const [nombre, setNombre] = useState("");
   const [tipo, setTipo] = useState("Cliente nuevo");
@@ -105,11 +108,45 @@ export default function ClientsPage() {
     setIsSaving(false);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("¿Seguro que deseas eliminar este cliente? Se borrarán también sus trabajos y pagos vinculados.")) return;
-    const { error } = await supabase.from("clients").delete().eq("id", id);
-    if (error) setToast({ message: "Error al eliminar", type: "error" });
-    else { removeClient(id); setToast({ message: "Cliente eliminado", type: "success" }); }
+  // Un cliente con pagos no se borra (son el historial de cobros): se ofrece pausarlo.
+  // La BD también lo impide (payments.client_id con ON DELETE RESTRICT).
+  const openPauseDialog = (client: Client, pagos: number | null) => {
+    if (client.estado === "Pausado") {
+      setToast({ message: `No se puede eliminar "${client.nombre}": tiene pagos registrados y ya está Pausado.`, type: "error" });
+      setDeleteDialog(null);
+      return;
+    }
+    setDeleteDialog({ client, mode: "pause", pagos });
+  };
+
+  const handleDelete = async (client: Client) => {
+    const { count, error: countError } = await supabase
+      .from("payments").select("id", { count: "exact", head: true }).eq("client_id", client.id);
+    if (countError) { setToast({ message: "Error al verificar los pagos: " + countError.message, type: "error" }); return; }
+    if (count && count > 0) openPauseDialog(client, count);
+    else setDeleteDialog({ client, mode: "delete", pagos: null });
+  };
+
+  const confirmDeleteDialog = async () => {
+    if (!deleteDialog) return;
+    const { client, mode } = deleteDialog;
+    setIsProcessing(true);
+    if (mode === "pause") {
+      const { data, error } = await supabase.from("clients").update({ estado: "Pausado" }).eq("id", client.id).select().single();
+      if (error) setToast({ message: "Error al actualizar: " + error.message, type: "error" });
+      else { if (data) upsertClient(data as Client); setToast({ message: "Cliente cambiado a Pausado", type: "success" }); }
+      setDeleteDialog(null);
+    } else {
+      const { error } = await supabase.from("clients").delete().eq("id", client.id);
+      // 23503: se registró un pago entre la verificación y el borrado (la BD lo bloquea)
+      if (error?.code === "23503") openPauseDialog(client, null);
+      else {
+        if (error) setToast({ message: "Error al eliminar: " + error.message, type: "error" });
+        else { removeClient(client.id); setToast({ message: "Cliente eliminado", type: "success" }); }
+        setDeleteDialog(null);
+      }
+    }
+    setIsProcessing(false);
   };
 
   const filteredClients = clients.filter(c =>
@@ -201,7 +238,7 @@ export default function ClientsPage() {
                             <button onClick={() => openEditModal(client)} className="p-2 text-gray-400 hover:text-blue-400 hover:bg-white/5 rounded-lg transition-colors">
                               <Pencil className="h-4 w-4" />
                             </button>
-                            <button onClick={() => handleDelete(client.id)} className="p-2 text-gray-400 hover:text-red-400 hover:bg-white/5 rounded-lg transition-colors">
+                            <button onClick={() => handleDelete(client)} className="p-2 text-gray-400 hover:text-red-400 hover:bg-white/5 rounded-lg transition-colors">
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
@@ -303,6 +340,17 @@ export default function ClientsPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {deleteDialog && (
+        <DeleteClientDialog
+          clientName={deleteDialog.client.nombre}
+          mode={deleteDialog.mode}
+          paymentsCount={deleteDialog.pagos}
+          isProcessing={isProcessing}
+          onCancel={() => setDeleteDialog(null)}
+          onConfirm={confirmDeleteDialog}
+        />
       )}
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}

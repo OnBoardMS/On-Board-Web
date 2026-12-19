@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
+import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
 import { formatDateTimeMDY } from "@/utils/formatDate";
 import { 
   History, Loader2, User, Filter, PlusCircle, Pencil, Trash2, 
@@ -64,8 +65,19 @@ export default function AuditPage() {
       .range(from, to);
 
     if (!error && data) {
+      // Si se borraron registros y esta página quedó vacía, ir a la última que tenga datos
+      if (data.length === 0 && page > 1 && count !== null && count > 0) {
+        setPage(Math.ceil(count / PAGE_SIZE));
+        return;
+      }
       setLogs(data as AuditLog[]);
       if (count !== null) setTotal(count);
+      // Quitar de la selección los registros que ya no están en la página
+      const visible = new Set((data as AuditLog[]).map(l => l.id));
+      setSelectedIds(prev => {
+        const next = new Set(Array.from(prev).filter(id => visible.has(id)));
+        return next.size === prev.size ? prev : next;
+      });
     }
     setLoading(false);
   }, [supabase, page, filterAction, filterEntity, searchUser]);
@@ -74,15 +86,15 @@ export default function AuditPage() {
   useEffect(() => { setPage(1); setSelectedIds(new Set()); }, [filterAction, filterEntity, searchUser]);
   useEffect(() => { setSelectedIds(new Set()); }, [page]);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`audit-rt-${Math.random().toString(36).substring(7)}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'audit_logs' }, () => {
-        if (page === 1) fetchLogs(false);
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [supabase, page, fetchLogs]);
+  // Tiempo real: los registros nuevos solo recargan la página 1 (en las demás moverían las filas
+  // mientras se leen); un borrado recarga cualquier página para que no queden filas fantasma.
+  useRealtimeRefetch(
+    'audit-rt',
+    [{ table: 'audit_logs', event: 'INSERT' }, { table: 'audit_logs', event: 'DELETE' }],
+    (change) => {
+      if (change.eventType === 'DELETE' || page === 1) fetchLogs(false);
+    }
+  );
 
   const toggleSelect = (id: string) => {
     setSelectedIds(prev => {

@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { InboxItem, useChat } from './ChatContext';
 import { useMessages } from './hooks/useMessages';
 import { markAsRead } from './hooks/useChatActions';
 import { formatLastSeen } from '@/utils/formatLastSeen';
+import { createClient } from '@/utils/supabase/client';
 import { MessageBubble } from './MessageBubble';
 import { MessageInput } from './MessageInput';
 import { ChatHeaderMenu } from './ChatHeaderMenu';
@@ -23,6 +24,59 @@ export function ChatWindow({
   
   const bottomRef = useRef<HTMLDivElement>(null);
   const isOnline = onlineUsers[conversation.other_user_id] || false;
+
+  // "Visto por última vez" en vivo. El valor de la bandeja solo se recarga con mensajes nuevos,
+  // así que aquí se lee el dato real del perfil al abrir el chat y cuando la persona se desconecta,
+  // y se vuelve a dibujar cada 30 s para que el "hace X min" avance solo.
+  const supabase = useMemo(() => createClient(), []);
+  const otherUserId = conversation.other_user_id;
+  const [lastSeenAt, setLastSeenAt] = useState<string | null>(conversation.other_last_seen_at);
+  const [, setTick] = useState(0);
+
+  const keepNewest = useCallback((value: string | null) => {
+    if (!value) return;
+    setLastSeenAt((prev) => (!prev || new Date(value) > new Date(prev) ? value : prev));
+  }, []);
+
+  const fetchLastSeen = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('last_seen_at')
+      .eq('id', otherUserId)
+      .maybeSingle();
+    // Si falla, se queda el valor que ya había (el de la bandeja).
+    if (!error && data) setLastSeenAt(data.last_seen_at ?? null);
+  }, [supabase, otherUserId]);
+
+  // Al cambiar de conversación: empezar con el dato de la bandeja y pedir el real.
+  useEffect(() => {
+    setLastSeenAt(conversation.other_last_seen_at);
+    fetchLastSeen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otherUserId]);
+
+  // Si la bandeja trae un dato más nuevo, usarlo.
+  useEffect(() => {
+    keepNewest(conversation.other_last_seen_at);
+  }, [conversation.other_last_seen_at, keepNewest]);
+
+  // Al pasar de "En línea" a desconectado: la otra pestaña guarda su hora al cerrarse,
+  // se espera un momento para que esa escritura llegue y se lee.
+  const wasOnlineRef = useRef(isOnline);
+  useEffect(() => {
+    const wasOnline = wasOnlineRef.current;
+    wasOnlineRef.current = isOnline;
+    if (!wasOnline || isOnline) return;
+    const t = setTimeout(fetchLastSeen, 2000);
+    return () => clearTimeout(t);
+  }, [isOnline, fetchLastSeen]);
+
+  // Mientras está desconectado, refrescar el texto relativo cada 30 s.
+  useEffect(() => {
+    if (isOnline) return;
+    const id = setInterval(() => setTick((n) => n + 1), 30_000);
+    return () => clearInterval(id);
+  }, [isOnline]);
 
   useEffect(() => {
     markAsRead(conversation.conversation_id, currentUserId)
@@ -74,7 +128,7 @@ export function ChatWindow({
               {conversation.other_user_name || 'Usuario'}
             </h3>
             <p className={`text-xs ${isOnline ? 'text-green-500 font-medium' : 'text-gray-400'}`}>
-              {isOnline ? 'En línea' : formatLastSeen(conversation.other_last_seen_at, false)} 
+              {isOnline ? 'En línea' : formatLastSeen(lastSeenAt, false)} 
             </p>
           </div>
         </div>

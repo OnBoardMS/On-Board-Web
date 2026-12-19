@@ -37,6 +37,16 @@ export function computePaymentTotals(payments: Payment[], todayStr: string) {
   return { totalPorCobrar: sum(pendientes), totalVencido: sum(vencidos), totalCobradoMes: sum(cobradosMes) };
 }
 
+/** Fecha de vencimiento del mes (YYYY-MM) para un día de pago; si el mes es más corto, el último día (31 en febrero → 28/29). */
+export function dueDateInMonth(monthStr: string, diaPago: number) {
+  const [y, m] = monthStr.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${monthStr}-${String(Math.min(diaPago, lastDay)).padStart(2, '0')}`;
+}
+
+/** Código de Postgres al chocar con el índice único de cuotas (una cuota fija por cliente y mes). */
+export const DUPLICATE_MONTHLY_CODE = '23505';
+
 /**
  * Cuotas mensuales que faltan por generar en el mes indicado (YYYY-MM):
  * clientes activos con cobro fijo, cuota y día de pago, que aún no tienen su cobro `fixed_monthly` del mes.
@@ -48,7 +58,7 @@ export function missingMonthlyCharges(clients: BillingClient[], payments: Paymen
       p.client_id === c.id && p.payment_type === 'fixed_monthly' && p.vence.startsWith(monthStr)
     ))
     .map(c => ({
-      client_id: c.id, monto: c.cuota, vence: `${monthStr}-${String(c.dia_pago).padStart(2, '0')}`,
+      client_id: c.id, monto: c.cuota, vence: dueDateInMonth(monthStr, c.dia_pago as number),
       estado: "Pendiente", nota: "Cuota mensual automática", payment_type: 'fixed_monthly' as const,
     }));
 }

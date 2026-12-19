@@ -11,12 +11,14 @@ import { ProjectChat } from "@/components/ProjectChat";
 import { ProjectResources } from "@/components/ProjectResources";
 import { formatDateMDY, toNashvilleDateKey, todayNashville } from "@/utils/formatDate";
 import { DatePickerMDY } from "@/components/DatePickerMDY";
+import { JOB_STAGES } from "@/utils/jobs";
 import { 
   ArrowLeft, Loader2, Calendar, User, Clock, CheckCircle2, 
   ChevronRight, Edit3, Shield, Save, X 
 } from "lucide-react";
 
-const COLUMNS = ['Por hacer', 'En diseño', 'En revisión', 'Entregado'];
+// Mismas etapas que el tablero (y que el CHECK de la BD): una sola lista en utils/jobs.ts
+const COLUMNS = JOB_STAGES;
 
 export default function ProjectDetailPage() {
   const { id } = useParams();

@@ -56,7 +56,7 @@
     background: rgba(255, 255, 255, 0.25); 
   }
 
-  /* 👇 ESTO ELIMINA LAS FLECHITAS DE ARRIBA Y ABAJO DEFINITIVAMENTE */
+  /* Elimina las flechas de arriba y abajo de la barra de scroll */
   ::-webkit-scrollbar-button {
     display: none;
     width: 0;

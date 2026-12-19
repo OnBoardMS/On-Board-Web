@@ -1,5 +1,6 @@
 'use client';
 import { Message } from './hooks/useMessages';
+import { formatTimeNashville } from '@/utils/formatDate';
 
 export function MessageBubble({ 
   message, 
@@ -8,10 +9,7 @@ export function MessageBubble({
   message: Message; 
   isMine: boolean;
 }) {
-  const time = new Date(message.created_at).toLocaleTimeString('es-ES', { 
-    hour: '2-digit', 
-    minute: '2-digit' 
-  });
+  const time = formatTimeNashville(message.created_at);
 
   return (
     <div className={`flex w-full mb-2 ${isMine ? 'justify-end' : 'justify-start'}`}>

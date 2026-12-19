@@ -5,6 +5,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
 import { formatDateTimeMDY } from "@/utils/formatDate";
@@ -51,6 +52,8 @@ export default function DevConsolePage() {
 
   const [tab, setTab] = useState("logs");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
 
   const [logs, setLogs] = useState<DevLog[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(true);
@@ -189,8 +192,11 @@ export default function DevConsolePage() {
   };
 
   const clearLogs = async () => {
-    if (!confirm("¿Borrar todos los logs?")) return;
-    await supabase.from("dev_logs").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+    setIsClearing(true);
+    const { error } = await supabase.from("dev_logs").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+    setIsClearing(false);
+    setConfirmClear(false);
+    if (error) { setToast({ message: "Error al limpiar los logs: " + error.message, type: "error" }); return; }
     setLogs([]);
     setToast({ message: "Logs limpiados", type: "success" });
   };
@@ -238,7 +244,7 @@ export default function DevConsolePage() {
               <h3 className="text-brand-cream font-semibold flex items-center gap-2"><Terminal className="h-4 w-4" /> Últimos 100 errores</h3>
               <div className="flex gap-2">
                 <button onClick={() => supabase.from("dev_logs").select("*").order("created_at", { ascending: false }).limit(100).then(({ data }) => data && setLogs(data as DevLog[]))} className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-gray-400"><RefreshCw className="h-4 w-4" /></button>
-                <button onClick={clearLogs} className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400"><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => setConfirmClear(true)} className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400"><Trash2 className="h-4 w-4" /></button>
               </div>
             </div>
             {loadingLogs ? (
@@ -400,6 +406,18 @@ export default function DevConsolePage() {
           </div>
         )}
       </div>
+
+      {confirmClear && (
+        <ConfirmDialog
+          title="¿Borrar todos los logs?"
+          message="Se eliminarán todos los registros de errores. Esta acción no se puede deshacer."
+          confirmLabel="Sí, borrar todo"
+          busyLabel="Borrando..."
+          isProcessing={isClearing}
+          onCancel={() => setConfirmClear(false)}
+          onConfirm={clearLogs}
+        />
+      )}
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </>

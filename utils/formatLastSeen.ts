@@ -1,7 +1,8 @@
 // utils/formatLastSeen.ts
+import { toNashvilleDateKey, todayNashville, formatTimeNashville, formatDateMDY } from './formatDate';
 
 /**
- * Formatea la fecha de última conexión.
+ * Formatea la fecha de última conexión (días y horas según Nashville).
  * @param lastSeenAt - Fecha en formato ISO o null
  * @param isOnline - Booleano que indica si el usuario está en línea por Realtime
  */
@@ -24,22 +25,21 @@ export function formatLastSeen(lastSeenAt: string | null, isOnline: boolean): st
     return `Últ. vez hace ${mins} min`;
   }
 
+  const dayKey = toNashvilleDateKey(date);
+  const todayKey = todayNashville();
+
   // Mismo día (horas)
-  const isToday = now.getDate() === date.getDate() && now.getMonth() === date.getMonth() && now.getFullYear() === date.getFullYear();
-  if (isToday) {
-    const time = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    return `Últ. vez hoy a las ${time}`;
+  if (dayKey === todayKey) {
+    return `Últ. vez hoy a las ${formatTimeNashville(date)}`;
   }
 
   // Ayer
-  const yesterday = new Date(now);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const isYesterday = yesterday.getDate() === date.getDate() && yesterday.getMonth() === date.getMonth() && yesterday.getFullYear() === date.getFullYear();
-  if (isYesterday) {
-    const time = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    return `Últ. vez ayer a las ${time}`;
+  const yesterday = new Date(todayKey + 'T12:00:00Z');
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  if (dayKey === yesterday.toISOString().slice(0, 10)) {
+    return `Últ. vez ayer a las ${formatTimeNashville(date)}`;
   }
 
-  // Hace más días (fecha corta)
-  return `Últ. vez el ${date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}`;
+  // Hace más días
+  return `Últ. vez el ${formatDateMDY(date)}`;
 }

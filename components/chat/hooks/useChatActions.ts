@@ -15,7 +15,7 @@ export async function clearChat(conversationId: string, userId: string) {
   await supabase
     .from('conversation_participants')
     .update({
-      is_cleared: false, // 👈 Se mantiene en la bandeja
+      is_cleared: false, // Se mantiene en la bandeja
       cleared_at: new Date().toISOString(),
       last_read_at: new Date().toISOString(),
     })
@@ -27,7 +27,7 @@ export async function deleteChat(conversationId: string, userId: string) {
   await supabase
     .from('conversation_participants')
     .update({
-      is_cleared: true, // 👈 Desaparece de la bandeja
+      is_cleared: true, // Desaparece de la bandeja
       cleared_at: new Date().toISOString(),
       last_read_at: new Date().toISOString(),
     })
@@ -64,7 +64,7 @@ export async function startDirectChat(currentUserId: string, otherUserId: string
     if (error) throw error;
     return data as string;
   } catch (error: any) {
-    console.error("❌ Error exacto al crear chat:", error);
+    console.error("Error exacto al crear chat:", error);
     alert(`Error al crear el chat: ${error.message || JSON.stringify(error)}`);
     throw error;
   }

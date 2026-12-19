@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
-// 👇 DEBE IMPORTARSE CON LLAVES "{ ChatScreen }"
+// ChatScreen es un export con nombre: se importa con llaves
 import { ChatScreen } from "@/components/chat/ChatScreen";
 
 export default function ChatPage() {

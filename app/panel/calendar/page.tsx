@@ -7,7 +7,7 @@ import Toast from "@/components/Toast";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
 import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
-import { formatShortMD, todayNashville, formatTime12h } from "@/utils/formatDate";
+import { formatShortMD, todayNashville, todayNashvilleAsDate, formatTime12h } from "@/utils/formatDate";
 import { DatePickerMDY } from "@/components/DatePickerMDY";
 import { TimePicker12h } from "@/components/TimePicker12h";
 import { 
@@ -41,7 +41,7 @@ const formatIso = (date: Date) => {
 };
 
 export default function CalendarPage() {
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(todayNashvilleAsDate);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [profiles, setProfiles] = useState<ProfileOption[]>([]);
@@ -171,6 +171,11 @@ export default function CalendarPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    // El selector de fecha es de solo lectura y el navegador no valida su `required`
+    if (!fecha) {
+      setToast({ message: "Selecciona la fecha de la visita", type: "error" });
+      return;
+    }
     setIsSaving(true);
     const payload = { titulo, client_id: clientId || null, fecha, hora: hora || null, assigned_to: assignedTo || null, lugar: lugar || null, notas: notas || null };
     if (editingVisit) {
@@ -207,7 +212,7 @@ export default function CalendarPage() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div className="flex items-center gap-2 bg-[#19212f] p-1.5 rounded-xl border border-white/5">
             <button onClick={() => changeWeek(-1)} className="p-2 hover:bg-white/5 rounded-lg transition-colors text-gray-400 hover:text-white"><ChevronLeft className="h-5 w-5" /></button>
-            <button onClick={() => setCurrentDate(new Date())} className="px-4 py-2 text-sm font-medium text-brand-cream hover:bg-white/5 rounded-lg transition-colors">Hoy</button>
+            <button onClick={() => setCurrentDate(todayNashvilleAsDate())} className="px-4 py-2 text-sm font-medium text-brand-cream hover:bg-white/5 rounded-lg transition-colors">Hoy</button>
             <button onClick={() => changeWeek(1)} className="p-2 hover:bg-white/5 rounded-lg transition-colors text-gray-400 hover:text-white"><ChevronRight className="h-5 w-5" /></button>
             <button
               onClick={() => { setJumpDate(todayNashville()); setIsJumpOpen(true); }}

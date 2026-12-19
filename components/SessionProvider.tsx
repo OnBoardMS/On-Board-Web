@@ -70,7 +70,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
   }, [supabase, loadProfile]);
 
-  // 🛡️ REALTIME: detecta cambios del perfil actual (rol, nombre, foto) o su eliminación.
+  // REALTIME: detecta cambios del perfil actual (rol, nombre, foto) o su eliminación.
   // Requiere que `profiles` esté en la publicación supabase_realtime.
   useEffect(() => {
     if (!user?.id) return;

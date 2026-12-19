@@ -1,40 +1,20 @@
 // components/Portfolio.tsx
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Reveal from "./Reveal";
-import { ArrowUpRight, Play, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ArrowUpRight, Play, ChevronLeft, ChevronRight } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { useLanguage } from "./LanguageContext";
-import { createClient } from "@/utils/supabase/client";
 import { PortfolioGalleryModal } from "./PortfolioGalleryModal";
+import type { PortfolioItem } from "@/utils/portfolio";
 
-type PortfolioItem = {
-  id: string; category: 'identidad' | 'audiovisual';
-  pretitle: string | null; title: string; description: string | null;
-  cover_image: string | null; youtube_url: string | null; gallery_images: string[];
-  pretitle_en: string | null; title_en: string | null; description_en: string | null;
-  cover_image_en: string | null; gallery_images_en: string[];
-  sort_order: number;
-};
-
-export default function Portfolio() {
+// Los datos llegan ya cargados desde el servidor (app/page.tsx).
+export default function Portfolio({ items }: { items: PortfolioItem[] }) {
   const { t, language } = useLanguage();
-  const supabase = useMemo(() => createClient(), []);
-  const [items, setItems] = useState<PortfolioItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedGallery, setSelectedGallery] = useState<{ title: string; images: string[] } | null>(null);
-
-  useEffect(() => {
-    const fetchPortfolio = async () => {
-      const { data } = await supabase.from('portfolio_items').select('*').order('sort_order', { ascending: true });
-      if (data) setItems(data as PortfolioItem[]);
-      setLoading(false);
-    };
-    fetchPortfolio();
-  }, [supabase]);
 
   const clients = items.filter(i => i.category === 'identidad');
   const videos = items.filter(i => i.category === 'audiovisual');
@@ -68,7 +48,6 @@ export default function Portfolio() {
   const scrollPrev2 = useCallback(() => { if (emblaApi2) { emblaApi2.scrollPrev(); autoplay2.current?.reset(); } }, [emblaApi2]);
   const scrollNext2 = useCallback(() => { if (emblaApi2) { emblaApi2.scrollNext(); autoplay2.current?.reset(); } }, [emblaApi2]);
 
-  if (loading) return <div className="py-24 flex justify-center bg-[#070a12]"><Loader2 className="w-10 h-10 text-blue-500 animate-spin" /></div>;
   if (items.length === 0) return null;
 
   return (

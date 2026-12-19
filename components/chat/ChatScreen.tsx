@@ -16,7 +16,7 @@ export function ChatScreen({ currentUserId }: { currentUserId: string }) {
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-[#070a12] rounded-xl border border-white/5 shadow-sm">
-      {/* 👇 Usamos activeConversation para saber si ocultamos o no la lista en móvil */}
+      {/* Usamos activeConversation para saber si ocultamos o no la lista en móvil */}
       <div className={`w-full md:w-80 lg:w-96 shrink-0 border-r border-white/5 flex-col ${activeConversation ? 'hidden md:flex' : 'flex'}`}>
         <InboxList 
           activeId={activeId} 
@@ -26,7 +26,7 @@ export function ChatScreen({ currentUserId }: { currentUserId: string }) {
         />
       </div>
 
-      {/* 👇 Si no hay activeConversation, se oculta en móvil automáticamente */}
+      {/* Si no hay activeConversation, se oculta en móvil automáticamente */}
       <div className={`flex-1 flex-col ${activeConversation ? 'flex' : 'hidden md:flex'}`}>
         {activeConversation ? (
           <ChatWindow 

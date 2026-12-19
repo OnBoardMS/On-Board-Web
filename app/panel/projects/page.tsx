@@ -307,7 +307,7 @@ export default function ProjectsPage() {
                     {colJobs.map(job => {
                       const isLate = job.due_date && new Date(job.due_date) < new Date() && col !== 'Entregado';
                       const encargadoColor = job.encargado?.color || '#3b82f6';
-                      // 👇 Solo roles con permiso ven el color del encargado
+                      // Solo roles con permiso ven el color del encargado
                       const showColor = isAdminOrCommunity && !!job.encargado;
                       return (
                         <div
@@ -474,7 +474,7 @@ export default function ProjectsPage() {
                   )}
                 </div>
 
-                {/* 👇 ENCARGADO (solo roles con permiso) */}
+                {/* ENCARGADO (solo roles con permiso) */}
                 {isAdminOrCommunity && (
                   <div className="relative">
                     <label className="block text-sm text-gray-400 mb-1 flex items-center gap-1">

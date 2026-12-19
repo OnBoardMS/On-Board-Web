@@ -245,7 +245,7 @@ export default function ClientsPage() {
                   </select>
                 </div>
 
-                {/* 👇 TIPO DE COBRO */}
+                {/* Tipo de cobro */}
                 <div className="md:col-span-2">
                   <label className="block text-sm text-gray-400 mb-1">Modalidad de cobro</label>
                   <div className="flex gap-3">
@@ -277,7 +277,7 @@ export default function ClientsPage() {
                   <input type="text" value={servicios} onChange={e => setServicios(e.target.value)} placeholder="Reels, uniformes, jingle, stickers…" className="w-full bg-[#070a12] border border-white/10 rounded-xl px-4 py-3 text-sm text-brand-cream focus:border-blue-500" />
                 </div>
 
-                {/* 👇 SOLO si es cliente fijo */}
+                {/* Solo si es cliente fijo */}
                 {billingType === 'fixed' && (
                   <>
                     <div>

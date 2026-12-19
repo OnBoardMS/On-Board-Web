@@ -54,7 +54,7 @@ export function formatTime12h(time24: string | null | undefined): string {
   return `${hour12}:${min} ${period}`;
 }
 
-// 👇 NUEVA: para no romper si algún archivo la importa
+// Se mantiene para no romper si algún archivo la importa
 export function formatShortDateTime(date: string | Date | null): string {
   if (!date) return '';
   const d = typeof date === 'string' ? new Date(date) : date;

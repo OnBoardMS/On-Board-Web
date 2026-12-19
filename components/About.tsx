@@ -35,7 +35,6 @@ export default function About() {
             <span className="text-[0.7rem] font-medium uppercase tracking-[0.2em] text-blue-500">
               {t.about.label}
             </span>
-            {/* SOLO CAMBIADO EL BLANCO/CREMA AQUÍ 👇 */}
             <h2 className="mt-4 font-display text-4xl sm:text-5xl font-semibold text-brand-cream">
               {t.about.title}
             </h2>
@@ -65,7 +64,6 @@ export default function About() {
         <Reveal>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
             <div className="max-w-2xl">
-              {/* SOLO CAMBIADO AQUÍ 👇 */}
               <h3 className="font-display text-3xl md:text-4xl font-semibold text-brand-cream">
                 {t.about.whyUsTitle}
               </h3>
@@ -93,12 +91,10 @@ export default function About() {
 
                   <div className={`relative z-10 flex ${isLarge ? 'flex-col items-start gap-6' : 'items-center gap-5'}`}>
                     
-                    {/* SOLO CAMBIADO EL HOVER AQUÍ 👇 */}
                     <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#425474]/20 text-blue-400 backdrop-blur-sm transition-all duration-500 group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-brand-cream group-hover:shadow-[0_0_20px_rgba(59,130,246,0.4)]">
                       <Icon className="h-6 w-6" strokeWidth={1.5} />
                     </div>
                     
-                    {/* SOLO CAMBIADO AQUÍ 👇 */}
                     <h4 className={`font-semibold text-brand-cream leading-snug ${isLarge ? 'text-xl' : 'text-[0.95rem]'}`}>
                       {item}
                     </h4>

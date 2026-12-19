@@ -46,7 +46,7 @@ export default function PaymentsPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  // 👇 NUEVO: modal de "Marcar como pagado"
+  // Modal de "Marcar como pagado"
   const [markPaidTarget, setMarkPaidTarget] = useState<Payment | null>(null);
   const [markPaidMetodo, setMarkPaidMetodo] = useState("");
   const [markPaidFecha, setMarkPaidFecha] = useState("");
@@ -167,14 +167,14 @@ export default function PaymentsPage() {
     setIsSaving(false);
   };
 
-  // 👇 NUEVO: abrir modal de "Marcar como pagado"
+  // Abrir modal de "Marcar como pagado"
   const openMarkPaidModal = (payment: Payment) => {
     setMarkPaidTarget(payment);
     setMarkPaidMetodo("");
     setMarkPaidFecha(new Date().toISOString().split('T')[0]);
   };
 
-  // 👇 NUEVO: confirmar "Marcar como pagado" con método
+  // Confirmar "Marcar como pagado" con método
   const confirmMarkPaid = async () => {
     if (!markPaidTarget) return;
     if (!markPaidMetodo) {
@@ -332,7 +332,7 @@ export default function PaymentsPage() {
         </div>
       </div>
 
-      {/* 👇 NUEVO MODAL: Marcar como pagado (pide método) */}
+      {/* Modal: Marcar como pagado (pide método) */}
       {markPaidTarget && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-[#19212f] w-full max-w-md rounded-3xl border border-white/10 shadow-2xl p-8 animate-in zoom-in-95">

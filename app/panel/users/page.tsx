@@ -362,7 +362,7 @@ export default function UsersPage() {
             <p className="text-sm text-gray-400 mb-2">
               Se eliminará permanentemente a <span className="text-brand-cream font-medium">{deleteTarget.name}</span>.
             </p>
-            <p className="text-xs text-gray-500 mb-6">El usuario no podrá volver a acceder. Sus datos quedarán vinculados a "Cuenta eliminada" en chats existentes.</p>
+            <p className="text-xs text-gray-500 mb-6">El usuario no podrá volver a acceder. Sus datos quedarán vinculados a &quot;Cuenta eliminada&quot; en chats existentes.</p>
             <div className="flex gap-3">
               <button onClick={() => setDeleteTarget(null)} className="flex-1 py-3 bg-white/5 hover:bg-white/10 text-brand-cream text-sm font-medium rounded-xl">Cancelar</button>
               <button

@@ -25,8 +25,8 @@ type ChatContextType = {
   inbox: InboxItem[];
   totalUnread: number;
   onlineUsers: Record<string, boolean>;
-  activeId: string | null;           // 👈 De vuelta
-  setActiveId: (id: string | null) => void; // 👈 De vuelta
+  activeId: string | null;
+  setActiveId: (id: string | null) => void;
   refresh: () => Promise<void>;
   clearUnread: (convId: string) => void;
 };
@@ -42,7 +42,7 @@ export function ChatProvider({
 }) {
   const [inbox, setInbox] = useState<InboxItem[]>([]);
   const [totalUnread, setTotalUnread] = useState(0);
-  const [activeId, setActiveId] = useState<string | null>(null); // 👈 Estado global
+  const [activeId, setActiveId] = useState<string | null>(null);
   
   const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<any>(null);
@@ -57,7 +57,7 @@ export function ChatProvider({
     ]);
 
     if (inboxRes.error) {
-      console.error("❌ Error al cargar el inbox:", inboxRes.error);
+      console.error("Error al cargar el inbox:", inboxRes.error);
       return;
     }
 

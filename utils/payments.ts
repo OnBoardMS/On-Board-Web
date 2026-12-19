@@ -1,6 +1,7 @@
 // utils/payments.ts
 // Cobros (tabla `payments`): tipos, cálculos y consultas del panel.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { todayNashville } from "./formatDate";
 
 export type Payment = {
   id: string; client_id: string; monto: number; vence: string;
@@ -23,8 +24,8 @@ export type PaymentPayload = {
 
 export const PAYMENT_METHODS = ['Zelle', 'Efectivo', 'Tarjeta', 'Transferencia', 'Cheque', 'Otro'];
 
-/** Fecha de hoy en formato YYYY-MM-DD (igual que antes: `toISOString`). */
-export const todayISO = () => new Date().toISOString().split('T')[0];
+/** Fecha de hoy en Nashville, formato YYYY-MM-DD. */
+export const todayISO = () => todayNashville();
 
 /** Totales de las tarjetas: por cobrar, vencido y cobrado en el mes. */
 export function computePaymentTotals(payments: Payment[], todayStr: string) {

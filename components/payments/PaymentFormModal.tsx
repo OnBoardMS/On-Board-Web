@@ -32,6 +32,11 @@ export default function PaymentFormModal({ editingPayment, clients, isSaving, on
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // El selector de fecha es de solo lectura y el navegador no valida su `required`
+    if (!vence) {
+      onError("Selecciona la fecha de vencimiento");
+      return;
+    }
     if (estado === 'Pagado' && !metodo) {
       onError("Selecciona el método de pago");
       return;

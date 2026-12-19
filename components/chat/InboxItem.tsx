@@ -1,24 +1,22 @@
 // components/chat/InboxItem.tsx
 'use client';
 import { InboxItem as InboxItemType } from './ChatContext';
+import { toNashvilleDateKey, todayNashville, formatTimeNashville, formatShortMD, formatDateMDY } from '@/utils/formatDate';
 
 function formatTime(isoString: string | null): string {
   if (!isoString) return '';
-  const date = new Date(isoString);
-  const now = new Date();
-  
-  // Si es hoy, mostrar hora (HH:MM)
-  if (date.toDateString() === now.toDateString()) {
-    return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  }
-  
-  // Si es este año, mostrar día y mes (DD MMM)
-  if (date.getFullYear() === now.getFullYear()) {
-    return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
-  }
-  
-  // Si es de otro año, mostrar fecha completa
-  return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  const dayKey = toNashvilleDateKey(isoString);
+  if (!dayKey) return '';
+  const todayKey = todayNashville();
+
+  // Si es hoy (en Nashville), mostrar hora (h:mm AM/PM)
+  if (dayKey === todayKey) return formatTimeNashville(isoString);
+
+  // Si es este año, mostrar mes y día (MM/DD)
+  if (dayKey.slice(0, 4) === todayKey.slice(0, 4)) return formatShortMD(isoString);
+
+  // Si es de otro año, mostrar fecha completa (MM/DD/YYYY)
+  return formatDateMDY(isoString);
 }
 
 export function InboxItem({ 

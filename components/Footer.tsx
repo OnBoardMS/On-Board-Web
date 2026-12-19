@@ -2,10 +2,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "./LanguageContext";
+import { currentYearNashville } from "@/utils/formatDate";
 
 export default function Footer() {
   const { t } = useLanguage();
-  const year = new Date().getFullYear();
+  const year = currentYearNashville();
 
   const LINKS = [
     { label: t.footer.links[0], href: "#servicios" },

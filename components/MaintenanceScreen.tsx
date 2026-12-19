@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Mail, Phone, Facebook, Instagram, MessageCircle, Globe, ChevronDown } from "lucide-react";
 import { useLanguage } from "@/components/LanguageContext";
+import { currentYearNashville } from "@/utils/formatDate";
 
 const COPY = {
   es: {
@@ -294,7 +295,7 @@ export default function MaintenanceScreen({ message }: { message: string }) {
           >
             <p>{c.auto}</p>
             <p>
-              © {new Date().getFullYear()} On Board Marketing Solutions. {c.rights}
+              © {currentYearNashville()} On Board Marketing Solutions. {c.rights}
             </p>
           </footer>
         </div>

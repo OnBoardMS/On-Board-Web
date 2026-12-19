@@ -8,7 +8,7 @@ import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
 import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
 import {
-  todayISO, computePaymentTotals, missingMonthlyCharges,
+  todayISO, computePaymentTotals, missingMonthlyCharges, DUPLICATE_MONTHLY_CODE,
   listPayments, listBillingClients, createPayment, updatePayment, deletePayment,
   type Payment, type PaymentPayload, type BillingClient,
 } from "@/utils/payments";
@@ -76,12 +76,16 @@ export default function PaymentsPage() {
     setIsGenerating(true);
     const currentMonthStr = todayISO().slice(0, 7);
     let createdCount = 0;
+    const failed: string[] = [];
     for (const charge of missingMonthlyCharges(clients, payments, currentMonthStr)) {
       const { error } = await createPayment(supabase, charge);
       if (!error) createdCount++;
+      // 23505: otra persona ya generó esa cuota a la vez (índice único en la BD); no es un fallo
+      else if (error.code !== DUPLICATE_MONTHLY_CODE) failed.push(clients.find(c => c.id === charge.client_id)?.nombre ?? charge.client_id);
     }
     setIsGenerating(false);
-    if (createdCount > 0) setToast({ message: `Se generaron ${createdCount} cobros automáticos`, type: "success" });
+    if (failed.length > 0) setToast({ message: `No se pudo generar el cobro de: ${failed.join(', ')}`, type: "error" });
+    else if (createdCount > 0) setToast({ message: `Se generaron ${createdCount} cobros automáticos`, type: "success" });
     else setToast({ message: "Todos los clientes activos ya tienen su cobro este mes", type: "error" });
   };
 
@@ -99,7 +103,8 @@ export default function PaymentsPage() {
     setIsSaving(true);
     if (editingPayment) {
       const { error } = await updatePayment(supabase, editingPayment.id, payload);
-      if (error) setToast({ message: "Error al actualizar: " + error.message, type: "error" });
+      if (error?.code === DUPLICATE_MONTHLY_CODE) setToast({ message: "Ese cliente ya tiene su cuota mensual en ese mes", type: "error" });
+      else if (error) setToast({ message: "Error al actualizar: " + error.message, type: "error" });
       else { setToast({ message: "Cobro actualizado", type: "success" }); setIsModalOpen(false); }
     } else {
       const { error } = await createPayment(supabase, payload);

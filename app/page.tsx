@@ -7,8 +7,14 @@ import About from "@/components/About";
 import Approach from "@/components/Approach";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
+import { getPortfolioItems } from "@/utils/portfolio";
 
-export default function Home() {
+// La página se guarda en caché y se regenera como máximo cada 60 s.
+export const revalidate = 60;
+
+export default async function Home() {
+  const portfolioItems = await getPortfolioItems();
+
   return (
     <>
       <Navbar />
@@ -16,7 +22,7 @@ export default function Home() {
         <Hero />
         <Stats />
         <Services />
-        <Portfolio />
+        <Portfolio items={portfolioItems} />
         <About />
         <Approach />
         <Contact />

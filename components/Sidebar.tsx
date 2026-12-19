@@ -89,7 +89,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
               {isAdminOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
             </button>
 
-            <div className={`overflow-hidden transition-all duration-200 ease-out ${isAdminOpen ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+            <div className={`overflow-hidden -mx-1 px-1 transition-all duration-200 ease-out ${isAdminOpen ? 'max-h-96 opacity-100 mt-0.5 py-0.5' : 'max-h-0 opacity-0'}`}>
               <div className="space-y-1">
                 {ADMIN_ITEMS.filter(item => item.show).map((item) => {
                   const isActive = pathname.startsWith(item.href);

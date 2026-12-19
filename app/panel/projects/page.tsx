@@ -182,7 +182,7 @@ export default function ProjectsPage() {
             <p className="text-brand-cream text-lg font-display font-semibold">No hay proyectos</p>
           </div>
         ) : (
-          <div className="flex gap-5 overflow-x-auto pb-6 snap-x">
+          <div className="flex gap-5 overflow-x-auto -mx-1 px-1 pt-1 pb-6 snap-x scroll-px-1">
             {JOB_STAGES.map((col, colIndex) => {
               const colJobs = jobs.filter(j => j.estado === col);
               return (

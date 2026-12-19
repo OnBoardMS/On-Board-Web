@@ -38,23 +38,23 @@ export function FileViewerModal({ resources, initialIndex, onClose, onDownload }
   const isVideo = resource.file_type?.includes('video');
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-sm flex items-center justify-center p-4">
-      <button onClick={onClose} className="absolute top-4 right-4 z-20 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
+    <div className="fixed inset-0 z-[100] bg-panel-bg/95 backdrop-blur-sm flex items-center justify-center p-4" style={{ animation: "panel-fade 180ms ease-out both" }}>
+      <button onClick={onClose} aria-label="Cerrar" className="absolute top-4 right-4 z-20 p-2 bg-panel-raised ring-1 ring-panel-line2 hover:bg-panel-hover rounded-full text-white transition-colors">
         <X className="h-5 w-5" />
       </button>
 
-      <div className="absolute top-4 left-4 z-20 px-3 py-2 bg-black/60 rounded-lg backdrop-blur-md">
+      <div className="absolute top-4 left-4 z-20 px-3.5 py-2 bg-panel-raised/90 ring-1 ring-panel-line rounded-xl backdrop-blur-md">
         <p className="text-white text-sm font-medium truncate max-w-xs">{resource.name}</p>
-        <p className="text-gray-400 text-xs">{index + 1} / {resources.length}</p>
+        <p className="text-panel-muted text-xs tabular-nums">{index + 1} / {resources.length}</p>
       </div>
 
       {index > 0 && (
-        <button onClick={() => setIndex(i => i - 1)} className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
+        <button onClick={() => setIndex(i => i - 1)} aria-label="Anterior" className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-3 bg-panel-raised ring-1 ring-panel-line2 hover:bg-panel-hover rounded-full text-white transition-colors">
           <ChevronLeft className="h-6 w-6" />
         </button>
       )}
       {index < resources.length - 1 && (
-        <button onClick={() => setIndex(i => i + 1)} className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
+        <button onClick={() => setIndex(i => i + 1)} aria-label="Siguiente" className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-3 bg-panel-raised ring-1 ring-panel-line2 hover:bg-panel-hover rounded-full text-white transition-colors">
           <ChevronRight className="h-6 w-6" />
         </button>
       )}
@@ -65,11 +65,11 @@ export function FileViewerModal({ resources, initialIndex, onClose, onDownload }
         ) : isVideo ? (
           <video src={resource.file_url} controls autoPlay className="max-w-full max-h-[90vh] rounded-lg" />
         ) : (
-          <div className="bg-[#19212f] rounded-2xl p-12 text-center max-w-md">
-            <FileText className="h-16 w-16 text-gray-500 mx-auto mb-4" />
+          <div className="panel-modal p-12 text-center max-w-md">
+            <FileText className="h-14 w-14 text-panel-dim mx-auto mb-4" strokeWidth={1.5} />
             <p className="text-brand-cream font-medium mb-2">{resource.name}</p>
-            <p className="text-gray-500 text-xs mb-4">No se puede previsualizar este tipo de archivo.</p>
-            <button onClick={() => onDownload(resource)} className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors">
+            <p className="text-panel-muted text-xs mb-4">No se puede previsualizar este tipo de archivo.</p>
+            <button onClick={() => onDownload(resource)} className="panel-btn-primary">
               <Download className="h-4 w-4" /> Descargar
             </button>
           </div>

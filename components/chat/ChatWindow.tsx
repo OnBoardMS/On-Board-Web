@@ -104,11 +104,11 @@ export function ChatWindow({
   };
 
   return (
-    <div className="flex h-full w-full flex-col bg-[#070a12]">
+    <div className="flex h-full w-full flex-col bg-panel-bg/40">
       
-      <div className="flex items-center justify-between px-4 py-3 bg-[#19212f] border-b border-white/5 shrink-0">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-panel-surface border-b border-panel-line shrink-0">
         <div className="flex items-center gap-3">
-          <button onClick={onBack} className="md:hidden p-1 -ml-1 text-gray-400 hover:bg-white/5 rounded-full">
+          <button onClick={onBack} aria-label="Volver a los chats" className="md:hidden panel-icon-btn h-9 w-9 -ml-1">
             <ArrowLeft className="h-5 w-5" />
           </button>
 
@@ -116,18 +116,18 @@ export function ChatWindow({
             <img
               src={conversation.other_user_avatar || `https://ui-avatars.com/api/?name=${conversation.other_user_name}&background=random`}
               alt="Avatar"
-              className="h-10 w-10 rounded-full object-cover border border-white/10"
+              className="h-10 w-10 rounded-full object-cover ring-1 ring-panel-line2"
             />
             {isOnline && (
-              <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-[#19212f] rounded-full"></span>
+              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-state-ok ring-2 ring-panel-surface rounded-full"></span>
             )}
           </div>
           
           <div>
-            <h3 className="text-sm font-bold text-brand-cream">
+            <h3 className="font-display text-[15px] font-bold text-brand-cream">
               {conversation.other_user_name || 'Usuario'}
             </h3>
-            <p className={`text-xs ${isOnline ? 'text-green-500 font-medium' : 'text-gray-400'}`}>
+            <p className={`text-xs ${isOnline ? 'text-state-ok font-medium' : 'text-panel-dim'}`}>
               {isOnline ? 'En línea' : formatLastSeen(lastSeenAt, false)} 
             </p>
           </div>
@@ -142,13 +142,13 @@ export function ChatWindow({
         />
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 flex flex-col bg-[#070a12]">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 flex flex-col">
         {loading && messages.length === 0 ? (
-          <div className="flex justify-center items-center h-full text-sm text-gray-500">
+          <div className="flex justify-center items-center h-full text-sm text-panel-dim">
             Cargando mensajes...
           </div>
         ) : messages.length === 0 ? (
-          <div className="flex flex-col justify-center items-center h-full text-sm text-gray-500">
+          <div className="flex flex-col justify-center items-center h-full text-sm text-panel-dim">
             <p>No hay mensajes aún.</p>
             <p>¡Di hola! 👋</p>
           </div>

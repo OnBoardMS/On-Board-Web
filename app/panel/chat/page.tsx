@@ -20,11 +20,11 @@ export default function ChatPage() {
     });
   }, [router, supabase]);
 
-  if (loading) return <div className="p-8 text-gray-400">Cargando chat...</div>;
+  if (loading) return <div className="p-8 text-sm text-panel-muted">Cargando chat...</div>;
   if (!userId) return null;
 
   return (
-    <div className="p-4 md:p-6 h-full">
+    <div className="p-3 sm:p-4 md:p-6 h-full">
       <ChatScreen currentUserId={userId} />
     </div>
   );

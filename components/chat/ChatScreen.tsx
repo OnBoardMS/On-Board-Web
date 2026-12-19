@@ -3,6 +3,7 @@
 import { InboxList } from './InboxList';
 import { ChatWindow } from './ChatWindow';
 import { useChat } from './ChatContext';
+import { MessageSquare } from 'lucide-react';
 
 export function ChatScreen({ currentUserId }: { currentUserId: string }) {
   const { inbox, activeId, setActiveId, refresh } = useChat();
@@ -15,9 +16,9 @@ export function ChatScreen({ currentUserId }: { currentUserId: string }) {
   };
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-[#070a12] rounded-xl border border-white/5 shadow-sm">
+    <div className="flex h-full w-full overflow-hidden bg-panel-surface rounded-2xl shadow-card">
       {/* Usamos activeConversation para saber si ocultamos o no la lista en móvil */}
-      <div className={`w-full md:w-80 lg:w-96 shrink-0 border-r border-white/5 flex-col ${activeConversation ? 'hidden md:flex' : 'flex'}`}>
+      <div className={`w-full md:w-80 lg:w-96 shrink-0 border-r border-panel-line flex-col ${activeConversation ? 'hidden md:flex' : 'flex'}`}>
         <InboxList 
           activeId={activeId} 
           onSelect={setActiveId} 
@@ -35,11 +36,12 @@ export function ChatScreen({ currentUserId }: { currentUserId: string }) {
             onBack={() => setActiveId(null)} 
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center text-gray-500 p-8 text-center">
-            <div className="w-16 h-16 mb-4 rounded-full bg-[#19212f] flex items-center justify-center border border-white/5">
-              <span className="text-2xl">💬</span>
+          <div className="flex h-full flex-col items-center justify-center text-panel-muted p-8 text-center bg-panel-bg/40">
+            <div className="w-14 h-14 mb-4 rounded-2xl bg-blue-500/10 ring-1 ring-blue-400/20 flex items-center justify-center">
+              <MessageSquare className="h-6 w-6 text-blue-400" />
             </div>
-            <p>Selecciona un chat para empezar a conversar</p>
+            <p className="font-display text-[17px] font-bold text-brand-cream">Tus conversaciones</p>
+            <p className="mt-1 text-sm">Selecciona un chat para empezar a conversar</p>
           </div>
         )}
       </div>

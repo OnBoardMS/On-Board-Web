@@ -78,7 +78,7 @@ export function MessageInput({
 
   if (isBlocked) {
     return (
-      <div className="p-4 border-t border-white/5 bg-[#19212f] text-center text-sm text-gray-500 flex items-center justify-center gap-2">
+      <div className="p-4 border-t border-panel-line bg-panel-surface text-center text-sm text-panel-muted flex items-center justify-center gap-2">
         <Ban className="h-4 w-4" /> Has bloqueado a este usuario. Desbloquéalo en el menú para enviar mensajes.
       </div>
     );
@@ -86,17 +86,17 @@ export function MessageInput({
 
   if (otherIsBlocked) {
     return (
-      <div className="p-4 border-t border-white/5 bg-[#19212f] text-center text-sm text-red-400 flex items-center justify-center gap-2">
+      <div className="p-4 border-t border-panel-line bg-panel-surface text-center text-sm text-state-danger flex items-center justify-center gap-2">
         <Ban className="h-4 w-4" /> Este usuario te ha bloqueado. No puedes enviar mensajes.
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col border-t border-white/5 bg-[#19212f]">
+    <div className="flex flex-col border-t border-panel-line bg-panel-surface">
       {/* Aviso arriba del input */}
       {sendError && (
-        <div className="bg-red-500/10 text-red-400 text-xs py-2 px-4 text-center border-b border-red-500/20">
+        <div className="bg-state-danger/10 text-state-danger text-xs py-2 px-4 text-center border-b border-state-danger/20">
           {sendError}
         </div>
       )}
@@ -112,13 +112,14 @@ export function MessageInput({
           onKeyDown={handleKeyDown}
           onFocus={onFocus}
           placeholder="Escribe un mensaje..."
-          className="flex-1 max-h-32 min-h-[44px] resize-none rounded-xl border border-white/10 bg-[#070a12] px-4 py-3 text-sm text-brand-cream outline-none placeholder-gray-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all"
+          className="panel-input flex-1 max-h-32 min-h-[44px] resize-none"
           rows={1}
         />
         <button
           onClick={handleSend}
           disabled={!text.trim() || isSending}
-          className="shrink-0 h-11 w-11 rounded-full bg-blue-600 text-white flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
+          aria-label="Enviar mensaje"
+          className="shrink-0 h-11 w-11 rounded-full bg-blue-500 text-white shadow-cta flex items-center justify-center disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed hover:bg-blue-400 active:scale-[0.95] transition-[background-color,transform] duration-150"
         >
           <SendHorizontal className="h-5 w-5" />
         </button>

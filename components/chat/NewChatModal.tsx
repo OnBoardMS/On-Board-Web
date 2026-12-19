@@ -93,45 +93,45 @@ export function NewChatModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="panel-overlay z-[100]">
       <div 
-        className="w-full max-w-md rounded-2xl bg-[#19212f] border border-white/10 shadow-2xl flex flex-col max-h-[80vh] animate-in fade-in zoom-in-95"
+        className="panel-modal w-full max-w-md flex flex-col max-h-[80vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-white/5">
-          <h3 className="text-lg font-bold text-brand-cream">Nuevo chat</h3>
-          <button onClick={onClose} className="p-1 rounded-full hover:bg-white/10 text-gray-400 transition-colors">
+        <div className="flex items-center justify-between px-5 pt-5 pb-4">
+          <h3 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-cream">Nuevo chat</h3>
+          <button onClick={onClose} aria-label="Cerrar" className="panel-icon-btn">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Buscador */}
-        <div className="p-4 border-b border-white/5">
+        <div className="px-5 pb-4 border-b border-panel-line">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
             <input
               type="text"
               autoFocus
               placeholder="Buscar por nombre..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full rounded-xl bg-[#070a12] border border-white/10 py-2.5 pl-9 pr-4 text-sm text-brand-cream outline-none focus:border-blue-500 transition-all"
+              className="panel-input py-2.5 pl-10 pr-10"
             />
             {loading && (
-              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-500 animate-spin" />
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-400 animate-spin" />
             )}
           </div>
         </div>
 
         {createError && (
-          <p className="mx-4 mt-3 text-sm text-red-400 bg-red-500/10 rounded-xl px-4 py-2">{createError}</p>
+          <p className="mx-5 mt-3 text-sm text-state-danger bg-state-danger/10 rounded-xl px-4 py-2.5">{createError}</p>
         )}
 
         {/* Lista de usuarios */}
         <div className="flex-1 overflow-y-auto p-2">
           {users.length === 0 && !loading ? (
-            <p className="p-4 text-center text-sm text-gray-500">No se encontraron usuarios</p>
+            <p className="p-6 text-center text-sm text-panel-dim">No se encontraron usuarios</p>
           ) : (
             <ul className="space-y-1">
               {users.map((user) => {
@@ -151,17 +151,17 @@ export function NewChatModal({
                     <button
                       onClick={() => handlePickUser(user.id)}
                       disabled={creatingFor !== null}
-                      className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5 transition-colors text-left disabled:opacity-50"
+                      className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/[0.05] transition-colors text-left disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                     >
                       {/* Avatar */}
                       {user.avatar_url ? (
                         <img
                           src={user.avatar_url}
                           alt={displayName}
-                          className="h-11 w-11 rounded-full object-cover border border-white/10 shrink-0"
+                          className="h-11 w-11 rounded-full object-cover ring-1 ring-panel-line2 shrink-0"
                         />
                       ) : (
-                        <div className="h-11 w-11 rounded-full bg-blue-500/20 text-blue-400 font-bold flex items-center justify-center border border-white/10 shrink-0">
+                        <div className="h-11 w-11 rounded-full bg-blue-500/15 text-blue-400 font-display font-bold text-sm flex items-center justify-center ring-1 ring-blue-400/25 shrink-0">
                           {initials}
                         </div>
                       )}
@@ -171,14 +171,14 @@ export function NewChatModal({
                         <p className="text-sm font-medium text-brand-cream truncate">
                           {displayName}
                         </p>
-                        <p className="text-xs text-gray-400 truncate mt-0.5">
+                        <p className="text-xs text-panel-muted truncate mt-0.5">
                           {roleLabel}
                         </p>
                       </div>
 
                       {/* Spinner si se está creando el chat con este usuario */}
                       {creatingFor === user.id && (
-                        <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />
+                        <Loader2 className="h-4 w-4 text-blue-400 animate-spin" />
                       )}
                     </button>
                   </li>

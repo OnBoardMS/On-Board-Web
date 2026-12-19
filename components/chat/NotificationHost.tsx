@@ -74,21 +74,21 @@ export function NotificationHost() {
   return (
     <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2">
       {toasts.map((toast) => (
-        <div key={toast.id} className="flex w-72 items-start gap-3 rounded-xl border border-white/10 bg-[#19212f] p-4 shadow-lg animate-in slide-in-from-right-4 fade-in">
+        <div key={toast.id} className="flex w-80 items-start gap-3 rounded-2xl bg-panel-raised p-4 shadow-pop animate-pop-in origin-top-right">
           
           {/* Foto del usuario en lugar del icono genérico */}
           <img 
             src={toast.avatar} 
             alt={toast.title} 
-            className="h-10 w-10 shrink-0 rounded-full object-cover border border-white/10" 
+            className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-panel-line2" 
           />
           
           <div className="flex-1">
-            <h4 className="text-sm font-bold text-brand-cream">{toast.title}</h4>
-            <p className="mt-0.5 line-clamp-2 text-xs text-gray-400">{toast.body}</p>
+            <h4 className="text-sm font-semibold text-brand-cream">{toast.title}</h4>
+            <p className="mt-0.5 line-clamp-2 text-[13px] text-panel-muted">{toast.body}</p>
           </div>
           
-          <button onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))} className="text-gray-500 hover:text-white mt-1">
+          <button onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))} aria-label="Cerrar aviso" className="text-panel-dim hover:text-brand-cream mt-0.5 rounded-md">
             <X className="h-4 w-4" />
           </button>
         </div>

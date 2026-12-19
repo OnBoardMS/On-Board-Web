@@ -1,7 +1,7 @@
 // components/LanguageContext.tsx
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { translations } from "@/data/translations";
 
 type Language = "es" | "en";
@@ -16,18 +16,22 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  // Inicialización síncrona: leemos localStorage en el primer render
-  const [language, setLanguage] = useState<Language>(() => {
-    if (typeof window === "undefined") return "es";
-    const saved = localStorage.getItem("onboard-lang") as Language;
-    return saved === "es" || saved === "en" ? saved : "es";
-  });
+// useLayoutEffect en el navegador (corre antes de pintar); en el servidor no hace nada y avisaría.
+const useBrowserLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-  const [isLoaded, setIsLoaded] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return localStorage.getItem("onboard-lang") !== null;
-  });
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  // El primer render debe ser igual al del servidor (que no tiene localStorage): siempre "es".
+  // Si se leyera localStorage aquí, un visitante en inglés provocaría un error de hidratación
+  // y React descartaría todo el HTML del servidor para volver a dibujar la página.
+  const [language, setLanguage] = useState<Language>("es");
+  const [isLoaded, setIsLoaded] = useState<boolean>(false);
+
+  // Justo después de montar, antes de que el navegador pinte: aplicar el idioma guardado.
+  useBrowserLayoutEffect(() => {
+    const saved = localStorage.getItem("onboard-lang");
+    if (saved === "es" || saved === "en") setLanguage(saved);
+    setIsLoaded(saved !== null);
+  }, []);
 
   const handleSetLanguage = (lang: Language) => {
     setLanguage(lang);

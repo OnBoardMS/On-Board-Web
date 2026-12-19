@@ -240,21 +240,21 @@ export default function CalendarPage() {
         {loading && visits.length === 0 ? (
           <div className="flex justify-center items-center py-32"><Loader2 className="w-6 h-6 text-blue-400 animate-spin" /></div>
         ) : (
-          <div className="flex gap-3 overflow-x-auto -mx-1 px-1 pt-1 pb-4 snap-x scroll-px-1">
+          <div className="flex gap-3 xl:gap-2 2xl:gap-3 overflow-x-auto -mx-1 px-1 pt-1 pb-4 snap-x scroll-px-1">
             {weekDays.map((day) => {
               const dateStr = formatIso(day);
               const isToday = dateStr === todayStr;
               const dayVisits = visits.filter(v => v.fecha === dateStr);
               return (
-                <div key={dateStr} className="w-[250px] shrink-0 2xl:w-auto 2xl:flex-1 2xl:min-w-0 flex flex-col gap-3 snap-start">
-                  <div className={`px-4 py-3 rounded-2xl flex items-center justify-between transition-colors ${isToday ? 'bg-blue-500 shadow-cta' : 'bg-panel-surface shadow-card'}`}>
-                    <div>
-                      <p className={`text-[13px] font-semibold capitalize ${isToday ? 'text-white' : 'text-brand-cream'}`}>
+                <div key={dateStr} className="w-[250px] shrink-0 xl:w-auto xl:flex-1 xl:min-w-0 flex flex-col gap-3 snap-start">
+                  <div className={`px-4 xl:px-3 2xl:px-4 py-3 rounded-2xl flex items-center justify-between gap-2 transition-colors ${isToday ? 'bg-blue-500 shadow-cta' : 'bg-panel-surface shadow-card'}`}>
+                    <div className="min-w-0">
+                      <p className={`truncate text-[13px] font-semibold capitalize ${isToday ? 'text-white' : 'text-brand-cream'}`}>
                         {day.toLocaleDateString('es-ES', { weekday: 'long' })}
                       </p>
                       <p className={`text-[11.5px] tabular-nums ${isToday ? 'text-white/75' : 'text-panel-dim'}`}>{isToday ? 'Hoy · ' : ''}{formatShortMD(dateStr)}</p>
                     </div>
-                    <p className={`font-display text-[28px] leading-none font-bold tabular-nums ${isToday ? 'text-white' : 'text-brand-cream'}`}>{day.getDate()}</p>
+                    <p className={`shrink-0 font-display text-[28px] xl:text-[22px] 2xl:text-[28px] leading-none font-bold tabular-nums ${isToday ? 'text-white' : 'text-brand-cream'}`}>{day.getDate()}</p>
                   </div>
 
                   <div className="flex-1 flex flex-col gap-2">
@@ -262,9 +262,9 @@ export default function CalendarPage() {
                       <div className="min-h-[88px] border border-dashed border-panel-line2 rounded-2xl flex items-center justify-center text-xs text-panel-dim">Sin eventos</div>
                     ) : (
                       dayVisits.map(visit => (
-                        <div key={visit.id} className="bg-panel-surface p-3.5 rounded-2xl shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-[box-shadow,transform] duration-200 ease-out group cursor-pointer" onClick={() => openEditModal(visit)}>
+                        <div key={visit.id} className="bg-panel-surface p-3.5 xl:p-3 2xl:p-3.5 rounded-2xl shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-[box-shadow,transform] duration-200 ease-out group cursor-pointer" onClick={() => openEditModal(visit)}>
                           <div className="flex justify-between items-start mb-1">
-                            <span className="text-[11.5px] font-semibold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md flex items-center gap-1 tabular-nums">
+                            <span className="text-[11.5px] font-semibold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md flex items-center gap-1 tabular-nums whitespace-nowrap">
                               <Clock className="h-3 w-3" /> {formatTime12h(visit.hora)}
                             </span>
                             {isAdminOrSupervisor && (

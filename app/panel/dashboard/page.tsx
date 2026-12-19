@@ -2,6 +2,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import PanelSplash from "@/components/PanelSplash";
+
+// La primera vez que se abre el Dashboard (al iniciar sesión) se espera a tener todo antes de mostrarlo.
+// Las siguientes visitas dentro de la misma sesión muestran el panel y el indicador de carga de siempre.
+let dashboardLoadedOnce = false;
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Briefcase, CalendarDays, Clock, DollarSign, Flame, Loader2, MapPin, MessageSquare, Users } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
@@ -77,7 +82,7 @@ export default function DashboardPage() {
     if (sessionLoading || !profile) return;
     let active = true;
     Promise.all([fetchJobs(), fetchPayments(), fetchVisits(), fetchTeam()]).finally(() => {
-      if (active) setLoading(false);
+      if (active) { setLoading(false); dashboardLoadedOnce = true; }
     });
     return () => { active = false; };
   }, [sessionLoading, profile, fetchJobs, fetchPayments, fetchVisits, fetchTeam]);
@@ -110,6 +115,7 @@ export default function DashboardPage() {
 
   return (
     <>
+      {loading && !dashboardLoadedOnce && (sessionLoading || !!profile) && <PanelSplash />}
       <PanelNavbar title="Resumen General" />
 
       <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">

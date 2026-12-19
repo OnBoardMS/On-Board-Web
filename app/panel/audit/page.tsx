@@ -258,13 +258,12 @@ export default function AuditPage() {
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-end gap-4 mb-6">
           <div>
-            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-brand-cream flex items-center gap-3">
-              Auditoría
-              <span className="rounded-full bg-blue-400/[0.12] px-2.5 py-1 text-xs font-semibold text-blue-400 tabular-nums tracking-normal">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="rounded-full bg-blue-400/[0.12] px-2.5 py-1 text-xs font-semibold text-blue-400 tabular-nums">
                 {total} registros
               </span>
-            </h2>
-            <p className="mt-1 text-sm text-panel-muted">Registro automático de acciones. Se limpia cada 90 días.</p>
+              <p className="text-sm text-panel-muted">Registro automático de acciones. Se limpia cada 90 días.</p>
+            </div>
           </div>
 
           <div className="flex gap-2">

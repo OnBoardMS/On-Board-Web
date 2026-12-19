@@ -9,6 +9,7 @@ import Sidebar from '@/components/Sidebar';
 import { SessionProvider } from '@/components/SessionProvider';
 import MaintenanceGate from '@/components/MaintenanceGate';
 import { NotificationProvider } from '@/components/NotificationContext';
+import { SessionSplash } from '@/components/PanelSplash';
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -30,6 +31,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
   return (
     <SessionProvider>
+      <SessionSplash />
       <MaintenanceGate />
       <NotificationProvider>
         <ChatProviderWrapper>

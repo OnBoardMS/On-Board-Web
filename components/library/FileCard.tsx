@@ -11,6 +11,10 @@ type Props = {
   previewUrl?: string;
   canManage: boolean;
   onDragStart: (e: React.DragEvent) => void;
+  /** Arrastre con el dedo (celular). */
+  onTouchStart?: (e: React.TouchEvent) => void;
+  /** Este archivo es el que se está arrastrando con el dedo. */
+  isDragging?: boolean;
   onView: () => void;
   onShare: () => void;
   onDownload: () => void;
@@ -18,14 +22,24 @@ type Props = {
 };
 
 /** Tarjeta de archivo: vista previa, datos y acciones (compartir, descargar, eliminar). */
-export default function FileCard({ file, previewUrl, canManage, onDragStart, onView, onShare, onDownload, onDelete }: Props) {
+/** Extensión del archivo (PDF, PNG, JPG…). El nombre guardado puede no traerla; la ruta del archivo sí. */
+function fileExtension(file: LibraryFile): string | null {
+  const fromPath = (s?: string | null) => s?.split('?')[0].match(/\.([a-z0-9]{1,6})$/i)?.[1];
+  const ext = fromPath(file.file_url) || fromPath(file.name);
+  if (ext) return ext.toUpperCase();
+  const sub = file.file_type?.split('/')[1];
+  return sub && sub.length <= 5 ? sub.toUpperCase() : null;
+}
+
+export default function FileCard({ file, previewUrl, canManage, onDragStart, onTouchStart, isDragging, onView, onShare, onDownload, onDelete }: Props) {
   const isImage = file.file_type?.includes('image');
 
   return (
     <div
       draggable={canManage}
       onDragStart={onDragStart}
-      className="bg-panel-surface rounded-2xl shadow-card hover:shadow-card-hover hover:-translate-y-0.5 overflow-hidden flex flex-col group transition-[box-shadow,transform] duration-200 ease-out cursor-pointer"
+      onTouchStart={onTouchStart}
+      className={`${canManage ? 'select-none [-webkit-touch-callout:none]' : ''} ${isDragging ? 'opacity-40' : ''} bg-panel-surface rounded-2xl shadow-card hover:shadow-card-hover hover:-translate-y-0.5 overflow-hidden flex flex-col group transition-[box-shadow,transform] duration-200 ease-out cursor-pointer`}
     >
       <div className="relative aspect-video bg-panel-bg flex items-center justify-center overflow-hidden" onClick={() => canManage && onView()}>
         {isImage && previewUrl ? (
@@ -80,9 +94,9 @@ export default function FileCard({ file, previewUrl, canManage, onDragStart, onV
           {file.uploader ? `${file.uploader.first_name} ${file.uploader.last_name}` : 'Sistema'}
         </div>
         <div className="mt-auto pt-3 border-t border-panel-line flex items-center justify-between text-[11.5px] text-panel-muted select-none tabular-nums">
-          <span className="capitalize flex items-center min-w-0 mr-2">
+          <span className="flex items-center min-w-0 mr-2">
             {isImage ? <ImageIcon className="h-3 w-3 mr-1 shrink-0" /> : <FileText className="h-3 w-3 mr-1 shrink-0" />}
-            <span className="truncate">{file.file_type?.split('/')[1] || 'Archivo'}</span>
+            <span className="truncate">{fileExtension(file) || 'Archivo'}</span>
           </span>
           <span className="shrink-0">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
         </div>

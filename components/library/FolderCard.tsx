@@ -15,12 +15,16 @@ type Props = {
   onDragEnter: () => void;
   onDragLeave: () => void;
   onDrop: (e: React.DragEvent) => void;
+  /** Arrastre con el dedo (celular). */
+  onTouchStart?: (e: React.TouchEvent) => void;
+  /** Esta carpeta es la que se está arrastrando con el dedo. */
+  isDragging?: boolean;
   onShare: () => void;
   onDelete: () => void;
 };
 
 /** Tarjeta de carpeta: se abre con clic y recibe archivos o carpetas arrastrados. */
-export default function FolderCard({ folder, canManage, isHover, onOpen, onDragStart, onDragEnter, onDragLeave, onDrop, onShare, onDelete }: Props) {
+export default function FolderCard({ folder, canManage, isHover, onOpen, onDragStart, onDragEnter, onDragLeave, onDrop, onTouchStart, isDragging, onShare, onDelete }: Props) {
   const highlighted = isHover && canManage;
 
   return (
@@ -32,7 +36,9 @@ export default function FolderCard({ folder, canManage, isHover, onOpen, onDragS
       onDragLeave={(e) => { if (e.currentTarget.contains(e.relatedTarget as Node)) return; onDragLeave(); }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
-      className={`relative overflow-hidden bg-panel-surface rounded-2xl p-4 cursor-pointer flex items-center gap-4 transition-[box-shadow,transform] duration-200 ease-out group ${highlighted ? 'scale-[1.02] shadow-card-hover' : 'shadow-card hover:shadow-card-hover'}`}
+      onTouchStart={onTouchStart}
+      data-drop-folder={folder.id}
+      className={`${canManage ? 'select-none [-webkit-touch-callout:none]' : ''} ${isDragging ? 'opacity-40' : ''} relative overflow-hidden bg-panel-surface rounded-2xl p-4 cursor-pointer flex items-center gap-4 transition-[box-shadow,transform] duration-200 ease-out group ${highlighted ? 'scale-[1.02] shadow-card-hover' : 'shadow-card hover:shadow-card-hover'}`}
     >
       {/* Efecto de llenado: degradado que sube cuando arrastras algo encima */}
       {highlighted && (

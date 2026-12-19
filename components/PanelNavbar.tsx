@@ -49,7 +49,7 @@ export default function PanelNavbar({ title }: { title: string }) {
         <button onClick={() => window.dispatchEvent(new Event('toggle-mobile-sidebar'))} aria-label="Abrir menú" className="md:hidden h-10 w-10 -ml-1 grid place-items-center text-panel-muted hover:text-brand-cream hover:bg-white/[0.05] rounded-[10px] transition-colors">
           <Menu className="h-5 w-5" />
         </button>
-        <h1 className="text-[17px] font-display font-semibold tracking-[-0.01em] text-brand-cream truncate">{title}</h1>
+        <h1 className="text-[15px] sm:text-[17px] font-display font-semibold tracking-[-0.01em] text-brand-cream truncate">{title}</h1>
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">

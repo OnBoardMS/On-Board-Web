@@ -15,13 +15,14 @@ import FileCard from "@/components/library/FileCard";
 import FolderFormModal from "@/components/library/FolderFormModal";
 import UploadModal, { type UploadItem } from "@/components/library/UploadModal";
 import DeleteLibraryDialog from "@/components/library/DeleteLibraryDialog";
+import { useTouchFolderDrop, type TouchDragItem } from "@/hooks/useTouchFolderDrop";
 import {
   canManageLibrary, getFolder, listLibrary, uploadLibraryFile, createFolder,
   deleteLibraryFile, deleteFolderTree, moveFile, moveFolder, triggerDownload, requestDownload,
   fetchSignedUrls, fetchDownloadUrl, backfillThumbnail, type SignedFileUrls,
   type LibraryFile, type LibraryFolder, type LibraryTarget,
 } from "@/utils/library";
-import { Plus, FolderPlus, Search, ArrowLeft, Loader2 } from "lucide-react";
+import { Plus, FolderPlus, Search, ArrowLeft, Loader2, Folder, FileText } from "lucide-react";
 
 export default function LibraryPage() {
   const supabase = useMemo(() => createClient(), []);
@@ -207,7 +208,8 @@ export default function LibraryPage() {
   };
 
   const handleDragStart = (e: React.DragEvent, type: 'file' | 'folder', id: string) => {
-    if (!canManage) { e.preventDefault(); return; }
+    // Sin permiso, o si ya se está arrastrando con el dedo, se cancela el arrastre nativo
+    if (!canManage || touchDrag.isTouchDragging()) { e.preventDefault(); return; }
     e.dataTransfer.setData('type', type);
     e.dataTransfer.setData('id', id);
   };
@@ -218,7 +220,12 @@ export default function LibraryPage() {
     const type = e.dataTransfer.getData('type');
     const id = e.dataTransfer.getData('id');
     setHoverFolder(null);
+    await moveItem(type, id, targetFolderId);
+  };
 
+  /** Mueve un archivo o una carpeta a otra carpeta (null = raíz). Lo usan el arrastre con mouse y con el dedo. */
+  const moveItem = async (type: string, id: string, targetFolderId: string | null) => {
+    if (!canManage) return;
     if (type === 'file' && id) {
       if (!currentFolder && !targetFolderId) return;
       if (currentFolder?.id === targetFolderId) return;
@@ -252,6 +259,12 @@ export default function LibraryPage() {
     }
   };
 
+  // Arrastre con el dedo (celular): mantener presionado y soltar sobre una carpeta o sobre la ruta
+  const touchDrag = useTouchFolderDrop(canManage, (item: TouchDragItem, targetFolderId) => {
+    moveItem(item.type, item.id, targetFolderId);
+  });
+  const dropHover = touchDrag.hoverTarget ?? hoverFolder;
+
   const viewerResources: ViewerResource[] = files.map(f => ({
     id: f.id, name: f.name, file_url: signedUrls[f.id]?.url ?? '', file_type: f.file_type,
   }));
@@ -259,6 +272,19 @@ export default function LibraryPage() {
   return (
     <>
       <PanelNavbar title="Biblioteca de Recursos" />
+
+      {/* Lo que se arrastra con el dedo: va un poco arriba del dedo para que se vea */}
+      {touchDrag.active && (
+        <div
+          className="fixed z-[60] pointer-events-none -translate-x-1/2 -translate-y-[140%] flex items-center gap-2 max-w-[70vw] rounded-xl bg-panel-raised px-3 py-2 text-sm font-semibold text-brand-cream shadow-pop ring-1 ring-blue-400/60"
+          style={{ left: touchDrag.active.x, top: touchDrag.active.y }}
+        >
+          {touchDrag.active.type === 'folder'
+            ? <Folder className="h-4 w-4 shrink-0 text-blue-400 fill-blue-400/25" />
+            : <FileText className="h-4 w-4 shrink-0 text-blue-400" />}
+          <span className="truncate">{touchDrag.active.name}</span>
+        </div>
+      )}
 
       <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full relative">
         {isMoving && (
@@ -297,7 +323,8 @@ export default function LibraryPage() {
 
         {/* Ruta: soltar aquí mueve a la raíz */}
         <div
-          className={`mb-8 flex items-center gap-1 text-sm text-panel-muted h-9 p-1 rounded-xl transition-all relative overflow-hidden ${hoverFolder === 'root' && canManage ? 'bg-blue-500/10 ring-1 ring-blue-400' : ''}`}
+          data-drop-folder="root"
+          className={`mb-8 flex items-center gap-1 text-sm text-panel-muted h-9 p-1 rounded-xl transition-all relative overflow-hidden ${dropHover === 'root' && canManage ? 'bg-blue-500/10 ring-1 ring-blue-400' : ''}`}
           onDragEnter={(e) => { if (canManage) { e.preventDefault(); setHoverFolder('root'); } }}
           onDragLeave={(e) => { e.preventDefault(); setHoverFolder(null); }}
           onDragOver={(e) => e.preventDefault()}
@@ -327,7 +354,9 @@ export default function LibraryPage() {
                       key={folder.id}
                       folder={folder}
                       canManage={canManage}
-                      isHover={hoverFolder === folder.id}
+                      isHover={dropHover === folder.id}
+                      isDragging={touchDrag.active?.id === folder.id}
+                      onTouchStart={touchDrag.start({ type: 'folder', id: folder.id, name: folder.name })}
                       onOpen={() => setCurrentFolder(folder)}
                       onDragStart={(e) => handleDragStart(e, 'folder', folder.id)}
                       onDragEnter={() => setHoverFolder(folder.id)}
@@ -358,6 +387,8 @@ export default function LibraryPage() {
                       previewUrl={signedUrls[file.id]?.thumb_url ?? (canManage ? signedUrls[file.id]?.url : undefined)}
                       canManage={canManage}
                       onDragStart={(e) => handleDragStart(e, 'file', file.id)}
+                      isDragging={touchDrag.active?.id === file.id}
+                      onTouchStart={touchDrag.start({ type: 'file', id: file.id, name: file.name })}
                       onView={() => setViewerIndex(index)}
                       onShare={() => setShareTarget({ type: 'file', id: file.id, name: file.name })}
                       onDownload={() => handleDownload(file)}

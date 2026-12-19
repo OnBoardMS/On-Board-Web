@@ -245,10 +245,7 @@ export default function DevConsolePage() {
     <>
       <PanelNavbar title="Consola" />
       <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
-        <div className="mb-8">
-          <h2 className="font-display text-[28px] sm:text-[32px] font-bold tracking-[-0.025em] text-brand-cream">Consola</h2>
-          <p className="mt-1 text-sm text-panel-muted">Solo accesible para el rol Desarrollador.</p>
-        </div>
+        <p className="mb-6 text-sm text-panel-muted">Solo accesible para el rol Desarrollador.</p>
 
         {/* Cifras */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">

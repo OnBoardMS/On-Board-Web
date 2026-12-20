@@ -31,8 +31,10 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil((async () => {
-    // Con el panel a la vista, el propio panel ya avisa (globo, campanita, sonido): no se duplica
-    if (canStaySilent() && (await panelIsVisible())) return;
+    // Mensajes del chat: con el panel a la vista, el propio panel ya avisa (globo, sonido): no se duplica.
+    // Los demás avisos (agenda, proyectos, etc.) se muestran siempre, aunque el panel esté abierto.
+    const isChatMessage = typeof data.tag === 'string' && data.tag.startsWith('chat-');
+    if (isChatMessage && canStaySilent() && (await panelIsVisible())) return;
 
     await self.registration.showNotification(data.title || 'On Board', {
       body: data.body || '',

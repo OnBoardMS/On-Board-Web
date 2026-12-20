@@ -98,9 +98,9 @@ export async function disablePush(supabase: SupabaseClient): Promise<PushStatus>
 }
 
 /**
- * ¿La notificación de este mensaje ya la va a mostrar el service worker (push)?
- * Misma regla que en public/sw.js: Chrome/Edge callan el push si el panel está a la vista;
- * Safari y Firefox lo muestran siempre. Sirve para no mostrar el mismo aviso dos veces.
+ * ¿La notificación de este mensaje del chat ya la va a mostrar el service worker (push)?
+ * Misma regla que en public/sw.js para los mensajes: Chrome/Edge callan el push si el panel
+ * está a la vista; Safari y Firefox lo muestran siempre. Sirve para no mostrar el mismo aviso dos veces.
  */
 export async function pushWillNotify() {
   if (typeof window === "undefined" || !hasPushApi() || !publicKey()) return false;

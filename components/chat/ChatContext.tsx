@@ -6,6 +6,7 @@ import { playNotificationSound, unlockAudio } from '@/utils/sound';
 import { showBrowserNotification, ensureNotificationPermission } from '@/utils/notifications';
 import { usePresence } from './hooks/usePresence';
 import { usePanelT } from '@/hooks/usePanelT';
+import { useResyncOnResume } from '@/hooks/useResyncOnResume';
 
 export type InboxItem = {
   conversation_id: string;
@@ -70,6 +71,10 @@ export function ChatProvider({
     setTotalUnread((unreadRes.data as number) || 0);
   }, [currentUserId, supabase]);
 
+  // Al volver a la página (o recuperar internet) se ponen al día la bandeja y el contador:
+  // los mensajes que llegaron con la página congelada no avisaron en vivo
+  useResyncOnResume(refresh, !!currentUserId);
+
   const clearUnread = useCallback((convId: string) => {
     setInbox(prev => prev.map(c => 
       c.conversation_id === convId ? { ...c, unread_count: 0 } : c
@@ -104,10 +109,12 @@ export function ChatProvider({
         
         if (msg.sender_id === currentUserId) return;
 
+        // La bandeja y el contador se actualizan siempre (también estando en el chat)
+        await refresh();
+
+        // La notificación y el sonido, solo si no se está mirando el chat
         const isSameWindow = document.hasFocus() && window.location.pathname === '/panel/chat';
         if (isSameWindow) return;
-
-        await refresh();
 
         const { data: profile } = await supabase
           .from('profiles')
@@ -131,7 +138,13 @@ export function ChatProvider({
     .on('postgres_changes', { event: '*', schema: 'public', table: 'conversation_participants' }, () => refresh())
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversations' }, () => refresh());
 
-    channel.subscribe();
+    // Si la conexión se cae y se recupera, ponerse al día con lo que llegó mientras tanto
+    let subscribedOnce = false;
+    channel.subscribe((status: string) => {
+      if (status !== 'SUBSCRIBED') return;
+      if (subscribedOnce) refresh();
+      subscribedOnce = true;
+    });
     channelRef.current = channel;
 
     return () => {

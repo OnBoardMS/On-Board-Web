@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "./SessionProvider";
+import { useResyncOnResume } from "@/hooks/useResyncOnResume";
 
 type Notification = {
   id: string; title: string; message: string; link: string | null;
@@ -38,15 +39,24 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     if (!user) return;
     fetchNotifications();
 
+    let subscribedOnce = false;
     const channel = supabase
       .channel("notifications-changes")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, (payload) => {
         setNotifications((prev) => [payload.new as Notification, ...prev].slice(0, 20));
       })
-      .subscribe();
+      .subscribe((status: string) => {
+        // Si la conexión se cae y se recupera, ponerse al día con lo que llegó mientras tanto
+        if (status !== "SUBSCRIBED") return;
+        if (subscribedOnce) fetchNotifications();
+        subscribedOnce = true;
+      });
 
     return () => { supabase.removeChannel(channel); };
   }, [user, supabase, fetchNotifications]);
+
+  // Al volver a la página (o recuperar internet), recargar los avisos que llegaron con la página congelada
+  useResyncOnResume(fetchNotifications, !!user);
 
   const markAsRead = useCallback(async (id: string) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));

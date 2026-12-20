@@ -29,7 +29,10 @@ export function MessageInput({
   const M = t.messenger;
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  // En computadora el cursor queda listo para escribir al abrir el chat.
+  // En celular no: el teclado se abre solo cuando la persona toca el campo.
   useEffect(() => {
+    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
     inputRef.current?.focus();
   }, [conversationId]);
 

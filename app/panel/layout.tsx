@@ -41,7 +41,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
               <Sidebar />
             </div>
 
-            <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-panel-bg shadow-pop transform transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] md:hidden ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-panel-bg transform transition-[transform,box-shadow,visibility] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] md:hidden ${isMobileOpen ? 'translate-x-0 shadow-pop visible' : '-translate-x-full shadow-none invisible'}`}>
               <Sidebar onClose={() => setIsMobileOpen(false)} />
             </div>
 

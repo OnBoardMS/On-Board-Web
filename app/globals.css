@@ -146,6 +146,19 @@
 .animate-fill-up {
   animation: fillUp 0.4s ease-out forwards;
 }
+/* Chat en celular: la página no se desliza; solo las listas (chats, usuarios, mensajes) */
+@media (max-width: 767px) {
+  html.chat-lock, html.chat-lock body, html.chat-lock main { overflow: hidden; overscroll-behavior: none; }
+  /* Detrás del teclado, mismo color que la barra del campo (sin franja de otro color al cerrarlo) */
+  html.chat-lock, html.chat-lock body { background-color: theme('colors.panel.surface'); }
+  /* iPhone ignora overflow:hidden si la página es más alta que lo visible (100vh incluye la barra
+     del navegador): se fija la página completa en su lugar para que no quede nada que deslizar detrás del chat */
+  html.chat-lock { height: 100%; }
+  html.chat-lock body { position: fixed; inset: 0; width: 100%; height: 100%; min-height: 0; }
+  /* El chat sube y baja al ritmo del teclado */
+  .chat-viewport { transition: height 260ms cubic-bezier(0.32, 0.72, 0, 1), top 260ms cubic-bezier(0.32, 0.72, 0, 1); }
+  html.kb-no-anim .chat-viewport { transition: none; }
+}
 /* Estado de cuenta de Pagos: oculto en pantalla; al imprimir es lo único que sale */
 #payments-report { display: none; }
 @media print {

@@ -1,6 +1,6 @@
 // components/chat/NewChatModal.tsx
 'use client';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Search, X, Loader2 } from 'lucide-react';
 import { usePanelT } from '@/hooks/usePanelT';
 import { createClient } from '@/utils/supabase/client';
@@ -40,6 +40,13 @@ export function NewChatModal({
   const { t } = usePanelT();
   const M = t.messenger;
   const supabase = useMemo(() => createClient(), []);
+
+  // En computadora el buscador queda listo para escribir; en celular el teclado se abre al tocarlo
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+    searchRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -88,9 +95,9 @@ export function NewChatModal({
   };
 
   return (
-    <div className="panel-overlay z-[100]">
+    <div className="panel-overlay chat-viewport z-[100] bottom-auto top-[var(--vv-top,0px)] h-[var(--vv-height,100dvh)] overscroll-none">
       <div 
-        className="panel-modal w-full max-w-md flex flex-col max-h-[80vh]"
+        className="panel-modal w-full max-w-md flex flex-col max-h-full sm:max-h-[80vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -107,7 +114,7 @@ export function NewChatModal({
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
             <input
               type="text"
-              autoFocus
+              ref={searchRef}
               placeholder={M.searchByName}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -124,7 +131,7 @@ export function NewChatModal({
         )}
 
         {/* Lista de usuarios */}
-        <div className="flex-1 overflow-y-auto p-2">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2">
           {users.length === 0 && loading ? (
             <ul className="space-y-1" aria-hidden="true">
               {[0, 1, 2, 3].map((i) => (

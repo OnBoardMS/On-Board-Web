@@ -34,7 +34,7 @@ export function InboxList({
   return (
     <div className="flex h-full flex-col bg-panel-surface relative">
       
-      <div className="p-4 border-b border-panel-line">
+      <div className="p-4 border-b border-panel-line touch-none md:touch-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-display text-[22px] font-bold tracking-[-0.02em] text-brand-cream">{M.messages}</h2>
           

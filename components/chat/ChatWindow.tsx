@@ -25,7 +25,12 @@ export function ChatWindow({
   const { t, language } = usePanelT();
   const M = t.messenger;
   
-  const bottomRef = useRef<HTMLDivElement>(null);
+  // Lista de mensajes: se baja al final moviendo solo esta lista (no la página entera)
+  const listRef = useRef<HTMLDivElement>(null);
+  const scrollToBottom = useCallback((smooth: boolean) => {
+    const el = listRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  }, []);
   const isOnline = onlineUsers[conversation.other_user_id] || false;
 
   // "Visto por última vez" en vivo. El valor de la bandeja solo se recarga con mensajes nuevos,
@@ -88,12 +93,26 @@ export function ChatWindow({
   }, [conversation.conversation_id, currentUserId, messages.length, refresh]);
 
   useEffect(() => {
-    if (bottomRef.current) {
-      setTimeout(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    }
-  }, [messages]);
+    const timer = setTimeout(() => scrollToBottom(true), 100);
+    return () => clearTimeout(timer);
+  }, [messages, scrollToBottom]);
+
+  // Al abrir o cerrar el teclado del celular la lista cambia de alto (con animación):
+  // si se estaba viendo el final, mantener a la vista el último mensaje en cada paso
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let lastHeight = el.clientHeight;
+    let atBottom = true;
+    const onScroll = () => { atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
+    const ro = new ResizeObserver(() => {
+      if (el.clientHeight !== lastHeight && atBottom) el.scrollTop = el.scrollHeight;
+      lastHeight = el.clientHeight;
+    });
+    el.addEventListener('scroll', onScroll, { passive: true });
+    ro.observe(el);
+    return () => { ro.disconnect(); el.removeEventListener('scroll', onScroll); };
+  }, []);
 
   const handleInputFocus = () => {
     if (conversation.unread_count > 0) {
@@ -109,7 +128,7 @@ export function ChatWindow({
   return (
     <div className="flex h-full w-full flex-col bg-panel-bg/40">
       
-      <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-panel-surface border-b border-panel-line shrink-0">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-panel-surface border-b border-panel-line shrink-0 touch-none md:touch-auto">
         <div className="flex items-center gap-3">
           <button onClick={onBack} aria-label={M.back} className="md:hidden panel-icon-btn h-9 w-9 -ml-1">
             <ArrowLeft className="h-5 w-5" />
@@ -145,7 +164,7 @@ export function ChatWindow({
         />
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 flex flex-col">
+      <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 flex flex-col">
         {loading && messages.length === 0 ? (
           <div className="flex justify-center items-center h-full text-sm text-panel-dim">
             {M.loadingMessages}
@@ -164,7 +183,6 @@ export function ChatWindow({
             />
           ))
         )}
-        <div ref={bottomRef} />
       </div>
 
       <MessageInput 

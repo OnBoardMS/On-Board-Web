@@ -6,6 +6,7 @@ import { createClient } from "@/utils/supabase/client";
 // ChatScreen es un export con nombre: se importa con llaves
 import { ChatScreen } from "@/components/chat/ChatScreen";
 import { usePanelT } from "@/hooks/usePanelT";
+import { useVisualViewport } from "@/hooks/useVisualViewport";
 
 export default function ChatPage() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -13,6 +14,13 @@ export default function ChatPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const { t } = usePanelT();
+  useVisualViewport();
+
+  // Mientras se está en el chat, la página completa no se desliza (ver html.chat-lock en globals.css)
+  useEffect(() => {
+    document.documentElement.classList.add("chat-lock");
+    return () => document.documentElement.classList.remove("chat-lock");
+  }, []);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -26,7 +34,9 @@ export default function ChatPage() {
   if (!userId) return null;
 
   return (
-    <div className="h-full md:p-6">
+    // Celular: el chat ocupa exactamente el área visible (sobre el teclado), como una app.
+    // Computadora: igual que antes, dentro del panel.
+    <div data-chat-root className="chat-viewport fixed inset-x-0 top-[var(--vv-top,0px)] z-30 h-[var(--vv-height,100dvh)] overflow-hidden overscroll-none md:overflow-visible md:static md:z-auto md:h-full md:p-6">
       <ChatScreen currentUserId={userId} />
     </div>
   );

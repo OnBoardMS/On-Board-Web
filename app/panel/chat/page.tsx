@@ -26,7 +26,7 @@ export default function ChatPage() {
   if (!userId) return null;
 
   return (
-    <div className="p-3 sm:p-4 md:p-6 h-full">
+    <div className="h-full md:p-6">
       <ChatScreen currentUserId={userId} />
     </div>
   );

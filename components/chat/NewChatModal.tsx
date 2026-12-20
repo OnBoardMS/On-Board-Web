@@ -34,7 +34,7 @@ export function NewChatModal({
 }) {
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState<Profile[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [creatingFor, setCreatingFor] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const { t } = usePanelT();
@@ -68,7 +68,7 @@ export function NewChatModal({
         setUsers(sortedUsers);
       }
       setLoading(false);
-    }, 300);
+    }, query ? 300 : 0);
 
     return () => clearTimeout(timer);
   }, [query, currentUserId, supabase]);
@@ -125,7 +125,19 @@ export function NewChatModal({
 
         {/* Lista de usuarios */}
         <div className="flex-1 overflow-y-auto p-2">
-          {users.length === 0 && !loading ? (
+          {users.length === 0 && loading ? (
+            <ul className="space-y-1" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => (
+                <li key={i} className="flex items-center gap-3 p-2.5">
+                  <div className="h-11 w-11 rounded-full bg-white/[0.06] animate-pulse shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 w-2/5 rounded bg-white/[0.06] animate-pulse" />
+                    <div className="h-2.5 w-1/4 rounded bg-white/[0.04] animate-pulse" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : users.length === 0 ? (
             <p className="p-6 text-center text-sm text-panel-dim">{M.noUsersFound}</p>
           ) : (
             <ul className="space-y-1">

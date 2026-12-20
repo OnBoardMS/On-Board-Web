@@ -35,7 +35,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
       <MaintenanceGate />
       <NotificationProvider>
         <ChatProviderWrapper>
-          <div className="flex h-screen bg-panel-bg overflow-hidden relative">
+          <div className="flex h-[100dvh] bg-panel-bg overflow-hidden relative">
             
             <div className="hidden md:block shrink-0 z-20">
               <Sidebar />

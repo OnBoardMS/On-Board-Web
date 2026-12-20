@@ -60,7 +60,7 @@ export function InboxList({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2 pb-24">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 pb-24">
         {filteredInbox.length === 0 ? (
           <div className="p-8 text-center text-sm text-panel-dim">
             {query ? M.noChatsFound : M.noMessagesYet}

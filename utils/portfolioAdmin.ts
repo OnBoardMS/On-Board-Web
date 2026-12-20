@@ -2,6 +2,7 @@
 // Consultas del panel de portafolio (cliente del navegador, con la sesión del usuario).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PortfolioItem } from "@/utils/portfolio";
+import { uid } from "@/utils/uid";
 
 export type PortfolioPayload = Omit<PortfolioItem, "id" | "sort_order">;
 
@@ -42,7 +43,7 @@ export async function savePortfolioOrder(supabase: SupabaseClient, orderMap: Rec
 /** Sube una imagen al bucket `portfolio` y devuelve su URL pública (o null si falla). */
 export async function uploadPortfolioImage(supabase: SupabaseClient, file: File) {
   const fileExt = file.name.split(".").pop();
-  const fileName = `${crypto.randomUUID()}.${fileExt}`;
+  const fileName = `${uid()}.${fileExt}`;
   const { error } = await supabase.storage.from("portfolio").upload(fileName, file);
   if (error) {
     console.error("Error al subir imagen:", error);

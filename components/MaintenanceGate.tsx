@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
 import MaintenanceScreen from "@/components/MaintenanceScreen";
+import { uid } from "@/utils/uid";
 
 type State = { on: boolean; message: string };
 const DEFAULT_MSG = "Estamos en mantenimiento.";
@@ -33,7 +34,7 @@ export default function MaintenanceGate() {
 
     // El evento ya trae el valor nuevo: no hace falta volver a consultar
     const channel = supabase
-      .channel(`maintenance-rt-${crypto.randomUUID()}`)
+      .channel(`maintenance-rt-${uid()}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "system_settings" }, (payload) => {
         const row = payload.new as any;
         setState({ on: !!row.maintenance_mode, message: row.maintenance_message || DEFAULT_MSG });

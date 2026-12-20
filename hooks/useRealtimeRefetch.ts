@@ -2,6 +2,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { createClient } from "@/utils/supabase/client";
+import { uid } from "@/utils/uid";
 
 type Source = {
   table: string;
@@ -60,7 +61,7 @@ export function useRealtimeRefetch(
       timer = setTimeout(() => callbackRef.current(change), debounceMs);
     };
 
-    let channel = supabase.channel(`${name}-${crypto.randomUUID()}`);
+    let channel = supabase.channel(`${name}-${uid()}`);
     (JSON.parse(sourcesKey) as Source[]).forEach((s) => {
       channel = channel.on(
         "postgres_changes",

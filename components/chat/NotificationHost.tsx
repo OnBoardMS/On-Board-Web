@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { X } from 'lucide-react';
 import { usePanelT } from '@/hooks/usePanelT';
+import { uid } from '@/utils/uid';
 
 type Toast = { id: string; title: string; body: string; avatar: string; };
 
@@ -53,7 +54,7 @@ export function NotificationHost() {
         const senderAvatar = profile?.avatar_url || `https://ui-avatars.com/api/?name=${senderName}&background=random`;
 
         const newToast = {
-          id: crypto.randomUUID(),
+          id: uid(),
           title: senderName,
           body: msg.content.slice(0, 80),
           avatar: senderAvatar,

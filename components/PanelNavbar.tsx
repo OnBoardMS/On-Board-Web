@@ -3,6 +3,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/utils/supabase/client";
+import { forgetPushDevice } from "@/utils/push";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { User, LogOut, Settings, ChevronDown, Menu, Bell, Globe, Check } from "lucide-react";
@@ -52,6 +53,8 @@ export default function PanelNavbar({ title }: { title: string }) {
        const pastDate = new Date(Date.now() - 10 * 60000).toISOString();
        await supabase.from("profiles").update({ last_seen_at: pastDate }).eq("id", user.id);
     }
+    // Este dispositivo deja de recibir notificaciones push de esta cuenta
+    await forgetPushDevice(supabase);
     await supabase.auth.signOut();
     router.push("/panel/login");
   };

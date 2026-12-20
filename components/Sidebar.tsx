@@ -10,6 +10,7 @@ import {
   ShieldCheck, History, Terminal, Code2,
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
+import { forgetPushDevice } from "@/utils/push";
 import { useMemo, useState, useEffect } from "react";
 import { useSession } from "./SessionProvider";
 import { usePanelT } from "@/hooks/usePanelT";
@@ -37,6 +38,8 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   }, [pathname]);
 
   const handleLogout = async () => {
+    // Este dispositivo deja de recibir notificaciones push de esta cuenta
+    await forgetPushDevice(supabase);
     await supabase.auth.signOut();
     router.push("/panel/login");
   };

@@ -98,6 +98,35 @@ export async function disablePush(supabase: SupabaseClient): Promise<PushStatus>
 }
 
 /**
+ * ¿La notificación de este mensaje ya la va a mostrar el service worker (push)?
+ * Misma regla que en public/sw.js: Chrome/Edge callan el push si el panel está a la vista;
+ * Safari y Firefox lo muestran siempre. Sirve para no mostrar el mismo aviso dos veces.
+ */
+export async function pushWillNotify() {
+  if (typeof window === "undefined" || !hasPushApi() || !publicKey()) return false;
+  if (Notification.permission !== "granted") return false;
+  const sub = await getSubscription().catch(() => null);
+  if (!sub) return false;
+  const swCanStaySilent = "userAgentData" in navigator;
+  return document.visibilityState === "hidden" || !swCanStaySilent;
+}
+
+/**
+ * Al cerrar sesión: este dispositivo deja de recibir notificaciones de esta cuenta.
+ * Se quita de Supabase pero se conserva el permiso del navegador: al volver a entrar
+ * (con cualquier cuenta), el dispositivo se guarda de nuevo para esa cuenta.
+ * Nunca demora el cierre de sesión más de 2 segundos.
+ */
+export async function forgetPushDevice(supabase: SupabaseClient) {
+  if (typeof window === "undefined" || !hasPushApi()) return;
+  const work = (async () => {
+    const sub = await getSubscription();
+    if (sub) await supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+  })().catch(() => {});
+  await Promise.race([work, new Promise((r) => setTimeout(r, 2000))]);
+}
+
+/**
  * Al abrir el panel: registra el service worker y, si este dispositivo ya tenía las
  * notificaciones activas, vuelve a guardar su buzón (por si cambió o se borró).
  */

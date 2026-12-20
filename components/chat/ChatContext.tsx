@@ -7,6 +7,7 @@ import { showBrowserNotification, ensureNotificationPermission } from '@/utils/n
 import { usePresence } from './hooks/usePresence';
 import { usePanelT } from '@/hooks/usePanelT';
 import { useResyncOnResume } from '@/hooks/useResyncOnResume';
+import { pushWillNotify } from '@/utils/push';
 
 export type InboxItem = {
   conversation_id: string;
@@ -129,6 +130,8 @@ export function ChatProvider({
         const senderAvatar = profile?.avatar_url || `https://ui-avatars.com/api/?name=${senderName}&background=random`;
 
         playNotificationSound();
+        // Si este dispositivo ya recibe la notificación push del servidor, no se repite aquí
+        if (await pushWillNotify()) return;
         showBrowserNotification({
           title: senderName,
           body: msg.content.slice(0, 100),

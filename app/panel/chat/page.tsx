@@ -1,12 +1,29 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, useMemo, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 // ChatScreen es un export con nombre: se importa con llaves
 import { ChatScreen } from "@/components/chat/ChatScreen";
 import { usePanelT } from "@/hooks/usePanelT";
 import { useVisualViewport } from "@/hooks/useVisualViewport";
+import { useChat } from "@/components/chat/ChatContext";
+
+// Al tocar una notificación de mensaje se llega a /panel/chat?c=<conversación>: se abre esa conversación
+function OpenFromNotification() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const { setActiveId } = useChat();
+  const conversationId = params.get("c");
+
+  useEffect(() => {
+    if (!conversationId) return;
+    setActiveId(conversationId);
+    router.replace("/panel/chat");
+  }, [conversationId, setActiveId, router]);
+
+  return null;
+}
 
 export default function ChatPage() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -37,6 +54,9 @@ export default function ChatPage() {
     // Celular: el chat ocupa exactamente el área visible (sobre el teclado), como una app.
     // Computadora: igual que antes, dentro del panel.
     <div data-chat-root className="chat-viewport fixed inset-x-0 top-[var(--vv-top,0px)] z-30 h-[var(--vv-height,100dvh)] overflow-hidden overscroll-none md:overflow-visible md:static md:z-auto md:h-full md:p-6">
+      <Suspense fallback={null}>
+        <OpenFromNotification />
+      </Suspense>
       <ChatScreen currentUserId={userId} />
     </div>
   );

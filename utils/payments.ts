@@ -12,7 +12,7 @@ export type Payment = {
 
 /** Cliente con los datos necesarios para cobrar (cuota fija, día de pago). */
 export type BillingClient = {
-  id: string; nombre: string; cuota: number | null; dia_pago: number | null;
+  id: string; nombre: string; cuota: number | null; dia_pago: number | null; dia_pago_2: number | null;
   estado: string; billing_type: 'fixed' | 'occasional';
 };
 
@@ -44,23 +44,36 @@ export function dueDateInMonth(monthStr: string, diaPago: number) {
   return `${monthStr}-${String(Math.min(diaPago, lastDay)).padStart(2, '0')}`;
 }
 
-/** Código de Postgres al chocar con el índice único de cuotas (una cuota fija por cliente y mes). */
+/** Código de Postgres al chocar con el índice único de cuotas (una cuota fija por cliente y fecha). */
 export const DUPLICATE_MONTHLY_CODE = '23505';
 
 /**
  * Cuotas mensuales que faltan por generar en el mes indicado (YYYY-MM):
- * clientes activos con cobro fijo, cuota y día de pago, que aún no tienen su cobro `fixed_monthly` del mes.
+ * clientes activos con cobro fijo, cuota y día de pago. Un cliente con segundo día de pago
+ * tiene dos cuotas en el mes (cada una por el monto de `cuota`); se generan solo las que faltan.
  */
 export function missingMonthlyCharges(clients: BillingClient[], payments: Payment[], monthStr: string) {
   return clients
     .filter(c => c.estado === 'Activo' && c.billing_type === 'fixed' && c.cuota && c.dia_pago)
-    .filter(c => !payments.some(p =>
-      p.client_id === c.id && p.payment_type === 'fixed_monthly' && p.vence.startsWith(monthStr)
-    ))
-    .map(c => ({
-      client_id: c.id, monto: c.cuota, vence: dueDateInMonth(monthStr, c.dia_pago as number),
-      estado: "Pendiente", nota: "Cuota mensual automática", payment_type: 'fixed_monthly' as const,
-    }));
+    .flatMap(c => {
+      const days = [c.dia_pago, c.dia_pago_2].filter((d): d is number => !!d).sort((a, b) => a - b);
+      // En meses cortos dos días pueden caer en la misma fecha (30 y 31 en febrero): una sola cuota
+      const dues = Array.from(new Set(days.map(d => dueDateInMonth(monthStr, d))));
+      const existing = payments.filter(p =>
+        p.client_id === c.id && p.payment_type === 'fixed_monthly' && p.vence.startsWith(monthStr)
+      );
+      const missing = dues.length - existing.length;
+      if (missing <= 0) return [];
+      // Si una cuota se movió de fecha a mano, cuenta igual: solo se crean las que faltan
+      return dues
+        .filter(vence => !existing.some(p => p.vence === vence))
+        .slice(0, missing)
+        .map(vence => ({
+          client_id: c.id, monto: c.cuota, vence, estado: "Pendiente",
+          nota: dues.length > 1 ? `Cuota mensual automática (${dues.indexOf(vence) + 1} de ${dues.length})` : "Cuota mensual automática",
+          payment_type: 'fixed_monthly' as const,
+        }));
+    });
 }
 
 export async function listPayments(supabase: SupabaseClient) {
@@ -74,7 +87,7 @@ export async function listPayments(supabase: SupabaseClient) {
 export async function listBillingClients(supabase: SupabaseClient) {
   const { data } = await supabase
     .from("clients")
-    .select("id, nombre, cuota, dia_pago, estado, billing_type")
+    .select("id, nombre, cuota, dia_pago, dia_pago_2, estado, billing_type")
     .order("nombre");
   return (data as BillingClient[] | null) ?? null;
 }

@@ -21,6 +21,7 @@ type Client = {
   servicios: string;
   cuota: number | null;
   dia_pago: number | null;
+  dia_pago_2: number | null;
   notas: string;
 };
 
@@ -48,6 +49,8 @@ export default function ClientsPage() {
   const [servicios, setServicios] = useState("");
   const [cuota, setCuota] = useState("");
   const [diaPago, setDiaPago] = useState("");
+  const [twicePerMonth, setTwicePerMonth] = useState(false);
+  const [diaPago2, setDiaPago2] = useState("");
   const [notas, setNotas] = useState("");
 
   useEffect(() => {
@@ -76,6 +79,7 @@ export default function ClientsPage() {
     setEditingClient(null);
     setNombre(""); setTipo("Cliente nuevo"); setEstado("Activo"); setBillingType('fixed');
     setContacto(""); setTelefono(""); setServicios(""); setCuota(""); setDiaPago(""); setNotas("");
+    setTwicePerMonth(false); setDiaPago2("");
     setIsModalOpen(true);
   };
 
@@ -85,17 +89,22 @@ export default function ClientsPage() {
     setBillingType(client.billing_type || 'fixed');
     setContacto(client.contacto || ""); setTelefono(client.telefono || ""); setServicios(client.servicios || "");
     setCuota(client.cuota?.toString() || ""); setDiaPago(client.dia_pago?.toString() || ""); setNotas(client.notas || "");
+    setTwicePerMonth(!!client.dia_pago_2); setDiaPago2(client.dia_pago_2?.toString() || "");
     setIsModalOpen(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const twice = billingType === 'fixed' && twicePerMonth;
+    if (twice && (!diaPago || !diaPago2)) { setToast({ message: C.needBothDays, type: "error" }); return; }
+    if (twice && Number(diaPago) === Number(diaPago2)) { setToast({ message: C.sameDays, type: "error" }); return; }
     setIsSaving(true);
     const payload = {
       nombre, tipo, estado, billing_type: billingType,
       contacto, telefono, servicios,
       cuota: billingType === 'fixed' && cuota ? Number(cuota) : null,
       dia_pago: billingType === 'fixed' && diaPago ? Number(diaPago) : null,
+      dia_pago_2: twice && diaPago2 ? Number(diaPago2) : null,
       notas
     };
 
@@ -152,6 +161,14 @@ export default function ClientsPage() {
     setIsProcessing(false);
   };
 
+  // Días de pago para la lista: "día 15" o "días 15 y 31" (de menor a mayor)
+  const payDaysText = (c: Client, short: boolean) => {
+    if (!c.dia_pago) return null;
+    if (!c.dia_pago_2) return short ? C.dayShort(c.dia_pago) : C.day(c.dia_pago);
+    const [a, b] = [c.dia_pago, c.dia_pago_2].sort((x, y) => x - y);
+    return short ? C.daysShort(a, b) : C.days(a, b);
+  };
+
   const filteredClients = clients.filter(c =>
     c.nombre.toLowerCase().includes(search.toLowerCase()) ||
     (c.contacto && c.contacto.toLowerCase().includes(search.toLowerCase())) ||
@@ -203,7 +220,7 @@ export default function ClientsPage() {
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
                     <div className="min-w-0"><dt className="text-panel-dim text-[12px]">{C.contact}</dt><dd className="text-brand-cream/90 truncate">{client.contacto || '-'}</dd>{client.telefono && <dd className="text-panel-muted text-[12px] tabular-nums">{client.telefono}</dd>}</div>
-                    <div><dt className="text-panel-dim text-[12px]">{C.fee}</dt><dd className="text-brand-cream/90 tabular-nums">{isOccasional ? <span className="text-panel-dim">{C.notApplicable}</span> : <>{client.cuota ? `$${client.cuota}` : '-'}{client.dia_pago && <span className="text-panel-muted text-[12px]"> · {C.dayShort(client.dia_pago)}</span>}</>}</dd></div>
+                    <div><dt className="text-panel-dim text-[12px]">{C.fee}</dt><dd className="text-brand-cream/90 tabular-nums">{isOccasional ? <span className="text-panel-dim">{C.notApplicable}</span> : <>{client.cuota ? `$${client.cuota}` : '-'}{client.cuota && client.dia_pago_2 ? <span className="text-panel-muted"> ×2</span> : null}{client.dia_pago && <span className="text-panel-muted text-[12px]"> · {payDaysText(client, true)}</span>}</>}</dd></div>
                     {client.servicios && <div className="col-span-2 min-w-0"><dt className="text-panel-dim text-[12px]">{C.services}</dt><dd className="text-brand-cream/90 truncate">{client.servicios}</dd></div>}
                   </dl>
                   <div className="mt-3 pt-3 border-t border-panel-line flex justify-end gap-2">
@@ -269,7 +286,8 @@ export default function ClientsPage() {
                           ) : (
                             <>
                               {client.cuota ? `$${client.cuota}` : '-'}
-                              {client.dia_pago && <p className="text-xs text-panel-dim">{C.day(client.dia_pago)}</p>}
+                              {client.cuota && client.dia_pago_2 ? <span className="text-panel-muted"> ×2</span> : null}
+                              {client.dia_pago && <p className="text-xs text-panel-dim">{payDaysText(client, false)}</p>}
                             </>
                           )}
                         </td>
@@ -364,14 +382,32 @@ export default function ClientsPage() {
                 {/* Solo si es cliente fijo */}
                 {billingType === 'fixed' && (
                   <>
+                    <div className="md:col-span-2">
+                      <label className="panel-label">{C.frequency}</label>
+                      <div className="flex gap-3">
+                        <button type="button" onClick={() => setTwicePerMonth(false)} className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-[background-color,color,box-shadow] duration-150 ${!twicePerMonth ? 'bg-blue-500 text-white shadow-cta ring-1 ring-blue-400' : 'bg-panel-bg text-panel-muted ring-1 ring-panel-line2 hover:text-brand-cream'}`}>
+                          {C.onceMonth}
+                        </button>
+                        <button type="button" onClick={() => setTwicePerMonth(true)} className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-[background-color,color,box-shadow] duration-150 ${twicePerMonth ? 'bg-blue-500 text-white shadow-cta ring-1 ring-blue-400' : 'bg-panel-bg text-panel-muted ring-1 ring-panel-line2 hover:text-brand-cream'}`}>
+                          {C.twiceMonth}
+                        </button>
+                      </div>
+                    </div>
                     <div>
-                      <label className="panel-label">{C.monthlyFee}</label>
+                      <label className="panel-label">{twicePerMonth ? C.feePerPayment : C.monthlyFee}</label>
                       <input type="number" step="0.01" value={cuota} onChange={e => setCuota(e.target.value)} className="panel-input" />
                     </div>
                     <div>
-                      <label className="panel-label">{C.payDay}</label>
-                      <input type="number" min="1" max="31" value={diaPago} onChange={e => setDiaPago(e.target.value)} className="panel-input" />
+                      <label className="panel-label">{twicePerMonth ? C.payDay1 : C.payDay}</label>
+                      <input type="number" min="1" max="31" required={twicePerMonth} value={diaPago} onChange={e => setDiaPago(e.target.value)} className="panel-input" />
                     </div>
+                    {twicePerMonth && (
+                      <div>
+                        <label className="panel-label">{C.payDay2}</label>
+                        <input type="number" min="1" max="31" required value={diaPago2} onChange={e => setDiaPago2(e.target.value)} className="panel-input" />
+                      </div>
+                    )}
+                    <p className={`text-xs text-panel-dim ${twicePerMonth ? 'self-end pb-3' : 'md:col-span-2 -mt-2'}`}>{C.lastDayHint}</p>
                   </>
                 )}
 

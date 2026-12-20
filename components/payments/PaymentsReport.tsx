@@ -3,7 +3,6 @@
 // Se monta directo en <body> y solo se ve al imprimir (ver @media print en globals.css).
 "use client";
 
-import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatDateMDY, formatDateTimeMDY } from "@/utils/formatDate";
 import type { Payment } from "@/utils/payments";
@@ -25,12 +24,11 @@ type Props = {
 };
 
 export default function PaymentsReport({ payments, filter, todayStr, generatedAt }: Props) {
-  // El portal solo existe en el navegador
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
   const { t } = usePanelT();
   const P = t.payments;
-  if (!mounted) return null;
+  // Solo se monta tras pulsar "Imprimir" (en el navegador). Se dibuja en el mismo paso,
+  // sin esperar otro render, para que ya esté en la página cuando se abre el diálogo.
+  if (typeof document === "undefined") return null;
 
   const rows = payments
     .filter(p => (filter === "pendiente" ? p.estado !== "Pagado" : filter === "pagados" ? p.estado === "Pagado" : true))

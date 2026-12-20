@@ -17,7 +17,7 @@ import PaymentsTable from "@/components/payments/PaymentsTable";
 import PaymentFormModal from "@/components/payments/PaymentFormModal";
 import MarkPaidDialog from "@/components/payments/MarkPaidDialog";
 import DeletePaymentDialog from "@/components/payments/DeletePaymentDialog";
-import PaymentsReport, { type ReportFilter } from "@/components/payments/PaymentsReport";
+import PaymentsReport, { REPORT_ELEMENT_ID, type ReportFilter } from "@/components/payments/PaymentsReport";
 import { usePanelT } from "@/hooks/usePanelT";
 import { formatDateMDY } from "@/utils/formatDate";
 import { Plus, Loader2, RefreshCw, Printer } from "lucide-react";
@@ -171,8 +171,25 @@ export default function PaymentsPage() {
     document.title = `${P.statement} - ${P.reportLabels[report.filter]} - ${formatDateMDY(todayISO()).replace(/\//g, '-')}`;
     const restore = () => { document.title = previousTitle; };
     window.addEventListener('afterprint', restore, { once: true });
-    const frame = requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('afterprint', restore); };
+    // Antes de abrir el diálogo se espera a que el reporte esté en la página y a que cargue el logo.
+    // La primera vez el diálogo se abría antes y se imprimía el panel en lugar del estado de cuenta.
+    let cancelled = false;
+    const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const waitForReport = async () => {
+      const start = performance.now();
+      let el = document.getElementById(REPORT_ELEMENT_ID);
+      while (!el && performance.now() - start < 3000) { await nextFrame(); el = document.getElementById(REPORT_ELEMENT_ID); }
+      const imgs = Array.from(el?.querySelectorAll('img') ?? []);
+      const loads = imgs.filter(img => !img.complete).map(img => new Promise<void>(resolve => {
+        img.addEventListener('load', () => resolve(), { once: true });
+        img.addEventListener('error', () => resolve(), { once: true });
+      }));
+      // Máximo 4 s esperando el logo para no quedarse colgado
+      await Promise.race([Promise.all(loads), new Promise(resolve => setTimeout(resolve, 4000))]);
+      await nextFrame(); await nextFrame();
+    };
+    waitForReport().then(() => { if (!cancelled) window.print(); });
+    return () => { cancelled = true; window.removeEventListener('afterprint', restore); };
   }, [report?.request]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filteredPayments = payments.filter(p => {

@@ -7,6 +7,7 @@ import { createClient } from "@/utils/supabase/client";
 import { useSession } from "@/components/SessionProvider";
 import { Camera, Save, Lock, AtSign, Mail } from "lucide-react";
 import { usePanelT } from "@/hooks/usePanelT";
+import PushSettings from "@/components/PushSettings";
 
 export default function ProfilePage() {
   const supabase = createClient();
@@ -236,6 +237,9 @@ export default function ProfilePage() {
             </button>
           </form>
         </section>
+
+        {/* SECCIÓN 3: NOTIFICACIONES PUSH (por dispositivo) */}
+        <PushSettings onToast={setToast} />
 
       </div>
 

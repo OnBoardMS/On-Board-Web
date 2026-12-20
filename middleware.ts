@@ -76,7 +76,8 @@ export async function middleware(request: NextRequest) {
 
   // ---- Mantenimiento: se bloquea en el servidor, antes de cargar la página ----
   const isFile = /\.[a-z0-9]+$/i.test(path) // sw.js, manifest, etc.
-  const exempt = isFile || path === '/maintenance' || path === '/panel/login'
+  // /api/push/message lo llama Supabase (no un usuario) y se protege con su propia clave secreta
+  const exempt = isFile || path === '/maintenance' || path === '/panel/login' || path === '/api/push/message'
 
   if (!exempt) {
     const maintenance = await getMaintenance()

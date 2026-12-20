@@ -17,12 +17,13 @@ import { useRealtimeRefetch } from "@/hooks/useRealtimeRefetch";
 import { usePanelT } from "@/hooks/usePanelT";
 import { listJobs, sortJobs, type Job } from "@/utils/jobs";
 import { computePaymentTotals, listPayments, type Payment } from "@/utils/payments";
+import { assigneeLabel } from "@/utils/visits";
 import { NASHVILLE_TZ, formatDateMDY, formatShortMD, formatTime12h, todayNashville } from "@/utils/formatDate";
 
 type Visit = {
   id: string; titulo: string; fecha: string; hora: string | null; lugar: string | null;
   client?: { nombre: string } | null;
-  assigned?: { first_name: string; last_name: string } | null;
+  assigned_ids?: string[] | null;
 };
 
 type Member = { id: string; first_name: string; last_name: string; color: string | null; role: string };
@@ -50,6 +51,11 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   const today = todayNashville();
+  // Último día del mes actual (Nashville): la agenda del Dashboard va de hoy a fin de mes
+  const monthEnd = useMemo(() => {
+    const [y, m] = today.split("-").map(Number);
+    return `${today.slice(0, 7)}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`;
+  }, [today]);
 
   const fetchJobs = useCallback(async () => {
     const data = await listJobs(supabase, isDesigner && profile?.id ? profile.id : undefined);
@@ -66,11 +72,13 @@ export default function DashboardPage() {
     if (!isAdminOrAbove) return;
     const { data } = await supabase
       .from("visits")
-      .select("*, client:clients(nombre), assigned:profiles(first_name, last_name)")
-      .eq("fecha", today)
+      .select("*, client:clients(nombre)")
+      .gte("fecha", today)
+      .lte("fecha", monthEnd)
+      .order("fecha", { ascending: true })
       .order("hora", { ascending: true });
     if (data) setVisits(data as Visit[]);
-  }, [supabase, isAdminOrAbove, today]);
+  }, [supabase, isAdminOrAbove, today, monthEnd]);
 
   const fetchTeam = useCallback(async () => {
     const { data } = await supabase
@@ -105,6 +113,7 @@ export default function DashboardPage() {
 
   const onlineFirst = [...team].sort((a, b) => Number(!!onlineUsers[b.id]) - Number(!!onlineUsers[a.id]));
   const onlineCount = team.filter(m => onlineUsers[m.id]).length;
+  const teamFirstNames = useMemo(() => Object.fromEntries(team.map(m => [m.id, m.first_name])), [team]);
 
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: NASHVILLE_TZ }).format(new Date());
   const todayLabel = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${formatDateMDY(today)}`;
@@ -201,23 +210,26 @@ export default function DashboardPage() {
                   <section className="bg-panel-surface rounded-2xl shadow-card p-5 sm:p-6">
                     <header className="flex items-center justify-between">
                       <h3 className="flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.01em] text-brand-cream">
-                        <CalendarDays className="h-4 w-4 text-blue-400" /> {d.todaySchedule}
+                        <CalendarDays className="h-4 w-4 text-blue-400" /> {d.monthSchedule}
                       </h3>
                       <Link href="/panel/calendar" className="text-[13px] font-medium text-blue-400 hover:text-blue-300">{d.open}</Link>
                     </header>
                     {visits.length === 0 ? (
-                      <p className="mt-4 text-sm text-panel-dim">{d.nothingToday}</p>
+                      <p className="mt-4 text-sm text-panel-dim">{d.nothingMonth}</p>
                     ) : (
-                      <ul className="mt-4 space-y-3">
+                      <ul className="mt-4 space-y-3 max-h-[440px] overflow-y-auto overscroll-contain -mr-2 pr-2">
                         {visits.map(v => (
                           <li key={v.id} className="flex gap-3">
-                            <span className="w-[68px] shrink-0 pt-0.5 text-[12.5px] font-semibold text-blue-400 tabular-nums">{v.hora ? formatTime12h(v.hora) : t.common.allDay}</span>
+                            <span className="w-[68px] shrink-0 pt-0.5 tabular-nums">
+                              <span className={`block text-[12.5px] font-semibold ${v.fecha === today ? "text-blue-400" : "text-brand-cream/85"}`}>{v.fecha === today ? t.calendar.today : formatShortMD(v.fecha)}</span>
+                              <span className="block text-[12px] text-blue-400">{v.hora ? formatTime12h(v.hora) : t.common.allDay}</span>
+                            </span>
                             <div className="min-w-0">
-                              <p className="truncate text-[14px] font-semibold text-brand-cream">{v.titulo}</p>
-                              <p className="truncate text-[12.5px] text-panel-dim">
-                                {[v.client?.nombre, v.assigned?.first_name].filter(Boolean).join(" · ")}
+                              <p className="text-[14px] font-semibold leading-snug text-brand-cream [overflow-wrap:anywhere]">{v.titulo}</p>
+                              <p className="mt-0.5 text-[12.5px] text-panel-dim [overflow-wrap:anywhere]">
+                                {[v.client?.nombre, assigneeLabel(v.assigned_ids, teamFirstNames)].filter(Boolean).join(" · ")}
                               </p>
-                              {v.lugar && <p className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-panel-dim"><MapPin className="h-3 w-3 shrink-0" />{v.lugar}</p>}
+                              {v.lugar && <p className="mt-0.5 flex items-start gap-1 text-[12px] text-panel-dim [overflow-wrap:anywhere]"><MapPin className="h-3 w-3 shrink-0 mt-[3px]" />{v.lugar}</p>}
                             </div>
                           </li>
                         ))}

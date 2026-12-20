@@ -11,15 +11,15 @@ import { formatShortMD, todayNashville, todayNashvilleAsDate, formatTime12h } fr
 import { DatePickerMDY } from "@/components/DatePickerMDY";
 import { TimePicker12h } from "@/components/TimePicker12h";
 import { usePanelT } from "@/hooks/usePanelT";
+import { assigneeLabel } from "@/utils/visits";
 import { 
   ChevronLeft, ChevronRight, Plus, X, Loader2, Clock, MapPin, Search, User, AlertTriangle, Calendar as CalendarIcon 
 } from "lucide-react";
 
 type Visit = {
   id: string; titulo: string; client_id: string | null; fecha: string;
-  hora: string | null; assigned_to: string | null; lugar: string | null;
+  hora: string | null; assigned_ids: string[] | null; lugar: string | null;
   notas: string | null; client?: { nombre: string };
-  assigned?: { first_name: string; last_name: string };
 };
 
 type ClientOption = { id: string; nombre: string };
@@ -70,7 +70,7 @@ export default function CalendarPage() {
   const [clientId, setClientId] = useState("");
   const [fecha, setFecha] = useState("");
   const [hora, setHora] = useState("");
-  const [assignedTo, setAssignedTo] = useState("");
+  const [assignedIds, setAssignedIds] = useState<string[]>([]);
   const [lugar, setLugar] = useState("");
   const [notas, setNotas] = useState("");
   const [searchClient, setSearchClient] = useState("");
@@ -83,7 +83,7 @@ export default function CalendarPage() {
     return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   }, [currentDate]);
 
-  const VISIT_SELECT = `*, client:clients(nombre), assigned:profiles(first_name, last_name)`;
+  const VISIT_SELECT = `*, client:clients(nombre)`;
 
   // Mismo orden que la consulta: por hora, y las visitas sin hora al final
   const sortVisits = (list: any[]) =>
@@ -98,7 +98,7 @@ export default function CalendarPage() {
   const syncVisit = useCallback(async (id: string) => {
     const { data } = await supabase.from("visits").select(VISIT_SELECT).eq("id", id).maybeSingle();
     const inWeek = !!data && data.fecha >= formatIso(weekDays[0]) && data.fecha <= formatIso(weekDays[6]);
-    const visible = inWeek && !(isDesigner && profile?.id && data!.assigned_to !== profile.id);
+    const visible = inWeek && !(isDesigner && profile?.id && !(data!.assigned_ids || []).includes(profile.id));
     setVisits(prev => {
       const rest = prev.filter(v => v.id !== id);
       return visible ? sortVisits([...rest, data as any]) : rest;
@@ -115,7 +115,7 @@ export default function CalendarPage() {
       .select(VISIT_SELECT)
       .gte("fecha", startStr).lte("fecha", endStr)
       .order("hora", { ascending: true });
-    if (isDesigner && profile?.id) query = query.eq('assigned_to', profile.id);
+    if (isDesigner && profile?.id) query = query.contains('assigned_ids', [profile.id]);
     const { data } = await query;
     if (data) setVisits(data as any[]);
     setLoading(false);
@@ -130,11 +130,12 @@ export default function CalendarPage() {
       setLoadingForm(true);
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { setLoadingForm(false); return; }
+      // Nombres del equipo: para mostrar a los responsables en las tarjetas (todos los roles)
+      const { data: p } = await supabase.from("profiles").select("id, first_name, last_name").neq("role", "pending").order("first_name");
+      if (p) setProfiles(p);
       if (isAdminOrSupervisor) {
         const { data: c } = await supabase.from("clients").select("id, nombre").order("nombre");
-        const { data: p } = await supabase.from("profiles").select("id, first_name, last_name").neq("role", "pending").order("first_name");
         if (c) setClients(c);
-        if (p) setProfiles(p);
       }
       setLoadingForm(false);
     };
@@ -159,7 +160,7 @@ export default function CalendarPage() {
     setEditingVisit(null);
     setTitulo(""); setClientId(""); setSearchClient("");
     setFecha(presetDate || todayNashville()); setHora("");
-    setAssignedTo(""); setSearchUser(""); setLugar(""); setNotas("");
+    setAssignedIds([]); setSearchUser(""); setLugar(""); setNotas("");
     setIsModalOpen(true);
   };
 
@@ -167,7 +168,7 @@ export default function CalendarPage() {
     setEditingVisit(visit);
     setTitulo(visit.titulo); setClientId(visit.client_id || ""); setSearchClient(visit.client?.nombre || "");
     setFecha(visit.fecha); setHora(visit.hora || "");
-    setAssignedTo(visit.assigned_to || ""); setSearchUser(visit.assigned ? `${visit.assigned.first_name} ${visit.assigned.last_name}` : "");
+    setAssignedIds(visit.assigned_ids || []); setSearchUser("");
     setLugar(visit.lugar || ""); setNotas(visit.notas || "");
     setIsModalOpen(true);
   };
@@ -180,7 +181,7 @@ export default function CalendarPage() {
       return;
     }
     setIsSaving(true);
-    const payload = { titulo, client_id: clientId || null, fecha, hora: hora || null, assigned_to: assignedTo || null, lugar: lugar || null, notas: notas || null };
+    const payload = { titulo, client_id: clientId || null, fecha, hora: hora || null, assigned_ids: assignedIds, lugar: lugar || null, notas: notas || null };
     if (editingVisit) {
       const { error } = await supabase.from("visits").update(payload).eq("id", editingVisit.id);
       if (error) setToast({ message: t.common.errorPrefix + error.message, type: "error" });
@@ -204,7 +205,10 @@ export default function CalendarPage() {
   };
 
   const filteredClients = clients.filter(c => c.nombre.toLowerCase().includes(searchClient.toLowerCase()));
-  const filteredUsers = profiles.filter(p => `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchUser.toLowerCase()));
+  const filteredUsers = profiles.filter(p => !assignedIds.includes(p.id) && `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchUser.toLowerCase()));
+  const fullName = (p: ProfileOption) => `${p.first_name} ${p.last_name || ""}`.trim();
+  const firstNames = Object.fromEntries(profiles.map(p => [p.id, p.first_name]));
+  const profileById = Object.fromEntries(profiles.map(p => [p.id, p]));
   const todayStr = todayNashville();
 
   return (
@@ -279,7 +283,7 @@ export default function CalendarPage() {
                           <h4 className="mt-1.5 text-[14.5px] font-semibold leading-snug text-brand-cream line-clamp-2">{visit.titulo}</h4>
                           <p className="text-[13px] text-blue-400/90 mt-0.5 truncate">{visit.client?.nombre || t.common.noClient}</p>
                           <div className="flex flex-wrap gap-1.5 mt-2.5">
-                            {visit.assigned && <span className="text-[11px] text-panel-muted bg-white/[0.05] px-2 py-0.5 rounded-md flex items-center gap-1"><User className="h-3 w-3" /> {visit.assigned.first_name}</span>}
+                            {assigneeLabel(visit.assigned_ids, firstNames) && <span className="text-[11px] text-panel-muted bg-white/[0.05] px-2 py-0.5 rounded-md flex items-center gap-1 max-w-full"><User className="h-3 w-3 shrink-0" /> <span className="truncate">{assigneeLabel(visit.assigned_ids, firstNames)}</span></span>}
                             {visit.lugar && <span className="text-[11px] text-panel-muted bg-white/[0.05] px-2 py-0.5 rounded-md flex items-center gap-1 max-w-full"><MapPin className="h-3 w-3 shrink-0" /> <span className="truncate">{visit.lugar}</span></span>}
                           </div>
                         </div>
@@ -364,25 +368,39 @@ export default function CalendarPage() {
                   </div>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-                <div className="relative">
-                  <label className="panel-label">{A.responsible}</label>
-                  <div className="relative">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
-                    <input type="text" value={searchUser} onChange={e => { setSearchUser(e.target.value); setShowUserDrop(true); setAssignedTo(""); }} onFocus={() => setShowUserDrop(true)} onBlur={() => setTimeout(() => setShowUserDrop(false), 200)} placeholder={loadingForm ? A.loading : A.search} className="panel-input pl-10" disabled={loadingForm} />
+              <div className="relative">
+                <label className="panel-label">{A.responsible}</label>
+                {assignedIds.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {assignedIds.map(id => {
+                      const p = profileById[id];
+                      const name = p ? fullName(p) : A.formerUser;
+                      return (
+                        <span key={id} className="inline-flex items-center gap-1 rounded-lg bg-blue-500/10 pl-2.5 pr-1 py-1 text-[13px] font-medium text-blue-300">
+                          {name}
+                          <button type="button" onClick={() => setAssignedIds(prev => prev.filter(x => x !== id))} aria-label={A.removeAssignee(name)} className="grid h-5 w-5 place-items-center rounded-md text-blue-300/80 hover:bg-white/[0.08] hover:text-brand-cream">
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </span>
+                      );
+                    })}
                   </div>
-                  {showUserDrop && searchUser && !loadingForm && (
-                    <div className="absolute z-10 w-full mt-1.5 bg-panel-raised rounded-xl shadow-pop p-1 max-h-44 overflow-y-auto animate-pop-in origin-top">
-                      {filteredUsers.length === 0 ? <div className="p-3 text-sm text-panel-dim">{A.notFound}</div> : filteredUsers.map(p => (
-                        <button key={p.id} type="button" onClick={() => { setAssignedTo(p.id); setSearchUser(`${p.first_name} ${p.last_name}`); setShowUserDrop(false); }} className="w-full text-left rounded-lg px-3 py-2 text-sm text-brand-cream/90 hover:bg-white/[0.06]">{p.first_name} {p.last_name}</button>
-                      ))}
-                    </div>
-                  )}
+                )}
+                <div className="relative">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-panel-dim pointer-events-none" />
+                  <input type="text" value={searchUser} onChange={e => { setSearchUser(e.target.value); setShowUserDrop(true); }} onFocus={() => setShowUserDrop(true)} onBlur={() => setTimeout(() => setShowUserDrop(false), 200)} placeholder={loadingForm ? A.loading : assignedIds.length > 0 ? A.addAnother : A.search} className="panel-input pl-10" disabled={loadingForm} />
                 </div>
-                <div>
-                  <label className="panel-label">{A.place}</label>
-                  <input type="text" value={lugar} onChange={e => setLugar(e.target.value)} placeholder={A.placePlaceholder} className="panel-input" />
-                </div>
+                {showUserDrop && searchUser && !loadingForm && (
+                  <div className="absolute z-10 w-full mt-1.5 bg-panel-raised rounded-xl shadow-pop p-1 max-h-44 overflow-y-auto animate-pop-in origin-top">
+                    {filteredUsers.length === 0 ? <div className="p-3 text-sm text-panel-dim">{A.notFound}</div> : filteredUsers.map(p => (
+                      <button key={p.id} type="button" onClick={() => { setAssignedIds(prev => [...prev, p.id]); setSearchUser(""); setShowUserDrop(false); }} className="w-full text-left rounded-lg px-3 py-2 text-sm text-brand-cream/90 hover:bg-white/[0.06]">{p.first_name} {p.last_name}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="panel-label">{A.place}</label>
+                <input type="text" value={lugar} onChange={e => setLugar(e.target.value)} placeholder={A.placePlaceholder} className="panel-input" />
               </div>
               <div>
                 <label className="panel-label">{A.notes}</label>

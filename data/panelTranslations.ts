@@ -47,6 +47,8 @@ const es = {
     logout: "Cerrar Sesión",
   },
   common: {
+    newVersion: "Hay una versión nueva del panel.",
+    update: "Actualizar",
     loading: "Cargando",
     noClient: "Sin cliente",
     noDate: "Sin fecha",
@@ -823,6 +825,8 @@ const en: PanelDictionary = {
     logout: "Log Out",
   },
   common: {
+    newVersion: "A new version of the panel is available.",
+    update: "Update",
     loading: "Loading",
     noClient: "No client",
     noDate: "No date",

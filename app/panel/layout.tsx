@@ -11,6 +11,7 @@ import MaintenanceGate from '@/components/MaintenanceGate';
 import { NotificationProvider } from '@/components/NotificationContext';
 import { SessionSplash } from '@/components/PanelSplash';
 import PushRegistrar from '@/components/PushRegistrar';
+import AppUpdater from '@/components/AppUpdater';
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -34,6 +35,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     <SessionProvider>
       <SessionSplash />
       <PushRegistrar />
+      <AppUpdater />
       <MaintenanceGate />
       <NotificationProvider>
         <ChatProviderWrapper>

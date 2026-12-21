@@ -181,7 +181,7 @@ export default function WebShowcase() {
   const layer = "absolute inset-x-0 top-20 bottom-6 flex flex-col items-center justify-center gap-8 lg:top-24 lg:bottom-8 lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-12";
 
   return (
-    <section id="paginas-web" className="relative scroll-mt-24 bg-white">
+    <section id="paginas-web" className="relative scroll-mt-24 rounded-[28px] border-y-4 border-brand-cream bg-brand-cream shadow-[0_-3px_12px_-3px_rgba(237,234,225,0.45),0_3px_12px_-3px_rgba(237,234,225,0.45),inset_0_6px_8px_-6px_rgba(200,190,165,0.35),inset_0_-6px_8px_-6px_rgba(200,190,165,0.35)] sm:rounded-[40px]">
       <div ref={trackRef} className="relative h-[580vh] lg:h-[650vh]">
         <div ref={stageRef} className="sticky top-0 h-[100lvh] overflow-hidden">
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_55%,rgba(52,101,149,0.07),transparent_70%)]" />
@@ -317,7 +317,7 @@ function PlansCarousel({ plans, from }: { plans: readonly Plan[]; from: string }
                         return (
               <div key={plan.name} className="flex min-w-0 flex-[0_0_86%] border-l border-gray-200 sm:flex-[0_0_56%] lg:flex-[0_0_33.3333%]">
                 <div
-                  className={`flex w-full flex-col bg-white px-7 py-8 transition-all duration-500 sm:px-9 lg:px-10 ${
+                  className={`flex w-full flex-col bg-brand-cream px-7 py-8 transition-all duration-500 sm:px-9 lg:px-10 ${
                     active ? "scale-100 opacity-100" : "scale-[0.9] opacity-60"
                   }`}
                 >

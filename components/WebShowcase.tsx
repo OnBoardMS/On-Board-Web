@@ -98,10 +98,18 @@ export default function WebShowcase() {
     // (Mueve el envoltorio interior; la posición la lleva solo la línea de tiempo principal.)
     const introY = () => -(offsetIn(laptop, stage).y + laptopY() + (laptop.offsetHeight * (1 + centerScale())) / 2);
     const introEase = gsap.parseEase("power1.out");
-    const placeIntro = (progress: number) => {
-      // En celular y tablet la laptop sube con la sección sin moverla por código: allí el scroll va por un hilo
-      // aparte y la corrección llegaba un cuadro tarde, por eso la tapa daba saltitos al deslizar.
-      if (progress >= 1 || !isDesktop()) { gsap.set(laptopIntro, { autoAlpha: 1, y: 0 }); return; }
+    // En celular y tablet el scroll va por un hilo aparte y una corrección inmediata llegaba un cuadro tarde
+    // (la tapa daba saltitos). Allí la laptop también sale de la franja, pero se mueve suavizada hacia su
+    // posición y sin el tope del borde de abajo.
+    const introSmooth = gsap.quickTo(laptopIntro, "y", { duration: 0.35, ease: "power2.out" });
+    const placeIntro = (progress: number, immediate = false) => {
+      if (!isDesktop()) {
+        const y = progress >= 1 ? 0 : introY() * (1 - introEase(progress));
+        if (immediate) { gsap.set(laptopIntro, { autoAlpha: 1, y }); introSmooth(y, y); }
+        else { gsap.set(laptopIntro, { autoAlpha: 1 }); introSmooth(y); }
+        return;
+      }
+      if (progress >= 1) { gsap.set(laptopIntro, { autoAlpha: 1, y: 0 }); return; }
       const current = Number(gsap.getProperty(laptopIntro, "y")) || 0;
       const bottom = lid.getBoundingClientRect().bottom - current; // borde de abajo de la tapa sin este desplazamiento
       const margin = Math.max(32, window.innerHeight * 0.07);
@@ -114,7 +122,7 @@ export default function WebShowcase() {
       start: "top bottom",
       end: "top top",
       onUpdate: (self) => placeIntro(self.progress),
-      onRefresh: (self) => placeIntro(self.progress),
+      onRefresh: (self) => placeIntro(self.progress, true),
     });
 
     const tl = gsap.timeline({

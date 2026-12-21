@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Loader2 } from "lucide-react";
 
 interface Props {
@@ -35,7 +36,9 @@ export function PortfolioGalleryModal({ title, images, onClose }: Props) {
     return () => { document.body.style.overflow = 'auto'; };
   }, []);
 
-  return (
+  // Se monta directo en <body>: dentro de Trabajos recientes quedaba atrapada debajo de la sección
+  // Páginas web y de la barra de navegación (que van en capas superiores).
+  return createPortal(
     <div className="fixed inset-0 z-[100] bg-neutral-950/95 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-300">
       <div className="sticky top-0 w-full flex justify-between items-center p-4 sm:p-6 bg-neutral-950/80 backdrop-blur-md z-10 border-b border-white/10">
         <h2 className="text-white font-display text-xl sm:text-2xl font-semibold truncate pr-4">{title}</h2>
@@ -54,6 +57,7 @@ export function PortfolioGalleryModal({ title, images, onClose }: Props) {
           ))}
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }

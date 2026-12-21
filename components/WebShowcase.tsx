@@ -21,6 +21,9 @@ import { useLanguage } from "./LanguageContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Precios ocultos temporalmente mientras se definen. Cambiar a true para volver a mostrarlos.
+const SHOW_PRICES = false;
+
 type Ref = React.RefObject<HTMLDivElement>;
 
 // Distancia desde la posición final de un elemento hasta el centro de su capa (sin contar transformaciones).
@@ -96,7 +99,9 @@ export default function WebShowcase() {
     const introY = () => -(offsetIn(laptop, stage).y + laptopY() + (laptop.offsetHeight * (1 + centerScale())) / 2);
     const introEase = gsap.parseEase("power1.out");
     const placeIntro = (progress: number) => {
-      if (progress >= 1) { gsap.set(laptopIntro, { autoAlpha: 1, y: 0 }); return; }
+      // En celular y tablet la laptop sube con la sección sin moverla por código: allí el scroll va por un hilo
+      // aparte y la corrección llegaba un cuadro tarde, por eso la tapa daba saltitos al deslizar.
+      if (progress >= 1 || !isDesktop()) { gsap.set(laptopIntro, { autoAlpha: 1, y: 0 }); return; }
       const current = Number(gsap.getProperty(laptopIntro, "y")) || 0;
       const bottom = lid.getBoundingClientRect().bottom - current; // borde de abajo de la tapa sin este desplazamiento
       const margin = Math.max(32, window.innerHeight * 0.07);
@@ -170,7 +175,7 @@ export default function WebShowcase() {
   return (
     <section id="paginas-web" className="relative scroll-mt-24 bg-white">
       <div ref={trackRef} className="relative h-[580vh] lg:h-[650vh]">
-        <div ref={stageRef} className="sticky top-0 h-[100svh] overflow-hidden">
+        <div ref={stageRef} className="sticky top-0 h-[100lvh] overflow-hidden">
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_55%,rgba(52,101,149,0.07),transparent_70%)]" />
 
           <div className="relative mx-auto h-full max-w-7xl px-5 sm:px-8">
@@ -216,7 +221,7 @@ export default function WebShowcase() {
           <div className="mx-auto mb-12 max-w-2xl text-center">
             <span className="text-[0.7rem] font-medium uppercase tracking-[0.2em] text-blue-500">{w.label}</span>
             <h2 className="mt-4 font-display text-3xl font-medium tracking-tight text-brand-dark sm:text-5xl"><Emphasis text={w.plansTitle} /></h2>
-            <p className="mt-5 text-sm text-gray-600 sm:text-base">{w.plansSubtitle}</p>
+            <p className="mt-5 text-sm text-gray-600 sm:text-base">{SHOW_PRICES ? w.plansSubtitle : w.plansSubtitleNoPrices}</p>
           </div>
         </Reveal>
 
@@ -231,11 +236,13 @@ export default function WebShowcase() {
               <span className="text-[0.7rem] font-medium uppercase tracking-[0.2em] text-blue-500">{w.careLabel}</span>
               <h3 className="mt-4 font-display text-2xl font-medium tracking-tight text-brand-dark sm:text-3xl">{w.careTitle}</h3>
               <p className="mt-4 max-w-md text-base leading-relaxed text-gray-600">{w.careText}</p>
-              <p className="mt-6 flex items-baseline gap-2">
-                <span className="text-sm text-gray-500">{w.from}</span>
-                <span className="font-display text-4xl font-bold text-blue-500">{w.carePrice}</span>
-                <span className="text-sm text-gray-500">{w.perMonth}</span>
-              </p>
+              {SHOW_PRICES && (
+                <p className="mt-6 flex items-baseline gap-2">
+                  <span className="text-sm text-gray-500">{w.from}</span>
+                  <span className="font-display text-4xl font-bold text-blue-500">{w.carePrice}</span>
+                  <span className="text-sm text-gray-500">{w.perMonth}</span>
+                </p>
+              )}
             </div>
             <div className="border-t border-gray-200 py-10 sm:py-12 lg:border-l lg:border-t-0 lg:pl-14">
               <span className="text-[0.7rem] font-medium uppercase tracking-[0.2em] text-blue-500">{w.extrasLabel}</span>
@@ -308,10 +315,12 @@ function PlansCarousel({ plans, from }: { plans: readonly Plan[]; from: string }
                 >
                   <h3 className="font-display text-xl font-semibold text-brand-dark">{plan.name}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-gray-600">{plan.desc}</p>
-                  <p className="mt-6 flex items-baseline gap-2">
-                    <span className="text-sm text-gray-500">{from}</span>
-                    <span className="font-display text-4xl font-bold text-blue-500">{plan.price}</span>
-                  </p>
+                  {SHOW_PRICES && (
+                    <p className="mt-6 flex items-baseline gap-2">
+                      <span className="text-sm text-gray-500">{from}</span>
+                      <span className="font-display text-4xl font-bold text-blue-500">{plan.price}</span>
+                    </p>
+                  )}
                   <ul className="mt-6 space-y-3 border-t border-gray-200 pt-6">
                     {plan.items.map((item) => (
                       <li key={item} className="flex items-start gap-3 text-sm leading-relaxed text-gray-700">
@@ -384,7 +393,7 @@ function TextBlock({ label, title, text, points }: { label: string; title: strin
       <h2 className="mt-3 text-balance font-display text-[2.1rem] font-medium leading-[1.12] text-brand-dark sm:text-4xl lg:text-[2.6rem] xl:text-5xl"><Emphasis text={title} /></h2>
       <p className="mt-4 text-base leading-relaxed text-gray-600">{text}</p>
       {/* En móvil la lista solo se muestra si la pantalla tiene altura suficiente */}
-      <ul className="mt-5 hidden space-y-2.5 sm:block [@media(min-height:740px)]:block">
+      <ul className="mt-5 hidden space-y-2.5 sm:block [@media(min-height:880px)]:block">
         {points.map((p) => (
           <li key={p} className="flex items-center gap-3 text-[0.95rem] text-gray-700 sm:text-sm">
             <CheckDot />
@@ -401,13 +410,24 @@ const GLARE = "pointer-events-none absolute inset-0 z-30 bg-[linear-gradient(118
 
 // La web dentro de una pantalla: la captura se desplaza y la barra de menú queda fija arriba.
 // Las capturas se sirven tal cual (ya están comprimidas y a 2x), sin pasar por el optimizador.
+// Captura de la web dentro del dispositivo. En celular y tablet usa una versión reducida (-sm):
+// las de tamaño completo ocupan mucha memoria al descomprimirse y hacían ir lenta la animación en Android.
+function ScreenImage({ name, width, height, className }: { name: "pc" | "tablet" | "movil"; width: number; height: number; className: string }) {
+  return (
+    <picture className="block">
+      <source media="(max-width: 1023px)" srcSet={`/img/web/landing-${name}-sm.jpg`} />
+      <Image src={`/img/web/landing-${name}.jpg`} alt="" width={width} height={height} unoptimized loading="eager" fetchPriority="low" className={className} />
+    </picture>
+  );
+}
+
 function SiteView({ name, width, height, navHeight, sizes, screenRef, navRef, className = "" }: {
   name: "pc" | "tablet" | "movil"; width: number; height: number; navHeight: number; sizes: string; screenRef: Ref; navRef: Ref; className?: string;
 }) {
   return (
     <div className={`overflow-hidden ${className}`}>
       <div ref={screenRef} className="absolute inset-x-0 top-0">
-        <Image src={`/img/web/landing-${name}.jpg`} alt="" width={width} height={height} sizes={sizes} unoptimized loading="eager" fetchPriority="low" className="h-auto w-full" />
+        <ScreenImage name={name} width={width} height={height} className="h-auto w-full" />
       </div>
       <div ref={navRef} className="invisible absolute inset-x-0 top-0 z-10">
         <Image src={`/img/web/landing-${name}-nav.png`} alt="" width={width} height={navHeight} sizes={sizes} unoptimized loading="eager" fetchPriority="low" className="h-auto w-full" />
@@ -448,7 +468,7 @@ function Laptop({ rigRef, lidRef, panelRef, screenRef, navRef }: { rigRef: Ref; 
               <div className={`relative aspect-[16/10] ${preserve}`}>
                 {/* Lo que queda en la pantalla cuando la página sale: la web atenuada */}
                 <div aria-hidden className="absolute inset-0 overflow-hidden rounded-[2px] bg-[#070a12]">
-                  <Image src="/img/web/landing-pc.jpg" alt="" width={2880} height={6000} sizes="(min-width: 1024px) 50vw, 90vw" unoptimized loading="eager" fetchPriority="low" className="h-auto w-full opacity-75" />
+                  <ScreenImage name="pc" width={2880} height={6000} className="h-auto w-full opacity-75" />
                 </div>
                 {/* La página (se separa de la pantalla hacia delante) */}
                 <div ref={panelRef} className="absolute inset-0 flex flex-col overflow-hidden rounded-[3px] bg-[#070a12] shadow-[0_0_0_1px_rgba(255,255,255,0.06),0_30px_60px_-18px_rgba(0,0,0,0.55)]">
@@ -472,7 +492,9 @@ function Laptop({ rigRef, lidRef, panelRef, screenRef, navRef }: { rigRef: Ref; 
         {/* Base (plana, hacia delante desde la bisagra) */}
         <div aria-hidden className={`absolute left-0 top-full h-[96%] w-full origin-top [transform:rotateX(90deg)] ${preserve}`}>
           {/* Sombra en el suelo */}
-          <div className="absolute -inset-[4%] rounded-[8%] bg-slate-900/25 blur-2xl [transform:translateZ(-2.2cqw)]" />
+          <div className="absolute -inset-[4%] hidden rounded-[8%] bg-slate-900/25 blur-2xl [transform:translateZ(-2.2cqw)] lg:block" />
+          {/* En celular, sombra con degradado en vez de desenfoque (el filtro blur en 3D es pesado en Android) */}
+          <div className="absolute -inset-[8%] bg-[radial-gradient(closest-side,rgba(15,23,42,0.22),rgba(15,23,42,0.08)_60%,transparent)] [transform:translateZ(-2.2cqw)] lg:hidden" />
           {/* Cubierta de aluminio */}
           <div className="absolute inset-0 rounded-[2%_2%_5%_5%/3%_3%_7%_7%] bg-[linear-gradient(180deg,#c9ccd1_0%,#e3e5e8_18%,#d9dce0_60%,#c4c7cc_100%)] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.6)]">
             {/* Bisagra */}

@@ -36,6 +36,7 @@ export const translations = {
       mobilePoints: ["Teléfono, tablet y computadora", "Navegación pensada para el dedo", "Carga rápida"],
       plansTitle: "Elige **lo que tu negocio necesita**.",
       plansSubtitle: "Precios base. Las páginas pueden ir en español, en inglés o en ambos idiomas.",
+      plansSubtitleNoPrices: "Las páginas pueden ir en español, en inglés o en ambos idiomas.",
       from: "Desde",
       cta: "Cotizar mi proyecto",
       plans: [
@@ -115,6 +116,7 @@ export const translations = {
       mobilePoints: ["Phone, tablet and computer", "Navigation made for thumbs", "Fast loading"],
       plansTitle: "Choose **what your business needs**.",
       plansSubtitle: "Base prices. Websites can be in Spanish, English or both.",
+      plansSubtitleNoPrices: "Websites can be in Spanish, English or both.",
       from: "From",
       cta: "Get a quote",
       plans: [

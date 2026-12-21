@@ -3,6 +3,9 @@ import Hero from "@/components/Hero";
 import Stats from "@/components/Stats";
 import Services from "@/components/Services";
 import Portfolio from "@/components/Portfolio";
+import WebShowcase from "@/components/WebShowcase";
+import ScrollMarquee from "@/components/ScrollMarquee";
+import PinUnder from "@/components/PinUnder";
 import About from "@/components/About";
 import Approach from "@/components/Approach";
 import Contact from "@/components/Contact";
@@ -22,7 +25,17 @@ export default async function Home() {
         <Hero />
         <Stats />
         <Services />
-        <Portfolio items={portfolioItems} />
+        {/* Portafolio se queda quieto al terminar y la franja con "Páginas web" sube tapándolo */}
+        <div>
+          <PinUnder>
+            <Portfolio items={portfolioItems} />
+          </PinUnder>
+          <div className="relative z-10 shadow-[0_-24px_48px_-16px_rgba(0,0,0,0.45)]">
+            <ScrollMarquee />
+            <WebShowcase />
+          </div>
+        </div>
+        <ScrollMarquee reverse />
         <About />
         <Approach />
         <Contact />

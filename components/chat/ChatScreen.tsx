@@ -32,7 +32,10 @@ export function ChatScreen({ currentUserId }: { currentUserId: string }) {
       {/* Si no hay activeConversation, se oculta en móvil automáticamente */}
       <div className={`flex-1 flex-col ${activeConversation ? 'flex' : 'hidden md:flex'}`}>
         {activeConversation ? (
+          // key: al cambiar de chat se arma de nuevo desde cero, así no se ve por un momento la conversación
+          // anterior (ni su "visto por última vez" o lo que se estaba escribiendo)
           <ChatWindow 
+            key={activeConversation.conversation_id}
             conversation={activeConversation} 
             currentUserId={currentUserId} 
             onBack={() => setActiveId(null)} 

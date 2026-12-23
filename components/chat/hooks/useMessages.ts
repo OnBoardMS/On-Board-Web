@@ -12,7 +12,8 @@ export type Message = {
 
 export function useMessages(conversationId: string | null, currentUserId: string) {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Empieza "cargando" para no mostrar un instante el aviso de chat vacío antes de traer los mensajes
+  const [loading, setLoading] = useState(Boolean(conversationId));
   const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<any>(null);
 

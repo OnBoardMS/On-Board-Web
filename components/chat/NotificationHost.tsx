@@ -1,5 +1,6 @@
 // components/chat/NotificationHost.tsx
 'use client';
+import PreviewImage from "@/components/PreviewImage";
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { X } from 'lucide-react';
@@ -83,8 +84,8 @@ export function NotificationHost() {
         <div key={toast.id} className="flex w-80 items-start gap-3 rounded-2xl bg-panel-raised p-4 shadow-pop animate-pop-in origin-top-right">
           
           {/* Foto del usuario en lugar del icono genérico */}
-          <img 
-            src={toast.avatar} 
+          <PreviewImage
+            src={toast.avatar}
             alt={toast.title} 
             className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-panel-line2" 
           />

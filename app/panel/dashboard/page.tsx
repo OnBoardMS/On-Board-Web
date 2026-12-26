@@ -102,6 +102,14 @@ export default function DashboardPage() {
   useRealtimeRefetch("dashboard-payments", [{ table: "payments" }], () => fetchPayments());
   useRealtimeRefetch("dashboard-visits", [{ table: "visits" }], () => fetchVisits());
 
+  // Fecha de hoy arriba del saludo. Se pone ya en el navegador: la página se arma de antemano en el servidor
+  // (el día en que se publicó) y, si se calculara al dibujar, no coincidiría con la de hoy (error de React #425/#422).
+  const [todayLabel, setTodayLabel] = useState("");
+  useEffect(() => {
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: NASHVILLE_TZ }).format(new Date());
+    setTodayLabel(`${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${formatDateMDY(today)}`);
+  }, [locale, today]);
+
   // --- Datos derivados ---
   const activeJobs = jobs.filter(j => j.estado !== "Entregado");
   const lateJobs = activeJobs.filter(j => j.due_date && j.due_date < today);
@@ -115,8 +123,6 @@ export default function DashboardPage() {
   const onlineCount = team.filter(m => onlineUsers[m.id]).length;
   const teamFirstNames = useMemo(() => Object.fromEntries(team.map(m => [m.id, m.first_name])), [team]);
 
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: NASHVILLE_TZ }).format(new Date());
-  const todayLabel = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${formatDateMDY(today)}`;
 
   const stats = [
     { label: isDesigner ? d.myActiveProjects : d.activeProjects, value: activeJobs.length, icon: Briefcase, href: "/panel/projects", tone: "text-blue-400" },
@@ -133,7 +139,7 @@ export default function DashboardPage() {
       <div className="px-4 pt-8 pb-24 md:px-10 md:py-10 max-w-[1280px] mx-auto w-full">
         {/* Saludo */}
         <div className="mb-8">
-          <p className="text-[13px] font-medium text-panel-muted tabular-nums">{todayLabel}</p>
+          <p className="text-[13px] font-medium text-panel-muted tabular-nums">{todayLabel || "\u00a0"}</p>
           <h2 className="mt-1 font-display text-[28px] sm:text-[32px] font-bold tracking-[-0.025em] text-brand-cream">
             {d.greeting}{profile?.first_name ? `, ${profile.first_name}` : ""}
           </h2>

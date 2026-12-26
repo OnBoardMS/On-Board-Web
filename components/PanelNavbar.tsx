@@ -1,6 +1,7 @@
 // components/PanelNavbar.tsx
 "use client";
 
+import PreviewImage from "@/components/PreviewImage";
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { forgetPushDevice } from "@/utils/push";
@@ -139,7 +140,7 @@ export default function PanelNavbar({ title }: { title: string }) {
         <div className="relative" ref={menuRef}>
           <button onClick={() => setIsMenuOpen(!isMenuOpen)} aria-expanded={isMenuOpen} className={`flex items-center gap-2.5 h-10 pl-1 pr-1 sm:pr-3 rounded-full transition-colors ${isMenuOpen ? 'bg-panel-raised' : 'hover:bg-white/[0.04]'}`}>
             {profile?.avatar_url ? (
-              <img src={profile.avatar_url} alt="Profile" className="h-8 w-8 rounded-full object-cover ring-2 ring-panel-line2" />
+              <PreviewImage src={profile.avatar_url} alt="Profile" className="h-8 w-8 rounded-full object-cover ring-2 ring-panel-line2" />
             ) : (
               <div className="h-8 w-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-display font-bold ring-2 ring-panel-line2">
                 {profile?.first_name?.[0] || <User className="h-4 w-4" />}

@@ -25,6 +25,21 @@ import {
 import { usePanelT } from "@/hooks/usePanelT";
 import { Plus, FolderPlus, Search, ArrowLeft, Loader2, Folder, FileText } from "lucide-react";
 
+// Caché de URLs firmadas en la sesión del navegador (ver el efecto de firmas en la página)
+const SIGNED_CACHE_KEY = "library-signed-urls";
+const SIGNED_MAX_AGE_MS = 50 * 60 * 1000; // caducan a la hora
+type SignedCache = { at: number; manager: boolean; urls: Record<string, SignedFileUrls> };
+function readSignedCache(manager: boolean): SignedCache | null {
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(SIGNED_CACHE_KEY) || "null") as SignedCache | null;
+    if (cached && cached.manager === manager && Date.now() - cached.at < SIGNED_MAX_AGE_MS) return cached;
+  } catch {}
+  return null;
+}
+function writeSignedCache(cache: SignedCache) {
+  try { sessionStorage.setItem(SIGNED_CACHE_KEY, JSON.stringify(cache)); } catch {}
+}
+
 export default function LibraryPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, profile } = useSession();
@@ -77,19 +92,36 @@ export default function LibraryPage() {
   // URLs firmadas: todos reciben las miniaturas; quien gestiona, también el original.
   // Solo se piden las que faltan (así no parpadean con cada cambio en tiempo real); pasados
   // 50 min, o si cambia el permiso, se vuelven a firmar todas, porque caducan a la hora.
+  // Las firmas se guardan en la sesión del navegador hasta los 50 min: al volver a la biblioteca se usan las
+  // mismas URLs y las miniaturas salen al instante de la caché (antes se firmaban de nuevo en cada visita,
+  // con URLs distintas, y se volvía a esperar al servidor y a descargar todo).
   const signedAtRef = useRef(0);
   const signedAsManagerRef = useRef<boolean | null>(null);
   const requestedRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (!profile || files.length === 0) return;
-    const stale = Date.now() - signedAtRef.current > 50 * 60 * 1000 || signedAsManagerRef.current !== canManage;
+    if (signedAtRef.current === 0) {
+      const cached = readSignedCache(canManage);
+      if (cached) {
+        signedAtRef.current = cached.at;
+        signedAsManagerRef.current = canManage;
+        requestedRef.current = new Set(Object.keys(cached.urls));
+        setSignedUrls(cached.urls);
+      }
+    }
+    const stale = Date.now() - signedAtRef.current > SIGNED_MAX_AGE_MS || signedAsManagerRef.current !== canManage;
     if (stale) requestedRef.current = new Set();
     const ids = files.map(f => f.id).filter(id => !requestedRef.current.has(id));
     if (ids.length === 0) return;
     ids.forEach(id => requestedRef.current.add(id));
     if (stale) { signedAtRef.current = Date.now(); signedAsManagerRef.current = canManage; }
     // Sin cancelar: los ids ya quedaron marcados como pedidos, la respuesta siempre se guarda
-    fetchSignedUrls(ids).then(urls => setSignedUrls(prev => (stale ? urls : { ...prev, ...urls })));
+    const signedAt = signedAtRef.current;
+    fetchSignedUrls(ids).then(urls => {
+      const base = stale ? {} : (readSignedCache(canManage)?.urls ?? {});
+      writeSignedCache({ at: signedAt, manager: canManage, urls: { ...base, ...urls } });
+      setSignedUrls(prev => (stale ? urls : { ...prev, ...urls }));
+    });
   }, [profile, canManage, files]);
 
   // Imágenes subidas antes de existir las miniaturas: quien gestiona las genera al verlas

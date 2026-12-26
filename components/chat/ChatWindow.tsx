@@ -1,4 +1,5 @@
 'use client';
+import PreviewImage from "@/components/PreviewImage";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { usePanelT } from '@/hooks/usePanelT';
@@ -135,7 +136,7 @@ export function ChatWindow({
           </button>
 
           <div className="relative">
-            <img
+            <PreviewImage
               src={conversation.other_user_avatar || `https://ui-avatars.com/api/?name=${conversation.other_user_name}&background=random`}
               alt="Avatar"
               className="h-10 w-10 rounded-full object-cover ring-1 ring-panel-line2"

@@ -1,5 +1,8 @@
 "use client";
 
+import PreviewImage from "@/components/PreviewImage";
+import { LONG_CACHE_SECONDS } from "@/utils/imageResize";
+import { uploadPreview } from "@/utils/storagePreview";
 import { useEffect, useState, useRef } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
@@ -56,6 +59,7 @@ export default function ProfilePage() {
       setUploading(true);
       if (!event.target.files || event.target.files.length === 0) return;
 
+      // La foto se sube tal cual; aparte, una copia liviana para mostrarla en el panel (utils/storagePreview.ts)
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
       const { data: { user } } = await supabase.auth.getUser();
@@ -63,10 +67,11 @@ export default function ProfilePage() {
       // Carpeta con el id del usuario: Storage solo deja subir a la carpeta propia (sql/t7_paso2_storage_permisos.sql)
       const fileName = `${user.id}/${Math.random()}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, { upsert: true });
+      const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, { upsert: true, cacheControl: LONG_CACHE_SECONDS, contentType: file.type || undefined });
       if (uploadError) throw uploadError;
 
       const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);
+      await uploadPreview(supabase, data.publicUrl, file);
       setAvatarUrl(data.publicUrl);
       
       // Guardar en la tabla inmediatamente
@@ -158,8 +163,7 @@ export default function ProfilePage() {
               >
                 <span className="absolute inset-0 rounded-full overflow-hidden bg-panel-raised ring-1 ring-panel-line2 flex items-center justify-center">
                   {avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+                    <PreviewImage src={avatarUrl} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <span className="font-display text-4xl font-bold text-blue-400">{initial}</span>
                   )}

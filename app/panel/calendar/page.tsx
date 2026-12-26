@@ -43,6 +43,10 @@ const formatIso = (date: Date) => {
 
 export default function CalendarPage() {
   const [currentDate, setCurrentDate] = useState(todayNashvilleAsDate);
+  // La semana del título se muestra ya en el navegador: la página se arma de antemano en el servidor (el día en
+  // que se publicó) y ese título no coincidiría con la semana de hoy (error de React #425/#422).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [profiles, setProfiles] = useState<ProfileOption[]>([]);
@@ -233,7 +237,7 @@ export default function CalendarPage() {
           
           <div className="md:text-center">
             <h2 className="font-display text-xl font-bold tracking-[-0.015em] text-brand-cream tabular-nums">
-              {formatShortMD(formatIso(weekDays[0]))} - {formatShortMD(formatIso(weekDays[6]))}
+              {mounted ? `${formatShortMD(formatIso(weekDays[0]))} - ${formatShortMD(formatIso(weekDays[6]))}` : "\u00a0"}
             </h2>
           </div>
 

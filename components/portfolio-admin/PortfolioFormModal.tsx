@@ -1,6 +1,7 @@
 // components/portfolio-admin/PortfolioFormModal.tsx
 "use client";
 
+import PreviewImage from "@/components/PreviewImage";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Plus, X, Loader2, Trash2, UploadCloud, Link as LinkIcon, GripVertical, Languages } from "lucide-react";
@@ -230,8 +231,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
               >
                 {currentCover ? (
                   <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={currentCover} alt="" className="w-full h-full object-cover" />
+                    <PreviewImage src={currentCover} className="w-full h-full object-cover" />
                     <span className="absolute inset-0 flex items-center justify-center bg-panel-bg/60 opacity-0 group-hover:opacity-100 transition-opacity">
                       <UploadCloud className="h-5 w-5 text-brand-cream" />
                     </span>
@@ -271,8 +271,7 @@ export default function PortfolioFormModal({ supabase, category, editingItem, ne
                         gallery.dragKey === i ? 'ring-2 ring-blue-400' : ''
                       }`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={img} alt="" className="w-full h-full object-cover pointer-events-none" />
+                      <PreviewImage src={img} className="w-full h-full object-cover pointer-events-none" />
                       <button
                         type="button"
                         onClick={() => removeGalleryImage(i)}

@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PortfolioItem } from "@/utils/portfolio";
 import { uid } from "@/utils/uid";
+import { uploadPreview } from "@/utils/storagePreview";
 
 export type PortfolioPayload = Omit<PortfolioItem, "id" | "sort_order">;
 
@@ -49,5 +50,8 @@ export async function uploadPortfolioImage(supabase: SupabaseClient, file: File)
     console.error("Error al subir imagen:", error);
     return null;
   }
-  return supabase.storage.from("portfolio").getPublicUrl(fileName).data.publicUrl;
+  const url = supabase.storage.from("portfolio").getPublicUrl(fileName).data.publicUrl;
+  // La original queda tal cual; aparte, la copia liviana que usa el panel para mostrarla
+  await uploadPreview(supabase, url, file);
+  return url;
 }

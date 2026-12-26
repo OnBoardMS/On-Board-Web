@@ -1,6 +1,9 @@
 // app/panel/users/page.tsx
 "use client";
 
+import PreviewImage from "@/components/PreviewImage";
+import { LONG_CACHE_SECONDS } from "@/utils/imageResize";
+import { uploadPreview } from "@/utils/storagePreview";
 import { useEffect, useState, useRef } from "react";
 import PanelNavbar from "@/components/PanelNavbar";
 import Toast from "@/components/Toast";
@@ -96,13 +99,15 @@ export default function UsersPage() {
     try {
       setUploading(true);
       if (!event.target.files || event.target.files.length === 0) throw new Error(U.pickImage);
+      // La foto se sube tal cual; aparte, una copia liviana para mostrarla en el panel (utils/storagePreview.ts)
       const file = event.target.files[0];
       const fileExt = file.name.split('.').pop();
       // Carpeta del usuario editado (o "nuevos" si aún no existe); Storage solo deja a developer/admin/supervisor subir fuera de su carpeta
       const fileName = `${editingUser?.id ?? 'nuevos'}/${Math.random()}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, { upsert: true });
+      const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, { upsert: true, cacheControl: LONG_CACHE_SECONDS, contentType: file.type || undefined });
       if (uploadError) throw uploadError;
       const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);
+      await uploadPreview(supabase, data.publicUrl, file);
       setAvatarUrl(data.publicUrl);
       setToast({ message: U.photoReady, type: "success" });
     } catch (error: any) {
@@ -197,7 +202,7 @@ export default function UsersPage() {
                   <div className="flex items-center gap-3">
                     <div className="relative shrink-0">
                               {user.avatar_url ? (
-                                <img src={user.avatar_url} alt="Avatar" className="h-11 w-11 rounded-full object-cover ring-1 ring-panel-line2" />
+                                <PreviewImage src={user.avatar_url} alt="Avatar" className="h-11 w-11 rounded-full object-cover ring-1 ring-panel-line2" />
                               ) : (
                                 <div className="h-11 w-11 rounded-full bg-blue-500/[0.12] flex items-center justify-center text-blue-400 font-display font-bold text-base ring-1 ring-blue-400/20">
                                   {user.first_name?.[0] || <User className="h-5 w-5" />}
@@ -258,7 +263,7 @@ export default function UsersPage() {
                           <div className="flex items-center gap-3">
                             <div className="relative shrink-0">
                               {user.avatar_url ? (
-                                <img src={user.avatar_url} alt="Avatar" className="h-10 w-10 rounded-full object-cover ring-1 ring-panel-line2" />
+                                <PreviewImage src={user.avatar_url} alt="Avatar" className="h-10 w-10 rounded-full object-cover ring-1 ring-panel-line2" />
                               ) : (
                                 <div className="h-10 w-10 rounded-full bg-blue-500/[0.12] flex items-center justify-center text-blue-400 font-display font-bold text-base ring-1 ring-blue-400/20">
                                   {user.first_name?.[0] || <User className="h-5 w-5" />}
@@ -317,7 +322,7 @@ export default function UsersPage() {
             <form onSubmit={handleSave} className="space-y-5">
               <div className="flex flex-col items-center justify-center mb-6">
                 <div onClick={() => fileInputRef.current?.click()} className="relative group cursor-pointer w-24 h-24 rounded-full border border-dashed border-panel-line2 hover:border-blue-400/70 transition-colors flex items-center justify-center overflow-hidden bg-panel-bg">
-                  {avatarUrl ? <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" /> : <Camera className="h-7 w-7 text-panel-dim group-hover:text-blue-400 transition-colors" />}
+                  {avatarUrl ? <PreviewImage src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" /> : <Camera className="h-7 w-7 text-panel-dim group-hover:text-blue-400 transition-colors" />}
                   {uploading && <div className="absolute inset-0 bg-panel-bg/75 flex items-center justify-center"><span className="text-xs font-medium text-white">{U.uploading}</span></div>}
                 </div>
                 <input type="file" accept="image/*" ref={fileInputRef} onChange={handleUploadAvatar} className="hidden" />

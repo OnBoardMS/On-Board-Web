@@ -1,6 +1,7 @@
 // app/panel/projects/[id]/page.tsx
 "use client";
 
+import PreviewImage from "@/components/PreviewImage";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PanelNavbar from "@/components/PanelNavbar";
@@ -231,7 +232,7 @@ export default function ProjectDetailPage() {
                   {job.assigned ? (
                     <>
                       <div className="h-10 w-10 rounded-full bg-blue-500 ring-2 ring-panel-line2 flex items-center justify-center text-white overflow-hidden">
-                        {job.assigned.avatar_url ? <img src={job.assigned.avatar_url} className="w-full h-full object-cover" /> : <User className="h-5 w-5" />}
+                        {job.assigned.avatar_url ? <PreviewImage src={job.assigned.avatar_url} className="w-full h-full object-cover" /> : <User className="h-5 w-5" />}
                       </div>
                       <div>
                         <p className="text-sm font-semibold text-brand-cream">{job.assigned.first_name} {job.assigned.last_name}</p>

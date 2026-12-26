@@ -1,5 +1,6 @@
 // components/chat/InboxItem.tsx
 'use client';
+import PreviewImage from "@/components/PreviewImage";
 import { InboxItem as InboxItemType } from './ChatContext';
 import { usePanelT } from '@/hooks/usePanelT';
 import { toNashvilleDateKey, todayNashville, formatTimeNashville, formatShortMD, formatDateMDY } from '@/utils/formatDate';
@@ -48,7 +49,7 @@ export function InboxItem({
       >
         {/* Avatar */}
         <div className="relative shrink-0">
-          <img
+          <PreviewImage
             src={item.other_user_avatar || `https://ui-avatars.com/api/?name=${item.other_user_name}&background=random`}
             alt={item.other_user_name || M.user}
             className="h-11 w-11 rounded-full object-cover ring-1 ring-panel-line2"

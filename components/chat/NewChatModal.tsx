@@ -1,5 +1,6 @@
 // components/chat/NewChatModal.tsx
 'use client';
+import PreviewImage from "@/components/PreviewImage";
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Search, X, Loader2 } from 'lucide-react';
 import { usePanelT } from '@/hooks/usePanelT';
@@ -169,7 +170,7 @@ export function NewChatModal({
                     >
                       {/* Avatar */}
                       {user.avatar_url ? (
-                        <img
+                        <PreviewImage
                           src={user.avatar_url}
                           alt={displayName}
                           className="h-11 w-11 rounded-full object-cover ring-1 ring-panel-line2 shrink-0"

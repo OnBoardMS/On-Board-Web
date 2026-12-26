@@ -1,6 +1,7 @@
 // components/portfolio-admin/PortfolioCard.tsx
 "use client";
 
+import PreviewImage from "@/components/PreviewImage";
 import { ArrowDown, ArrowUp, GripVertical, ImageIcon, Pencil, Trash2 } from "lucide-react";
 import type { PortfolioItem } from "@/utils/portfolio";
 import { usePanelT } from "@/hooks/usePanelT";
@@ -30,8 +31,7 @@ export default function PortfolioCard({ item, index, highlighted, style, onEdit,
     >
       <div className="relative aspect-video bg-panel-bg">
         {item.cover_image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.cover_image} alt="" className="w-full h-full object-cover pointer-events-none" />
+          <PreviewImage src={item.cover_image} className="w-full h-full object-cover pointer-events-none" />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-panel-dim">
             <ImageIcon className="h-8 w-8" />
